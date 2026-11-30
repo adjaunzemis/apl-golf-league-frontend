@@ -29,8 +29,7 @@
             "assets": ["src/favicon.ico", "src/assets"],
             "styles": ["./node_modules/primeicons/primeicons.css", "./src/styles.css"],
             "scripts": [],
-            "browser": "src/main.ts",
-            "polyfills": ["zone.js"]
+            "browser": "src/main.ts"
           },
           "configurations": {
             "production": {
