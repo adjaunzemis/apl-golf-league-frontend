@@ -22,7 +22,7 @@ import { GolferStatistics } from 'src/app/shared/golfer.model';
 export class GolferStatisticsComponent implements OnInit, OnChanges {
   @Input() statistics!: GolferStatistics;
 
-  chartData: StatisticsChartData | null = null;
+  chartData: StatisticsChartData | undefined;
   chartOptions = {
     scales: {
       r: {
@@ -43,9 +43,9 @@ export class GolferStatisticsComponent implements OnInit, OnChanges {
     }
   }
 
-  updateChartData(): StatisticsChartData | null {
+  updateChartData(): StatisticsChartData | undefined {
     if (!this.statistics || this.statistics.num_rounds == 0) {
-      return null;
+      return undefined;
     }
 
     return {

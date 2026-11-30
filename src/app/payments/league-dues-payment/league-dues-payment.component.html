@@ -11,7 +11,7 @@
 
   @if (isLoadingLeagueDuesList || isLoadingLeagueDuesPaymentInfoList) {
     <div class="flex justify-center p-8">
-      <p-progressSpinner strokeWidth="4" />
+      <p-progressspinner strokeWidth="4" />
     </div>
   }
 
@@ -33,7 +33,7 @@
             <div [formGroupName]="idx" class="flex flex-nowrap items-start gap-4">
               <div class="flex flex-col gap-1">
                 <label [for]="'golfer-' + idx" class="text-sm font-medium">Golfer</label>
-                <p-autoComplete
+                <p-autocomplete
                   [inputId]="'golfer-' + idx"
                   formControlName="golfer"
                   [suggestions]="filteredGolferNameOptionsArray[idx]"

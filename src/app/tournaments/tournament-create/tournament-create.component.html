@@ -17,7 +17,7 @@
         <!-- Year -->
         <div class="flex flex-col gap-2">
           <label for="year" class="font-semibold">Year</label>
-          <p-inputNumber id="year" formControlName="year" [useGrouping]="false" />
+          <p-inputnumber id="year" formControlName="year" [useGrouping]="false" />
           @if (tournamentForm.get('year')?.touched && tournamentForm.get('year')?.invalid) {
             <p-message severity="error" text="Year is required" />
           }
@@ -103,7 +103,7 @@
         <!-- Members Fee -->
         <div class="flex flex-col gap-2">
           <label for="members_entry_fee" class="font-semibold">Members Fee ($)</label>
-          <p-inputNumber
+          <p-inputnumber
             id="members_entry_fee"
             formControlName="members_entry_fee"
             mode="currency"
@@ -115,7 +115,7 @@
         <!-- Non-Members Fee -->
         <div class="flex flex-col gap-2">
           <label for="non_members_entry_fee" class="font-semibold">Non-Members Fee ($)</label>
-          <p-inputNumber
+          <p-inputnumber
             id="non_members_entry_fee"
             formControlName="non_members_entry_fee"
             mode="currency"
@@ -127,7 +127,7 @@
         <!-- Bestball -->
         <div class="flex flex-col gap-2">
           <label for="bestball" class="font-semibold">Best Ball Count</label>
-          <p-inputNumber id="bestball" formControlName="bestball" [min]="0" [max]="4" />
+          <p-inputnumber id="bestball" formControlName="bestball" [min]="0" [max]="4" />
         </div>
       </div>
 
@@ -167,7 +167,7 @@
         <h3 class="text-xl font-bold mb-4">Tournament Format</h3>
         <div class="flex flex-wrap gap-4">
           <div class="flex items-center gap-2">
-            <p-toggleButton
+            <p-togglebutton
               formControlName="shotgun"
               onLabel="Shotgun"
               offLabel="Not Shotgun"
@@ -177,7 +177,7 @@
             />
           </div>
           <div class="flex items-center gap-2">
-            <p-toggleButton
+            <p-togglebutton
               formControlName="strokeplay"
               onLabel="Strokeplay"
               offLabel="Not Strokeplay"
@@ -187,7 +187,7 @@
             />
           </div>
           <div class="flex items-center gap-2">
-            <p-toggleButton
+            <p-togglebutton
               formControlName="scramble"
               onLabel="Scramble"
               offLabel="Not Scramble"
@@ -197,7 +197,7 @@
             />
           </div>
           <div class="flex items-center gap-2">
-            <p-toggleButton
+            <p-togglebutton
               formControlName="shamble"
               onLabel="Shamble"
               offLabel="Not Shamble"
@@ -207,7 +207,7 @@
             />
           </div>
           <div class="flex items-center gap-2">
-            <p-toggleButton
+            <p-togglebutton
               formControlName="individual"
               onLabel="Individual"
               offLabel="Not Individual"
@@ -217,7 +217,7 @@
             />
           </div>
           <div class="flex items-center gap-2">
-            <p-toggleButton
+            <p-togglebutton
               formControlName="ryder_cup"
               onLabel="Ryder Cup"
               offLabel="Not Ryder Cup"
@@ -227,7 +227,7 @@
             />
           </div>
           <div class="flex items-center gap-2">
-            <p-toggleButton
+            <p-togglebutton
               formControlName="chachacha"
               onLabel="Cha Cha Cha"
               offLabel="Not Cha Cha Cha"

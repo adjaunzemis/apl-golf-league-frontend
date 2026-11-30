@@ -60,7 +60,7 @@
 
     <div class="flex flex-col gap-1">
       <label [for]="instanceId + '-rating'" class="text-sm font-semibold">9-Hole Rating</label>
-      <p-inputNumber
+      <p-inputnumber
         [inputId]="instanceId + '-rating'"
         formControlName="tee_rating"
         [minFractionDigits]="1"
@@ -72,7 +72,7 @@
 
     <div class="flex flex-col gap-1">
       <label [for]="instanceId + '-slope'" class="text-sm font-semibold">9-Hole Slope</label>
-      <p-inputNumber
+      <p-inputnumber
         [inputId]="instanceId + '-slope'"
         formControlName="tee_slope"
         [min]="55"
@@ -116,7 +116,7 @@
           </td>
           @for (holeGroup of holesControls; track holeGroup; let i = $index) {
             <td [formGroupName]="i" class="p-0.5 border">
-              <p-inputNumber
+              <p-inputnumber
                 [inputId]="instanceId + '-par-' + i"
                 formControlName="par"
                 [min]="3"
@@ -141,7 +141,7 @@
           </td>
           @for (holeGroup of holesControls; track holeGroup; let i = $index) {
             <td [formGroupName]="i" class="p-0.5 border">
-              <p-inputNumber
+              <p-inputnumber
                 [inputId]="instanceId + '-score-' + i"
                 formControlName="score"
                 [min]="1"
