@@ -14,18 +14,10 @@ import { AppRoutingModule } from './app-routing.module';
 import { HeaderComponent } from './header/header.component';
 import { FooterComponent } from './footer/footer.component';
 import { LeagueHomeComponent } from './league-home/league-home.component';
-import { HandicapsComponent } from './handicaps/handicaps.component';
-import { CoursesModule } from './courses/courses.module';
-import { RoundsModule } from './rounds/rounds.module';
 import { FlightsModule } from './flights/flights.module';
-import { GolfersModule } from './golfers/golfers.module';
-import { TournamentsModule } from './tournaments/tournaments.module';
-import { DivisionsModule } from './divisions/divisions.module';
-import { AuthModule } from './auth/auth.module';
 import { errorInterceptor } from './shared/error/error-interceptor';
 import { authInterceptor } from './auth/auth.interceptor';
 import { PaymentsModule } from './payments/payments.module';
-import { PrimeNGExampleComponent } from './primeng/primeng-example.component';
 import { PrimeNGModule } from './primeng.module';
 import { FlightsDashboardComponent } from './flights/flights-dashboard/flights-dashboard.component';
 import { TournamentsDashboardComponent } from './tournaments/tournaments-dashboard/tournaments-dashboard.component';
@@ -36,7 +28,7 @@ import { GolferSearchComponent } from './golfers/golfer-search/golfer-search.com
 import { SeasonSetupComponent } from './seasons/season-setup/season-setup.component';
 
 @NgModule({
-  declarations: [AppComponent, HeaderComponent, FooterComponent, HandicapsComponent],
+  declarations: [AppComponent, HeaderComponent, FooterComponent],
   bootstrap: [AppComponent],
   imports: [
     CommonModule,
@@ -44,15 +36,8 @@ import { SeasonSetupComponent } from './seasons/season-setup/season-setup.compon
     BrowserModule,
     ToastModule,
     AppRoutingModule,
-    CoursesModule,
-    RoundsModule,
     FlightsModule,
-    GolfersModule,
-    TournamentsModule,
-    DivisionsModule,
-    AuthModule,
     PaymentsModule,
-    PrimeNGExampleComponent,
     PrimeNGModule,
     LeagueHomeComponent,
     FlightsDashboardComponent,

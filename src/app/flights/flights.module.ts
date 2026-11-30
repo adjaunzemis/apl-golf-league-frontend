@@ -3,10 +3,8 @@ import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
-import { ErrorModule } from '../shared/error/error.module';
 import { FlightMatchCreateComponent } from './flight-match-create/flight-match-create.component';
 import { FlightMatchScorecardComponent } from './flight-match-create/flight-match-scorecard.component';
-import { DivisionsModule } from '../divisions/divisions.module';
 import { PaymentsModule } from '../payments/payments.module';
 import { ScorecardModule } from '../shared/scorecard/scorecard.module';
 import { PrimeNGModule } from '../primeng.module';
@@ -18,8 +16,6 @@ import { PrimeNGModule } from '../primeng.module';
     RouterModule,
     FormsModule,
     ScorecardModule,
-    ErrorModule,
-    DivisionsModule,
     PaymentsModule,
     PrimeNGModule,
   ],
