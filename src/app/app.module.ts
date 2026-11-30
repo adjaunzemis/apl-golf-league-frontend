@@ -2,7 +2,6 @@ import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BrowserModule } from '@angular/platform-browser';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import {
   HTTP_INTERCEPTORS,
   provideHttpClient,
@@ -47,7 +46,6 @@ import { SeasonSetupComponent } from './seasons/season-setup/season-setup.compon
     CommonModule,
     FormsModule,
     BrowserModule,
-    BrowserAnimationsModule,
     ToastModule,
     AppRoutingModule,
     CoursesModule,
