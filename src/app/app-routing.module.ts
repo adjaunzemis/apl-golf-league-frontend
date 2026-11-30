@@ -7,9 +7,7 @@ import { FlightMatchScorecardComponent } from './flights/flight-match-create/fli
 import { FlightMatchCreateComponent } from './flights/flight-match-create/flight-match-create.component';
 import { GolferHomeComponent } from './golfers/golfer-home/golfer-home.component';
 import { LoginComponent } from './auth/login/login.component';
-import { HandicapsComponent } from './handicaps/handicaps.component';
 import { GolferSearchComponent } from './golfers/golfer-search/golfer-search.component';
-import { PrimeNGExampleComponent } from './primeng/primeng-example.component';
 import { FlightHomeComponent } from './flights/flight-home/flight-home.component';
 import { TeamHomeComponent } from './flights/team-home/team-home.component';
 import { FlightSignupComponent } from './flights/flight-signup/flight-signup.component';
@@ -17,8 +15,6 @@ import { FlightCreateComponent } from './flights/flight-create/flight-create.com
 import { TournamentSignupComponent } from './tournaments/tournament-signup/tournament-signup.component';
 import { TournamentHomeComponent } from './tournaments/tournament-home/tournament-home.component';
 import { TournamentCreateComponent } from './tournaments/tournament-create/tournament-create.component';
-import { UnderConstructionComponent } from './maintenance/under-construction/under-construction.component';
-import { underConstructionGuard } from './maintenance/under-construction/under-construction.guard';
 import { MaintenanceComponent } from './maintenance/maintenance.component';
 import { maintenanceGuard } from './maintenance/maintenance.guard';
 import { SeasonSetupComponent } from './seasons/season-setup/season-setup.component';
@@ -37,7 +33,6 @@ const routes: Routes = [
     canActivateChild: [maintenanceGuard],
     children: [
       { path: '', component: LeagueHomeComponent },
-      { path: 'under-construction', component: UnderConstructionComponent },
       { path: 'flight', component: FlightHomeComponent },
       {
         path: 'flight/create',
@@ -91,8 +86,6 @@ const routes: Routes = [
         component: QualifyingScoresCreateComponent,
         canActivate: [authGuard],
       },
-      // { path: 'courses', component: CourseListComponent, canActivate: [underConstructionGuard] },
-      // { path: 'courses/edit', component: CourseCreateComponent, canActivate: [authGuard] },
       { path: 'auth/login', component: LoginComponent },
       {
         path: 'auth/manage',
@@ -105,8 +98,6 @@ const routes: Routes = [
       //   component: UserHomeComponent,
       //   canActivate: [authGuard],
       // },
-      { path: 'handicaps', component: HandicapsComponent, canActivate: [underConstructionGuard] },
-      { path: 'primeng-example', component: PrimeNGExampleComponent, canActivate: [authGuard] },
       {
         path: 'season/setup',
         component: SeasonSetupComponent,
