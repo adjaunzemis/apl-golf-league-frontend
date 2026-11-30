@@ -24,8 +24,12 @@ import { HoleResultData } from '../../shared/hole-result.model';
 import { Course } from '../../shared/course.model';
 import { Tee } from '../../shared/tee.model';
 import { Season } from '../../shared/season.model';
-import { ScorecardModule } from '../../shared/scorecard/scorecard.module';
+
 import { TournamentInput, RoundInput } from '../../shared/match.model';
+import { ScorecardHoleLineComponent } from '../../shared/scorecard/scorecard-hole-line/scorecard-hole-line.component';
+import { ScorecardTeeInfoComponent } from '../../shared/scorecard/scorecard-tee-info/scorecard-tee-info.component';
+import { ScorecardScoreLineComponent } from '../../shared/scorecard/scorecard-score-line/scorecard-score-line.component';
+import { ScorecardTitleLineComponent } from '../../shared/scorecard/scorecard-title-line/scorecard-title-line.component';
 
 @Component({
   selector: 'app-tournament-scorecard-create',
@@ -41,7 +45,10 @@ import { TournamentInput, RoundInput } from '../../shared/match.model';
     CardModule,
     TagModule,
     ProgressSpinnerModule,
-    ScorecardModule,
+    ScorecardHoleLineComponent,
+    ScorecardTeeInfoComponent,
+    ScorecardScoreLineComponent,
+    ScorecardTitleLineComponent,
   ],
 })
 export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {

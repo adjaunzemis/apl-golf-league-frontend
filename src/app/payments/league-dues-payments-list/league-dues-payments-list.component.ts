@@ -1,5 +1,16 @@
 import { Component, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ButtonModule } from 'primeng/button';
+import { CardModule } from 'primeng/card';
+import { DialogModule } from 'primeng/dialog';
+import { IconFieldModule } from 'primeng/iconfield';
+import { InputIconModule } from 'primeng/inputicon';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
+import { RippleModule } from 'primeng/ripple';
+import { SelectModule } from 'primeng/select';
+import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { MessageService } from 'primeng/api';
@@ -8,12 +19,25 @@ import { PaymentsService } from '../payments.service';
 import { SeasonsService } from '../../seasons/seasons.service';
 import { LeagueDuesPaymentData } from '../../shared/payment.model';
 import { Season } from '../../shared/season.model';
-import { PrimeNGModule } from '../../primeng.module';
 
 @Component({
   selector: 'app-league-dues-payments-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, PrimeNGModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ButtonModule,
+    CardModule,
+    DialogModule,
+    IconFieldModule,
+    InputIconModule,
+    InputNumberModule,
+    InputTextModule,
+    RippleModule,
+    SelectModule,
+    TableModule,
+    TagModule,
+  ],
   templateUrl: './league-dues-payments-list.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./league-dues-payments-list.component.css'],

@@ -17,6 +17,11 @@ import { TeamCreateComponent } from '../teams/team-create/team-create.component'
 import { ThemeService } from '../theme/theme.service';
 import { LeagueDuesPaymentComponent } from '../payments/league-dues-payment/league-dues-payment.component';
 import { TournamentEntryFeePaymentComponent } from '../payments/tournament-entry-fee-payment/tournament-entry-fee-payment.component';
+import { Bind } from 'primeng/bind';
+import { Menubar } from 'primeng/menubar';
+import { Image } from 'primeng/image';
+import { RouterLink } from '@angular/router';
+import { Button } from 'primeng/button';
 
 @Component({
   selector: 'app-header',
@@ -24,7 +29,7 @@ import { TournamentEntryFeePaymentComponent } from '../payments/tournament-entry
   styleUrls: ['./header.component.css'],
   providers: [TeamCreateComponent, DialogService],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  imports: [Bind, Menubar, Image, RouterLink, Button],
 })
 export class HeaderComponent implements OnInit, OnDestroy {
   title = environment.title;

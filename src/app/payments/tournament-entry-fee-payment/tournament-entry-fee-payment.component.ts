@@ -1,5 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { CommonModule } from '@angular/common';
+import { AutoCompleteModule } from 'primeng/autocomplete';
+import { ButtonModule } from 'primeng/button';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { SelectModule } from 'primeng/select';
 import {
   Component,
   ElementRef,
@@ -32,7 +36,6 @@ import { Golfer } from '../../shared/golfer.model';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { TournamentsService } from 'src/app/tournaments/tournaments.service';
 import { TournamentInfo } from 'src/app/shared/tournament.model';
-import { PrimeNGModule } from '../../primeng.module';
 
 declare let paypal: any;
 
@@ -42,7 +45,14 @@ declare let paypal: any;
   styleUrls: ['./tournament-entry-fee-payment.component.css'],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, ReactiveFormsModule, PrimeNGModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    AutoCompleteModule,
+    ButtonModule,
+    ProgressSpinnerModule,
+    SelectModule,
+  ],
 })
 export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
   @ViewChild('paypal', { static: true }) paypalElement: ElementRef;

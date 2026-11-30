@@ -10,13 +10,14 @@ import {
 } from '@angular/core';
 
 import { RoundData } from '../../round.model';
+import { NgClass } from '@angular/common';
 
 @Component({
   selector: 'app-scorecard-title-line',
   templateUrl: './scorecard-title-line.component.html',
   styleUrls: ['./scorecard-title-line.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  imports: [NgClass],
 })
 export class ScorecardTitleLineComponent implements OnInit, OnChanges {
   @Input() rounds: RoundData | RoundData[];

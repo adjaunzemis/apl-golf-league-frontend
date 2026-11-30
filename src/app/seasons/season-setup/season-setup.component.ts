@@ -1,10 +1,19 @@
 import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ButtonModule } from 'primeng/button';
+import { CardModule } from 'primeng/card';
+import { DialogModule } from 'primeng/dialog';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
+import { TableModule } from 'primeng/table';
+import { TabsModule } from 'primeng/tabs';
+import { TagModule } from 'primeng/tag';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { SeasonsService } from '../seasons.service';
 import { Season } from '../../shared/season.model';
 import { NotificationService } from '../../notifications/notification.service';
-import { PrimeNGModule } from '../../primeng.module';
+
 import { OfficersService } from '../../officers/officers.service';
 import { Committee, Officer } from '../../shared/officer.model';
 import { GolfersService } from '../../golfers/golfers.service';
@@ -15,7 +24,20 @@ import { Golfer } from '../../shared/golfer.model';
   templateUrl: './season-setup.component.html',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, PrimeNGModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    ButtonModule,
+    CardModule,
+    DialogModule,
+    InputNumberModule,
+    InputTextModule,
+    SelectModule,
+    TableModule,
+    TabsModule,
+    TagModule,
+  ],
 })
 export class SeasonSetupComponent implements OnInit {
   seasons: Season[] = [];
