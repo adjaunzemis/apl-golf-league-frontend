@@ -1,13 +1,16 @@
+import type { MockedObject } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
 import { NotificationService } from './notification.service';
 
 describe('NotificationService', () => {
   let service: NotificationService;
-  let messageServiceMock: jasmine.SpyObj<MessageService>;
+  let messageServiceMock: Pick<MockedObject<MessageService>, 'add'>;
 
   beforeEach(() => {
-    messageServiceMock = jasmine.createSpyObj('MessageService', ['add']);
+    messageServiceMock = {
+      add: vi.fn().mockName('MessageService.add'),
+    };
 
     TestBed.configureTestingModule({
       providers: [NotificationService, { provide: MessageService, useValue: messageServiceMock }],

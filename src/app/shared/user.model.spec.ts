@@ -23,11 +23,11 @@ describe('User Model', () => {
     expect(user.username).toBe('golfer1');
     expect(user.email).toBe('golfer@example.com');
     expect(user.name).toBe('John Golfer');
-    expect(user.disabled).toBeFalse();
-    expect(user.is_admin).toBeTrue();
-    expect(user.edit_flights).toBeTrue();
-    expect(user.edit_tournaments).toBeFalse();
-    expect(user.edit_payments).toBeFalse();
+    expect(user.disabled).toBe(false);
+    expect(user.is_admin).toBe(true);
+    expect(user.edit_flights).toBe(true);
+    expect(user.edit_tournaments).toBe(false);
+    expect(user.edit_payments).toBe(false);
   });
 
   it('should return token when expiration date is in the future', () => {
