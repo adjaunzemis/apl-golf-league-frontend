@@ -2,23 +2,18 @@ import {
   Component,
   inject,
   OnChanges,
-  OnDestroy,
-  OnInit,
-  signal,
   SimpleChanges,
   ChangeDetectionStrategy,
   input,
-  ChangeDetectorRef,
 } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
-import { Subscription } from 'rxjs';
 import { CardModule } from 'primeng/card';
 import { DataViewModule } from 'primeng/dataview';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 
 import { OfficersService } from '../officers.service';
-import { Committee, Officer } from '../../shared/officer.model';
+import { Committee } from '../../shared/officer.model';
 import { Season } from 'src/app/shared/season.model';
 
 @Component({
@@ -28,33 +23,17 @@ import { Season } from 'src/app/shared/season.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterModule, CardModule, DataViewModule, ProgressSpinnerModule],
 })
-export class OfficersDashboardComponent implements OnInit, OnDestroy, OnChanges {
-  private cdr = inject(ChangeDetectorRef);
-  isLoading = true;
+export class OfficersDashboardComponent implements OnChanges {
+  private officersService = inject(OfficersService);
 
   readonly season = input.required<Season>();
 
-  officers = signal<Officer[]>([]);
-  private officersSub: Subscription;
-  private officersService = inject(OfficersService);
-
-  ngOnInit(): void {
-    this.officersSub = this.officersService.getOfficersListUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      console.log(`[OfficersDashboardComponent] Received list of ${result.length} officers`);
-      this.officers.set([...result]);
-      this.isLoading = false;
-    });
-  }
-
-  ngOnDestroy(): void {
-    this.officersSub.unsubscribe();
-  }
+  readonly officers = this.officersService.officers;
+  readonly isLoading = this.officersService.loading;
 
   ngOnChanges(changes: SimpleChanges): void {
     const season = this.season();
     if (changes['season'] && season) {
-      this.isLoading = true;
       this.officersService.getOfficersList(season.year);
     }
   }

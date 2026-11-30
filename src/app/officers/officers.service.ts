@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { Observable, Subject, tap } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, finalize, tap } from 'rxjs';
 
 import { Officer } from './../shared/officer.model';
 import { environment } from './../../environments/environment';
@@ -11,18 +11,23 @@ import { environment } from './../../environments/environment';
 export class OfficersService {
   private http = inject(HttpClient);
 
-  private officersList: Officer[] = [];
-  private officersListUpdated = new Subject<Officer[]>();
+  private readonly _officers = signal<Officer[]>([]);
+  /** Officers for the year most recently loaded with `getOfficersList()`. */
+  readonly officers = this._officers.asReadonly();
+
+  private readonly _loading = signal(false);
+  /** True while `getOfficersList()` is waiting for the API. */
+  readonly loading = this._loading.asReadonly();
 
   getOfficersList(year?: number): void {
-    let queryParams = ``;
-    if (year) {
-      queryParams = `?year=${year}`;
-    }
-    this.http.get<Officer[]>(environment.apiUrl + 'officers/' + queryParams).subscribe((result) => {
-      this.officersList = result;
-      this.officersListUpdated.next([...this.officersList]);
-    });
+    this._loading.set(true);
+    this.getOfficersListObservable(year)
+      .pipe(finalize(() => this._loading.set(false)))
+      .subscribe({
+        next: (result) => this._officers.set(result),
+        // errorInterceptor has already shown the user a message; keep the previous list.
+        error: () => undefined,
+      });
   }
 
   getOfficersListObservable(year?: number): Observable<Officer[]> {
@@ -47,9 +52,5 @@ export class OfficersService {
         this.getOfficersList(updated.year);
       }),
     );
-  }
-
-  getOfficersListUpdateListener(): Observable<Officer[]> {
-    return this.officersListUpdated.asObservable();
   }
 }

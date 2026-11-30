@@ -1,12 +1,4 @@
-import {
-  Component,
-  OnDestroy,
-  OnInit,
-  inject,
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-} from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Component, OnInit, inject, ChangeDetectionStrategy, computed } from '@angular/core';
 
 import { environment } from 'src/environments/environment';
 import { APIService } from 'src/app/api/api.service';
@@ -17,25 +9,13 @@ import { APIService } from 'src/app/api/api.service';
   styleUrl: './footer.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class FooterComponent implements OnInit, OnDestroy {
-  private cdr = inject(ChangeDetectorRef);
+export class FooterComponent implements OnInit {
   private apiService = inject(APIService);
 
   websiteVersion: string = environment.version;
-  apiVersion = '--';
-
-  private apiInfoSub: Subscription;
+  readonly apiVersion = computed(() => this.apiService.info()?.version ?? '--');
 
   ngOnInit(): void {
-    this.apiInfoSub = this.apiService.getInfoUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      console.log(`[FooterComponent] Received API info`);
-      this.apiVersion = result.version;
-    });
     this.apiService.getInfo();
-  }
-
-  ngOnDestroy(): void {
-    this.apiInfoSub.unsubscribe();
   }
 }
