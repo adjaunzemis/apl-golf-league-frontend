@@ -3,7 +3,7 @@
     <span class="text-2xl font-semibold">Teams</span>
   </div>
 
-  <p-dataview #dv [value]="teams">
+  <p-dataview #dv [value]="teams()">
     <ng-template #list let-items>
       <div class="grid grid-cols-12 gap-0 grid-nogutter p-4">
         @for (item of items; track item; let first = $first) {

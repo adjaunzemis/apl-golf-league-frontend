@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
 
@@ -13,9 +13,9 @@ import { FlightInfo } from 'src/app/shared/flight.model';
   imports: [CommonModule, CardModule],
 })
 export class FlightScheduleMatrixComponent implements OnInit {
-  @Input() info: FlightInfo;
-  @Input() matches: MatchSummary[];
-  @Input() currentWeek: number;
+  readonly info = input.required<FlightInfo>();
+  readonly matches = input.required<MatchSummary[]>();
+  readonly currentWeek = input.required<number>();
 
   teamNames: string[] = [];
   teamNumbers: Record<string, number> = {};
@@ -24,7 +24,7 @@ export class FlightScheduleMatrixComponent implements OnInit {
   weeks: number[] = [];
 
   ngOnInit(): void {
-    for (let week = 1; week <= this.info.weeks; week++) {
+    for (let week = 1; week <= this.info().weeks; week++) {
       this.weeks.push(week);
     }
 
@@ -32,7 +32,7 @@ export class FlightScheduleMatrixComponent implements OnInit {
     this.teamNumbers = {};
     this.teamOpponents = {};
 
-    for (const match of this.matches) {
+    for (const match of this.matches()) {
       if (!Object.keys(this.teamNumbers).includes(match.home_team_name)) {
         this.teamNumbers[match.home_team_name] = Object.keys(this.teamNumbers).length + 1;
       }
@@ -42,7 +42,7 @@ export class FlightScheduleMatrixComponent implements OnInit {
       }
 
       if (!Object.keys(this.teamOpponents).includes(match.home_team_name)) {
-        this.teamOpponents[match.home_team_name] = Array(this.info.weeks).fill('');
+        this.teamOpponents[match.home_team_name] = Array(this.info().weeks).fill('');
       }
       if (this.teamOpponents[match.home_team_name][match.week - 1] === '') {
         this.teamOpponents[match.home_team_name][match.week - 1] =
@@ -53,7 +53,7 @@ export class FlightScheduleMatrixComponent implements OnInit {
       }
 
       if (!Object.keys(this.teamOpponents).includes(match.away_team_name)) {
-        this.teamOpponents[match.away_team_name] = Array(this.info.weeks).fill('');
+        this.teamOpponents[match.away_team_name] = Array(this.info().weeks).fill('');
       }
       if (this.teamOpponents[match.away_team_name][match.week - 1] === '') {
         this.teamOpponents[match.away_team_name][match.week - 1] =
@@ -68,7 +68,7 @@ export class FlightScheduleMatrixComponent implements OnInit {
   }
 
   getWeekStartDate(week: number): string {
-    const d = new Date(this.info.start_date);
+    const d = new Date(this.info().start_date);
     d.setDate(d.getDate() + 7 * (week - 1));
     return d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' });
   }

@@ -12,7 +12,7 @@ import { TournamentInfo } from 'src/app/shared/tournament.model';
   imports: [CommonModule, CardModule],
 })
 export class TournamentInfoComponent {
-  @Input() info: TournamentInfo;
+  @Input({ required: true }) info!: TournamentInfo;
 
   getAddressLine1(): string {
     if (!this.info.address) {

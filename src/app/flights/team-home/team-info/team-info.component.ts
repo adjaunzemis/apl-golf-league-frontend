@@ -1,4 +1,4 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { CardModule } from 'primeng/card';
@@ -14,17 +14,17 @@ import { TeamData } from 'src/app/shared/team.model';
   imports: [CommonModule, RouterModule, CardModule],
 })
 export class TeamInfoComponent {
-  @Input() flightInfo!: FlightInfo;
-  @Input() teamData!: TeamData;
+  readonly flightInfo = input.required<FlightInfo>();
+  readonly teamData = input.required<TeamData>();
   @Input() teamStandings: FlightStandingsTeam | undefined;
 
   getCaptainName(): string | undefined {
-    const captain = this.teamData?.golfers?.find((golfer) => golfer.role === 'Captain');
+    const captain = this.teamData()?.golfers?.find((golfer) => golfer.role === 'Captain');
     return captain?.golfer_name;
   }
 
   getCaptainEmail(): string | undefined {
-    const captain = this.teamData?.golfers?.find((golfer) => golfer.role === 'Captain');
+    const captain = this.teamData()?.golfers?.find((golfer) => golfer.role === 'Captain');
     return captain?.golfer_email;
   }
 }

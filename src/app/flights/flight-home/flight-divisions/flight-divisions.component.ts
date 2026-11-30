@@ -1,4 +1,4 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
@@ -13,5 +13,5 @@ import { FlightDivision } from 'src/app/shared/flight.model';
   imports: [CommonModule, CardModule, TableModule],
 })
 export class FlightDivisionsComponent {
-  @Input() divisions: FlightDivision[];
+  readonly divisions = input.required<FlightDivision[]>();
 }

@@ -15,7 +15,7 @@
 
     <p-select
       class="w-40 ml-2"
-      [options]="golferOptions"
+      [options]="golferOptions()"
       [(ngModel)]="newGolfer"
       optionLabel="name"
       [filter]="true"
@@ -36,7 +36,7 @@
 
     <p-select
       class="ring-1 ring-gray-200 bg-gray-50 rounded-md text-left w-28 ml-2"
-      [options]="divisionOptions"
+      [options]="divisionOptions()"
       [(ngModel)]="newGolferDivision"
       optionLabel="name"
       placeholder="Division"
@@ -69,7 +69,7 @@
                 <td class="font-semibold">{{ golfer.name }}</td>
                 <td>{{ golfer.division }}</td>
                 <td>
-                  @if (allowDelete) {
+                  @if (allowDelete()) {
                     <p-button icon="pi pi-minus text-sm" (click)="removeGolfer(golfer)" rounded />
                   }
                 </td>

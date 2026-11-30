@@ -1,13 +1,13 @@
 import {
   Component,
-  EventEmitter,
   inject,
   Input,
   OnChanges,
   OnInit,
-  Output,
   SimpleChanges,
   ChangeDetectionStrategy,
+  input,
+  output,
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
@@ -42,16 +42,16 @@ import { NotificationService } from 'src/app/notifications/notification.service'
   ],
 })
 export class SubstitutesSignupComponent implements OnInit, OnChanges {
-  @Output() refreshTeamsForFlight = new EventEmitter<number>();
+  readonly refreshTeamsForFlight = output<number>();
 
-  @Input() allowDelete = false;
+  readonly allowDelete = input(false);
 
-  @Input() substitutes: FlightGolfer[];
+  @Input({ required: true }) substitutes!: FlightGolfer[];
 
-  @Input() golferOptions: Golfer[];
+  readonly golferOptions = input.required<Golfer[]>();
 
-  @Input() flightId: number;
-  @Input() divisionOptions: FlightDivision[];
+  readonly flightId = input.required<number>();
+  readonly divisionOptions = input.required<FlightDivision[]>();
   private divisionNameToId: Record<string, number> = {};
 
   newGolfer: Golfer | null = null;
@@ -77,7 +77,7 @@ export class SubstitutesSignupComponent implements OnInit, OnChanges {
 
   private updateDivisionIdMap(): void {
     this.divisionNameToId = {};
-    for (const d of this.divisionOptions) {
+    for (const d of this.divisionOptions()) {
       this.divisionNameToId[d.name] = d.id;
     }
   }
@@ -88,15 +88,16 @@ export class SubstitutesSignupComponent implements OnInit, OnChanges {
     }
 
     const substitute: Substitute = {
-      flight_id: this.flightId,
+      flight_id: this.flightId(),
       golfer_id: this.newGolfer.id,
       division_id: this.newGolferDivision.id,
     };
 
     this.teamsService.addSubstitute(substitute).subscribe(
       () => {
+        const flightId = this.flightId();
         console.log(
-          `[SubstitutesSignupComponent] Added substitute '${this.newGolfer?.name}' to flight id=${this.flightId}`,
+          `[SubstitutesSignupComponent] Added substitute '${this.newGolfer?.name}' to flight id=${flightId}`,
         );
         this.notificationService.showSuccess(
           'Substitute Added',
@@ -104,13 +105,13 @@ export class SubstitutesSignupComponent implements OnInit, OnChanges {
           5000,
         );
 
-        this.refreshTeamsForFlight.emit(this.flightId);
+        this.refreshTeamsForFlight.emit(flightId);
 
         this.clearNewSubstitute();
       },
       () => {
         console.error(
-          `[SubstitutesSignupComponent] Unable to add substitute '${this.newGolfer?.name}' to flight id=${this.flightId}`,
+          `[SubstitutesSignupComponent] Unable to add substitute '${this.newGolfer?.name}' to flight id=${this.flightId()}`,
         );
       },
     );
@@ -118,15 +119,16 @@ export class SubstitutesSignupComponent implements OnInit, OnChanges {
 
   removeGolfer(golfer: FlightGolfer): void {
     const substitute: Substitute = {
-      flight_id: this.flightId,
+      flight_id: this.flightId(),
       golfer_id: golfer.golfer_id,
       division_id: this.divisionNameToId[golfer.division],
     };
 
     this.teamsService.deleteSubstitute(substitute).subscribe(
       () => {
+        const flightId = this.flightId();
         console.log(
-          `[SubstitutesSignupComponent] Deleted substitute '${golfer.name}' from flight id=${this.flightId}`,
+          `[SubstitutesSignupComponent] Deleted substitute '${golfer.name}' from flight id=${flightId}`,
         );
         this.notificationService.showSuccess(
           'Substitute Deleted',
@@ -134,13 +136,13 @@ export class SubstitutesSignupComponent implements OnInit, OnChanges {
           5000,
         );
 
-        this.refreshTeamsForFlight.emit(this.flightId);
+        this.refreshTeamsForFlight.emit(flightId);
 
         this.clearNewSubstitute();
       },
       () => {
         console.error(
-          `[SubstitutesSignupComponent] Unable to delete substitute '${golfer.name}' from flight id=${this.flightId}`,
+          `[SubstitutesSignupComponent] Unable to delete substitute '${golfer.name}' from flight id=${this.flightId()}`,
         );
       },
     );

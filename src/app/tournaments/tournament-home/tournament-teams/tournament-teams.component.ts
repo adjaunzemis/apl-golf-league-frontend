@@ -1,11 +1,4 @@
-import {
-  Component,
-  EventEmitter,
-  inject,
-  Input,
-  Output,
-  ChangeDetectionStrategy,
-} from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { CardModule } from 'primeng/card';
@@ -22,13 +15,13 @@ import { TournamentTeam, TournamentTeamGolfer } from 'src/app/shared/tournament.
   imports: [CommonModule, CardModule, AccordionModule, TableModule],
 })
 export class TournamentTeamsComponent {
-  @Input() teams: TournamentTeam[];
-  @Input() linkGolferHome = true;
-  @Input() teamMultiSelect = true;
-  @Input() showTournamentEmailButton = true;
-  @Input() showTeamEmailButton = true;
+  readonly teams = input.required<TournamentTeam[]>();
+  readonly linkGolferHome = input(true);
+  readonly teamMultiSelect = input(true);
+  readonly showTournamentEmailButton = input(true);
+  readonly showTeamEmailButton = input(true);
 
-  @Output() teamSelected = new EventEmitter<TournamentTeam | null>();
+  readonly teamSelected = output<TournamentTeam | null>();
 
   selectedGolfer: TournamentTeamGolfer;
 
@@ -43,7 +36,7 @@ export class TournamentTeamsComponent {
   }
 
   onTeamSelected(event: AccordionTabOpenEvent): void {
-    this.teamSelected.emit(this.teams[event.index]);
+    this.teamSelected.emit(this.teams()[event.index]);
   }
 
   onTeamDeselected(): void {
@@ -53,7 +46,7 @@ export class TournamentTeamsComponent {
   getTournamentEmailList(): string {
     // TODO: Deduplicate emails
     let emailList = '';
-    for (const team of this.teams) {
+    for (const team of this.teams()) {
       for (const golfer of team.golfers) {
         if (golfer.email) {
           emailList += golfer.email + ';';

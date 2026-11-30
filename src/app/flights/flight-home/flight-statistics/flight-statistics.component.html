@@ -4,7 +4,7 @@
 
     <div class="mx-auto"></div>
 
-    @if (matchCountLimit !== 0) {
+    @if (matchCountLimit() !== 0) {
       <p-togglebutton
         class="font-semibold"
         [onLabel]="labelFilterLowMatchCountDisabled"
@@ -13,7 +13,7 @@
       />
     }
 
-    @if (!hideSubstitutesToggle) {
+    @if (!hideSubstitutesToggle()) {
       <p-togglebutton
         class="font-semibold"
         [onLabel]="labelShowSubstitutesOn"
@@ -47,7 +47,7 @@
           [sortOrder]="-1"
           stripedRows
           selectionMode="single"
-          [paginator]="pagination"
+          [paginator]="pagination()"
           [rows]="10"
         >
           <ng-template #header>

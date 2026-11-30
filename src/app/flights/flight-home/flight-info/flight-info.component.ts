@@ -12,7 +12,7 @@ import { FlightInfo } from 'src/app/shared/flight.model';
   imports: [CommonModule, CardModule],
 })
 export class FlightInfoComponent {
-  @Input() info: FlightInfo;
+  @Input({ required: true }) info!: FlightInfo;
 
   getAddressLine1(): string {
     if (!this.info.address) {

@@ -9,9 +9,9 @@ import {
   ElementRef,
   OnDestroy,
   OnInit,
-  ViewChild,
   inject,
   ChangeDetectionStrategy,
+  viewChild,
 } from '@angular/core';
 import {
   ReactiveFormsModule,
@@ -53,7 +53,7 @@ declare let paypal: any;
   ],
 })
 export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
-  @ViewChild('paypal', { static: true }) paypalElement: ElementRef;
+  readonly paypalElement = viewChild.required<ElementRef>('paypal');
 
   public ref = inject(DynamicDialogRef);
   public config = inject(DynamicDialogConfig);
@@ -263,7 +263,7 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
           console.error(err);
         },
       })
-      .render(this.paypalElement.nativeElement);
+      .render(this.paypalElement().nativeElement);
   }
 
   ngOnDestroy(): void {

@@ -3,7 +3,7 @@
     <span class="text-2xl font-semibold">Divisions</span>
   </div>
 
-  <p-table #dt [value]="divisions" dataKey="id" stripedRows>
+  <p-table #dt [value]="divisions()" dataKey="id" stripedRows>
     <ng-template #header>
       <tr>
         <th class="text-center">Name</th>

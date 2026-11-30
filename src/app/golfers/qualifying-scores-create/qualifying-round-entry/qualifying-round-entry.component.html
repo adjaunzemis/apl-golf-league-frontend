@@ -2,9 +2,9 @@
   <!-- Round Metadata -->
   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
     <div class="flex flex-col gap-1">
-      <label [for]="instanceId + '-date'" class="text-sm font-semibold">Date Played</label>
+      <label [for]="instanceId() + '-date'" class="text-sm font-semibold">Date Played</label>
       <p-datepicker
-        [inputId]="instanceId + '-date'"
+        [inputId]="instanceId() + '-date'"
         formControlName="date_played"
         [showIcon]="true"
         placeholder="Select date"
@@ -13,9 +13,9 @@
     </div>
 
     <div class="flex flex-col gap-1">
-      <label [for]="instanceId + '-course'" class="text-sm font-semibold">Course Name</label>
+      <label [for]="instanceId() + '-course'" class="text-sm font-semibold">Course Name</label>
       <input
-        [id]="instanceId + '-course'"
+        [id]="instanceId() + '-course'"
         pInputText
         formControlName="course_name"
         placeholder="Ex: Blue Mash"
@@ -24,9 +24,9 @@
     </div>
 
     <div class="flex flex-col gap-1">
-      <label [for]="instanceId + '-track'" class="text-sm font-semibold">Track Name</label>
+      <label [for]="instanceId() + '-track'" class="text-sm font-semibold">Track Name</label>
       <input
-        [id]="instanceId + '-track'"
+        [id]="instanceId() + '-track'"
         pInputText
         formControlName="track_name"
         placeholder="Ex: Front Nine"
@@ -35,9 +35,9 @@
     </div>
 
     <div class="flex flex-col gap-1">
-      <label [for]="instanceId + '-tee'" class="text-sm font-semibold">Tee Name</label>
+      <label [for]="instanceId() + '-tee'" class="text-sm font-semibold">Tee Name</label>
       <input
-        [id]="instanceId + '-tee'"
+        [id]="instanceId() + '-tee'"
         pInputText
         formControlName="tee_name"
         placeholder="Ex: Blue"
@@ -46,9 +46,9 @@
     </div>
 
     <div class="flex flex-col gap-1">
-      <label [for]="instanceId + '-gender'" class="text-sm font-semibold">Tee Gender</label>
+      <label [for]="instanceId() + '-gender'" class="text-sm font-semibold">Tee Gender</label>
       <p-select
-        [inputId]="instanceId + '-gender'"
+        [inputId]="instanceId() + '-gender'"
         formControlName="tee_gender"
         [options]="genderOptions"
         optionLabel="label"
@@ -59,9 +59,9 @@
     </div>
 
     <div class="flex flex-col gap-1">
-      <label [for]="instanceId + '-rating'" class="text-sm font-semibold">9-Hole Rating</label>
+      <label [for]="instanceId() + '-rating'" class="text-sm font-semibold">9-Hole Rating</label>
       <p-inputnumber
-        [inputId]="instanceId + '-rating'"
+        [inputId]="instanceId() + '-rating'"
         formControlName="tee_rating"
         [minFractionDigits]="1"
         [maxFractionDigits]="1"
@@ -71,9 +71,9 @@
     </div>
 
     <div class="flex flex-col gap-1">
-      <label [for]="instanceId + '-slope'" class="text-sm font-semibold">9-Hole Slope</label>
+      <label [for]="instanceId() + '-slope'" class="text-sm font-semibold">9-Hole Slope</label>
       <p-inputnumber
-        [inputId]="instanceId + '-slope'"
+        [inputId]="instanceId() + '-slope'"
         formControlName="tee_slope"
         [min]="55"
         [max]="155"
@@ -84,9 +84,9 @@
   </div>
 
   <div class="flex flex-col gap-1">
-    <label [for]="instanceId + '-comment'" class="text-sm font-semibold">Comments</label>
+    <label [for]="instanceId() + '-comment'" class="text-sm font-semibold">Comments</label>
     <input
-      [id]="instanceId + '-comment'"
+      [id]="instanceId() + '-comment'"
       pInputText
       formControlName="comment"
       placeholder="Additional notes"
@@ -117,7 +117,7 @@
           @for (holeGroup of holesControls; track holeGroup; let i = $index) {
             <td [formGroupName]="i" class="p-0.5 border">
               <p-inputnumber
-                [inputId]="instanceId + '-par-' + i"
+                [inputId]="instanceId() + '-par-' + i"
                 formControlName="par"
                 [min]="3"
                 [max]="5"
@@ -142,7 +142,7 @@
           @for (holeGroup of holesControls; track holeGroup; let i = $index) {
             <td [formGroupName]="i" class="p-0.5 border">
               <p-inputnumber
-                [inputId]="instanceId + '-score-' + i"
+                [inputId]="instanceId() + '-score-' + i"
                 formControlName="score"
                 [min]="1"
                 [showButtons]="false"
