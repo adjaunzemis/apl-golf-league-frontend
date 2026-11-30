@@ -1,5 +1,5 @@
 import { Component, OnChanges, OnInit, ChangeDetectionStrategy, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { NgClass } from '@angular/common';
 
 import { MatchData } from 'src/app/shared/match.model';
 import { RoundData } from 'src/app/shared/round.model';
@@ -7,9 +7,9 @@ import { RoundData } from 'src/app/shared/round.model';
 @Component({
   selector: 'app-match-scorecard-score-line',
   templateUrl: './match-scorecard-score-line.component.html',
-  styleUrls: ['./match-scorecard-score-line.component.css'],
+  styleUrl: './match-scorecard-score-line.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule],
+  imports: [NgClass],
 })
 export class MatchScorecardScoreLineComponent implements OnInit, OnChanges {
   readonly match = input.required<MatchData>();

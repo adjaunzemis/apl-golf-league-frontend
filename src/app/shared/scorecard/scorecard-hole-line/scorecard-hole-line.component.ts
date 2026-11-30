@@ -18,7 +18,7 @@ import { FormsModule } from '@angular/forms';
 @Component({
   selector: 'app-scorecard-hole-line',
   templateUrl: './scorecard-hole-line.component.html',
-  styleUrls: ['./scorecard-hole-line.component.css'],
+  styleUrl: './scorecard-hole-line.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Bind, Select, FormsModule],
 })

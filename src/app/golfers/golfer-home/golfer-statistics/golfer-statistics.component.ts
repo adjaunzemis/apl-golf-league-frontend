@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import {
   Component,
   Input,
@@ -17,7 +17,7 @@ import { GolferStatistics } from 'src/app/shared/golfer.model';
   templateUrl: './golfer-statistics.component.html',
   styleUrl: './golfer-statistics.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, CardModule, ChartModule],
+  imports: [DecimalPipe, CardModule, ChartModule],
 })
 export class GolferStatisticsComponent implements OnInit, OnChanges {
   @Input({ required: true }) statistics!: GolferStatistics;

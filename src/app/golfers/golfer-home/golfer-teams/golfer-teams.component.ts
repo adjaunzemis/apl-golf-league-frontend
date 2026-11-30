@@ -1,5 +1,5 @@
 import { Component, OnInit, ChangeDetectionStrategy, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { CardModule } from 'primeng/card';
@@ -15,7 +15,7 @@ import { FlightInfo } from 'src/app/shared/flight.model';
   templateUrl: './golfer-teams.component.html',
   styleUrl: './golfer-teams.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, RouterModule, CardModule, DataViewModule, TagModule],
+  imports: [NgClass, FormsModule, RouterModule, CardModule, DataViewModule, TagModule],
 })
 export class GolferTeamsComponent implements OnInit {
   readonly teams = input.required<TeamGolferData[]>();

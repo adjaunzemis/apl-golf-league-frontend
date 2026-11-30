@@ -7,7 +7,7 @@ import {
   input,
   ChangeDetectorRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DatePipe, NgClass } from '@angular/common';
 import { CarouselModule } from 'primeng/carousel';
 import { TableModule } from 'primeng/table';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
@@ -24,7 +24,8 @@ import { MatchScorecardComponent } from 'src/app/matches/match-scorecard/match-s
   styleUrl: './flight-schedule-weekly.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    DatePipe,
+    NgClass,
     CarouselModule,
     TableModule,
     ProgressSpinnerModule,

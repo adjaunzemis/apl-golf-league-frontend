@@ -1,5 +1,5 @@
 import { Component, OnInit, ChangeDetectionStrategy, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
 import { ToggleButtonChangeEvent, ToggleButtonModule } from 'primeng/togglebutton';
@@ -14,7 +14,8 @@ import { RoundData } from 'src/app/shared/round.model';
   styleUrl: './team-rounds.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    DatePipe,
+    DecimalPipe,
     CardModule,
     TableModule,
     ToggleButtonModule,

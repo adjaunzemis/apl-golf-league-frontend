@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { CommonModule } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { ButtonModule } from 'primeng/button';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
@@ -43,11 +43,10 @@ declare let paypal: any;
 @Component({
   selector: 'app-tournament-entry-fee-payment',
   templateUrl: './tournament-entry-fee-payment.component.html',
-  styleUrls: ['./tournament-entry-fee-payment.component.css'],
-  standalone: true,
+  styleUrl: './tournament-entry-fee-payment.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    DecimalPipe,
     ReactiveFormsModule,
     AutoCompleteModule,
     ButtonModule,

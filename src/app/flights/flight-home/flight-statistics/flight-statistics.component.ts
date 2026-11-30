@@ -1,5 +1,5 @@
 import { Component, OnInit, ChangeDetectionStrategy, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { TitleCasePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CardModule } from 'primeng/card';
 import { TabsModule } from 'primeng/tabs';
@@ -12,10 +12,11 @@ import { FlightStatistics } from 'src/app/shared/flight.model';
 @Component({
   selector: 'app-flight-statistics',
   templateUrl: './flight-statistics.component.html',
-  styleUrls: ['./flight-statistics.component.css'],
+  styleUrl: './flight-statistics.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    TitleCasePipe,
+    DecimalPipe,
     FormsModule,
     CardModule,
     TabsModule,

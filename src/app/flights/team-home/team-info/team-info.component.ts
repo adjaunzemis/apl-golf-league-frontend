@@ -1,5 +1,5 @@
 import { Component, Input, ChangeDetectionStrategy, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DecimalPipe, LowerCasePipe } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { CardModule } from 'primeng/card';
 
@@ -11,7 +11,7 @@ import { TeamData } from 'src/app/shared/team.model';
   templateUrl: './team-info.component.html',
   styleUrl: './team-info.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterModule, CardModule],
+  imports: [DecimalPipe, LowerCasePipe, RouterModule, CardModule],
 })
 export class TeamInfoComponent {
   readonly flightInfo = input.required<FlightInfo>();

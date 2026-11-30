@@ -11,7 +11,7 @@ import {
   input,
   ChangeDetectorRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { NgClass } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { CardModule } from 'primeng/card';
@@ -28,10 +28,10 @@ import { AuthService } from 'src/app/auth/auth.service';
 @Component({
   selector: 'app-flights-dashboard',
   templateUrl: './flights-dashboard.component.html',
-  styleUrls: ['./flights-dashboard.component.css'],
+  styleUrl: './flights-dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    NgClass,
     RouterModule,
     CardModule,
     DataViewModule,

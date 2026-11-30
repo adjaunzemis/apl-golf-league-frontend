@@ -1,5 +1,5 @@
 import { Component, inject, Input, ChangeDetectionStrategy, input, output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { CardModule } from 'primeng/card';
 import { AccordionModule, AccordionTabOpenEvent } from 'primeng/accordion';
@@ -13,7 +13,7 @@ import { FlightTeam, FlightGolfer } from 'src/app/shared/flight.model';
   templateUrl: './flight-teams.component.html',
   styleUrl: './flight-teams.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, CardModule, AccordionModule, TableModule, ButtonModule],
+  imports: [DecimalPipe, CardModule, AccordionModule, TableModule, ButtonModule],
 })
 export class FlightTeamsComponent {
   readonly teams = input.required<FlightTeam[]>();

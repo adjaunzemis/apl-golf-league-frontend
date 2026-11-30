@@ -1,5 +1,5 @@
 import { Component, Input, ChangeDetectionStrategy, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { LowerCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CardModule } from 'primeng/card';
 
@@ -11,7 +11,7 @@ import { Season } from 'src/app/shared/season.model';
   templateUrl: './golfer-info.component.html',
   styleUrl: './golfer-info.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, CardModule],
+  imports: [LowerCasePipe, FormsModule, CardModule],
 })
 export class GolferInfoComponent {
   @Input({ required: true }) golfer!: GolferData;

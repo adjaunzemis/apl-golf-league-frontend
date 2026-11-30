@@ -25,7 +25,7 @@ import { Season } from '../shared/season.model';
 @Component({
   selector: 'app-league-home',
   templateUrl: './league-home.component.html',
-  styleUrls: ['./league-home.component.css'],
+  styleUrl: './league-home.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,

@@ -10,7 +10,7 @@ import { FooterComponent } from './footer/footer.component';
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
-  styleUrls: ['./app.component.css'],
+  styleUrl: './app.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Bind, Toast, HeaderComponent, RouterOutlet, FooterComponent],
 })

@@ -6,7 +6,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CurrencyPipe } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DialogModule } from 'primeng/dialog';
@@ -31,9 +31,8 @@ import { TournamentInfo } from '../../shared/tournament.model';
 
 @Component({
   selector: 'app-tournament-entry-fee-payments-list',
-  standalone: true,
   imports: [
-    CommonModule,
+    CurrencyPipe,
     FormsModule,
     ButtonModule,
     CardModule,
@@ -49,7 +48,7 @@ import { TournamentInfo } from '../../shared/tournament.model';
   ],
   templateUrl: './tournament-entry-fee-payments-list.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./tournament-entry-fee-payments-list.component.css'],
+  styleUrl: './tournament-entry-fee-payments-list.component.css',
 })
 export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);

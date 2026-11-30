@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, ChangeDetectionStrategy, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
@@ -12,7 +12,7 @@ import { TeamGolferData } from 'src/app/shared/golfer.model';
   templateUrl: './team-roster.component.html',
   styleUrl: './team-roster.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterModule, CardModule, TableModule],
+  imports: [DecimalPipe, RouterModule, CardModule, TableModule],
 })
 export class TeamRosterComponent implements OnInit {
   readonly showTeamEmailButton = input(true);

@@ -8,7 +8,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -31,9 +31,7 @@ import { NotificationService } from '../../notifications/notification.service';
 
 @Component({
   selector: 'app-flight-create',
-  standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     RouterModule,
     CardModule,
@@ -47,7 +45,7 @@ import { NotificationService } from '../../notifications/notification.service';
   ],
   templateUrl: './flight-create.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./flight-create.component.css'],
+  styleUrl: './flight-create.component.css',
 })
 export class FlightCreateComponent implements OnInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);

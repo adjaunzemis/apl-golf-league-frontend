@@ -15,7 +15,7 @@ import { NgClass } from '@angular/common';
 @Component({
   selector: 'app-scorecard-title-line',
   templateUrl: './scorecard-title-line.component.html',
-  styleUrls: ['./scorecard-title-line.component.css'],
+  styleUrl: './scorecard-title-line.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgClass],
 })
