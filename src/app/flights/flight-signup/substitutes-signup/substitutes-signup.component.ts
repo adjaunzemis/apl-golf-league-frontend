@@ -7,6 +7,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
@@ -28,6 +29,7 @@ import { NotificationService } from 'src/app/notifications/notification.service'
   selector: 'app-substitutes-signup',
   templateUrl: './substitutes-signup.component.html',
   styleUrl: './substitutes-signup.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     FormsModule,
     CardModule,

@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -25,6 +25,7 @@ import { FlightStatisticsComponent } from './flight-statistics/flight-statistics
   selector: 'app-flight-home',
   templateUrl: './flight-home.component.html',
   styleUrl: './flight-home.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     ProgressSpinnerModule,
     FlightInfoComponent,

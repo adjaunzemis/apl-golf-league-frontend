@@ -16,6 +16,8 @@ module.exports = tseslint.config(
     processor: angular.processInlineTemplates,
     rules: {
       '@angular-eslint/prefer-standalone': 'off', // TODO: refactor to use standalone components
+      // TODO: migrate components from Eager (set by the v22 `ng update` migration) to OnPush
+      '@angular-eslint/prefer-on-push-component-change-detection': 'off',
     },
   },
   {

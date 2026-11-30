@@ -1,4 +1,11 @@
-import { Component, Input, OnDestroy, OnInit, inject } from '@angular/core';
+import {
+  Component,
+  Input,
+  OnDestroy,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { Subscription } from 'rxjs';
 import { CoursesService } from 'src/app/courses/courses.service';
 import { Tee } from '../../shared/tee.model';
@@ -9,6 +16,7 @@ import { DivisionData } from '../../shared/division.model';
   selector: 'app-division-list',
   templateUrl: './division-list.component.html',
   styleUrls: ['./division-list.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class DivisionListComponent implements OnInit, OnDestroy {

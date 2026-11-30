@@ -1,4 +1,12 @@
-import { Component, EventEmitter, Input, OnChanges, OnInit, Output } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnInit,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import { HoleResultData } from '../../hole-result.model';
 import { Hole } from '../../hole.model';
@@ -8,6 +16,7 @@ import { ScoreMode } from '../../score-mode.model';
   selector: 'app-scorecard-hole-line',
   templateUrl: './scorecard-hole-line.component.html',
   styleUrls: ['./scorecard-hole-line.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ScorecardHoleLineComponent implements OnInit, OnChanges {

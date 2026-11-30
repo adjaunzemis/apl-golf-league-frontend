@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, OnInit } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 import { MatchData } from 'src/app/shared/match.model';
@@ -8,6 +8,7 @@ import { RoundData } from 'src/app/shared/round.model';
   selector: 'app-match-scorecard-score-line',
   templateUrl: './match-scorecard-score-line.component.html',
   styleUrls: ['./match-scorecard-score-line.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule],
 })
 export class MatchScorecardScoreLineComponent implements OnInit, OnChanges {

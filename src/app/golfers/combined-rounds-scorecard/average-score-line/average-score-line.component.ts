@@ -1,4 +1,11 @@
-import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import {
+  Component,
+  Input,
+  OnChanges,
+  OnInit,
+  SimpleChanges,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import { HoleResultData } from '../../../shared/hole-result.model';
 import { RoundData } from '../../../shared/round.model';
@@ -8,6 +15,7 @@ import { ScoreMode } from '../../../shared/score-mode.model';
   selector: 'app-average-score-line',
   templateUrl: './average-score-line.component.html',
   styleUrls: ['./average-score-line.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class AverageScoreLineComponent implements OnInit, OnChanges {

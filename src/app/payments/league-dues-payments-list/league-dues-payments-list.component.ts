@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -15,6 +15,7 @@ import { PrimeNGModule } from '../../primeng.module';
   standalone: true,
   imports: [CommonModule, FormsModule, PrimeNGModule],
   templateUrl: './league-dues-payments-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./league-dues-payments-list.component.css'],
 })
 export class LeagueDuesPaymentsListComponent implements OnInit, OnDestroy {

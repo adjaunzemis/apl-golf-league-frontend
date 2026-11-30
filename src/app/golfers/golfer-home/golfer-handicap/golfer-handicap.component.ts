@@ -1,8 +1,16 @@
-import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import {
+  Component,
+  Input,
+  OnChanges,
+  OnInit,
+  SimpleChanges,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { ChartModule } from 'primeng/chart';
 import { TableModule } from 'primeng/table';
+import { ChartData, ChartOptions } from 'chart.js';
 
 import { GolferData } from 'src/app/shared/golfer.model';
 import { RoundSummary } from 'src/app/shared/round.model';
@@ -13,6 +21,7 @@ import { ScoringRecordRound } from 'src/app/shared/handicap.model';
   selector: 'app-golfer-handicap',
   templateUrl: './golfer-handicap.component.html',
   styleUrl: './golfer-handicap.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, CardModule, TableModule, ChartModule, InitialsPipe],
 })
 export class GolferHandicapComponent implements OnInit, OnChanges {
@@ -20,7 +29,7 @@ export class GolferHandicapComponent implements OnInit, OnChanges {
   @Input() scoringRecord: ScoringRecordRound[];
   @Input() pagination = true;
 
-  chartData: HandicapChartData | null = null;
+  chartData: HandicapChartData | undefined;
 
   // private footer = (tooltipItems: any[]) => {
   //   let sum = 0;
@@ -30,16 +39,10 @@ export class GolferHandicapComponent implements OnInit, OnChanges {
   //   return 'Sum: ' + sum;
   // };
 
-  chartOptions = {
+  chartOptions: ChartOptions<'bar' | 'line'> = {
     interaction: {
       intersect: false,
       mode: 'index',
-    },
-    scales: {
-      x: {
-        barThickness: 'flex',
-        maxBarThickness: 8, // number (pixels)
-      },
     },
     plugins: {
       tooltip: {
@@ -119,14 +122,14 @@ export class GolferHandicapComponent implements OnInit, OnChanges {
     return pendingRoundIds?.includes(roundId);
   }
 
-  updateChartData(): HandicapChartData | null {
+  updateChartData(): HandicapChartData | undefined {
     if (!this.golfer || !this.scoringRecord) {
-      return null;
+      return undefined;
     }
 
-    const dates = [];
-    const differentials = [];
-    const handicaps = [];
+    const dates: string[] = [];
+    const differentials: (number | null)[] = [];
+    const handicaps: (number | null)[] = [];
     for (const round of this.scoringRecord) {
       const datePlayed = new Date(round.date_played);
       dates.push(datePlayed.toLocaleDateString());
@@ -157,17 +160,4 @@ export class GolferHandicapComponent implements OnInit, OnChanges {
   }
 }
 
-interface HandicapChartData {
-  labels: string[];
-  datasets: HandicapChartDataset[];
-}
-
-interface HandicapChartDataset {
-  type: string;
-  label: string;
-  data: (number | null)[];
-  order?: number;
-  backgroundColor?: string;
-  borderColor?: string;
-  tension?: number;
-}
+type HandicapChartData = ChartData<'bar' | 'line', (number | null)[], string>;

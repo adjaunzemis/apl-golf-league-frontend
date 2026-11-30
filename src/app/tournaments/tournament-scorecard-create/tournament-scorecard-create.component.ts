@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -31,6 +31,7 @@ import { TournamentInput, RoundInput } from '../../shared/match.model';
   selector: 'app-tournament-scorecard-create',
   templateUrl: './tournament-scorecard-create.component.html',
   styleUrls: ['./tournament-scorecard-create.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule,
     FormsModule,

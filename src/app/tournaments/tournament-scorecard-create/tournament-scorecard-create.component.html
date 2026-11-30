@@ -106,7 +106,9 @@
               <app-scorecard-title-line
                 [rounds]="getRoundsForTrack(trackId)"
                 [title]="getTrackName(trackId)"
-                [subtitle]="(selectedTournamentData?.date | date: 'fullDate') || ''"
+                [subtitle]="
+                  ($safeNavigationMigration(selectedTournamentData?.date) | date: 'fullDate') || ''
+                "
               ></app-scorecard-title-line>
 
               <app-scorecard-hole-line

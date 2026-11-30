@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TableModule } from 'primeng/table';
 import { ChartModule } from 'primeng/chart';
@@ -11,6 +11,7 @@ import { AccordionModule } from 'primeng/accordion';
   standalone: true,
   imports: [CommonModule, TableModule, ChartModule, ButtonModule, CardModule, AccordionModule],
   templateUrl: './primeng-example.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./primeng-example.component.css'],
 })
 export class PrimeNGExampleComponent {

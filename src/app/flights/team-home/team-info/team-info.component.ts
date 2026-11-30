@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { CardModule } from 'primeng/card';
@@ -10,6 +10,7 @@ import { TeamData } from 'src/app/shared/team.model';
   selector: 'app-team-info',
   templateUrl: './team-info.component.html',
   styleUrl: './team-info.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, RouterModule, CardModule],
 })
 export class TeamInfoComponent {

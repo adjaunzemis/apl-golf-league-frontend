@@ -1,4 +1,12 @@
-import { Component, OnInit, inject, signal, effect, OnDestroy } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  signal,
+  effect,
+  OnDestroy,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
@@ -39,6 +47,7 @@ import { NotificationService } from '../../notifications/notification.service';
     ToggleButtonModule,
   ],
   templateUrl: './tournament-create.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./tournament-create.component.css'],
 })
 export class TournamentCreateComponent implements OnInit, OnDestroy {

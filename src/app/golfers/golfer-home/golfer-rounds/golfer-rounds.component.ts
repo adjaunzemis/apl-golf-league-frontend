@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { InputTextModule } from 'primeng/inputtext';
@@ -12,6 +12,7 @@ import { InitialsPipe } from 'src/app/shared/initials.pipe';
   selector: 'app-golfer-rounds',
   templateUrl: './golfer-rounds.component.html',
   styleUrl: './golfer-rounds.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule,
     CardModule,

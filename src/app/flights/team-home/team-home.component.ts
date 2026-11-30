@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -20,6 +20,7 @@ import { MatchSummary } from 'src/app/shared/match.model';
   selector: 'app-team-home',
   templateUrl: './team-home.component.html',
   styleUrl: './team-home.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     ProgressSpinnerModule,
     TeamInfoComponent,

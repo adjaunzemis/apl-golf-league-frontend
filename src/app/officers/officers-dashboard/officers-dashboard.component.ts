@@ -7,6 +7,7 @@ import {
   OnInit,
   signal,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
@@ -23,6 +24,7 @@ import { Season } from 'src/app/shared/season.model';
   selector: 'app-officers-dashboard',
   templateUrl: './officers-dashboard.component.html',
   styleUrls: ['./officers-dashboard.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [RouterModule, CardModule, DataViewModule, ProgressSpinnerModule],
 })
 export class OfficersDashboardComponent implements OnInit, OnDestroy, OnChanges {

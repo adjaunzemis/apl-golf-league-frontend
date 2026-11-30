@@ -1,4 +1,12 @@
-import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
@@ -35,6 +43,7 @@ export interface RoundEntryData {
     SelectModule,
   ],
   templateUrl: './qualifying-round-entry.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './qualifying-round-entry.component.css',
 })
 export class QualifyingRoundEntryComponent implements OnInit {

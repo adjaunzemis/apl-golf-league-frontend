@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import {
   FormGroup,
   ReactiveFormsModule,
@@ -30,6 +30,7 @@ import { NotificationService } from 'src/app/notifications/notification.service'
     PasswordModule,
   ],
   templateUrl: './user-manage.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./user-manage.component.css'],
 })
 export class UserManageComponent {

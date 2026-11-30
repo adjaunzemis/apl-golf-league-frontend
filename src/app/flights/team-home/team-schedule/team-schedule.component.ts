@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { FlightScheduleWeeklyComponent } from '../../flight-home/flight-schedule/flight-schedule-weekly/flight-schedule-weekly.component';
 import { MatchSummary } from 'src/app/shared/match.model';
@@ -10,6 +10,7 @@ import { FlightInfo } from 'src/app/shared/flight.model';
   selector: 'app-team-schedule',
   templateUrl: './team-schedule.component.html',
   styleUrl: './team-schedule.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CardModule, FlightScheduleWeeklyComponent],
 })
 export class TeamScheduleComponent implements OnInit {

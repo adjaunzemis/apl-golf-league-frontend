@@ -22,7 +22,7 @@
         <!-- Year -->
         <div class="flex flex-col gap-2">
           <label for="year" class="font-semibold">Year</label>
-          <p-inputNumber id="year" formControlName="year" [useGrouping]="false" />
+          <p-inputnumber id="year" formControlName="year" [useGrouping]="false" />
           @if (flightForm.get('year')?.touched && flightForm.get('year')?.invalid) {
             <p-message severity="error" text="Year is required" />
           }
@@ -48,7 +48,7 @@
         <!-- Weeks -->
         <div class="flex flex-col gap-2">
           <label for="weeks" class="font-semibold">Number of Weeks</label>
-          <p-inputNumber id="weeks" formControlName="weeks" [min]="1" />
+          <p-inputnumber id="weeks" formControlName="weeks" [min]="1" />
           @if (flightForm.get('weeks')?.touched && flightForm.get('weeks')?.invalid) {
             <p-message severity="error" text="Weeks must be at least 1" />
           }
@@ -226,7 +226,9 @@
                   <label [for]="'div-primary-' + i" class="font-semibold">Primary Tee</label>
                   <p-select
                     [id]="'div-primary-' + i"
-                    [options]="getFilteredTees(division.get('gender')?.value)"
+                    [options]="
+                      getFilteredTees($safeNavigationMigration(division.get('gender')?.value))
+                    "
                     formControlName="primary_tee_id"
                     optionLabel="name"
                     optionValue="id"
@@ -245,7 +247,9 @@
                   <label [for]="'div-secondary-' + i" class="font-semibold">Secondary Tee</label>
                   <p-select
                     [id]="'div-secondary-' + i"
-                    [options]="getFilteredTees(division.get('gender')?.value)"
+                    [options]="
+                      getFilteredTees($safeNavigationMigration(division.get('gender')?.value))
+                    "
                     formControlName="secondary_tee_id"
                     optionLabel="name"
                     optionValue="id"

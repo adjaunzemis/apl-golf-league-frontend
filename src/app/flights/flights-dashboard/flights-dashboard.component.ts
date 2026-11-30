@@ -8,6 +8,7 @@ import {
   OnInit,
   signal,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -27,6 +28,7 @@ import { AuthService } from 'src/app/auth/auth.service';
   selector: 'app-flights-dashboard',
   templateUrl: './flights-dashboard.component.html',
   styleUrls: ['./flights-dashboard.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule,
     RouterModule,

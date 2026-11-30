@@ -1,4 +1,4 @@
-import { Component, inject, Input } from '@angular/core';
+import { Component, inject, Input, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
@@ -10,6 +10,7 @@ import { FlightStandings, FlightStandingsTeam } from 'src/app/shared/flight.mode
   selector: 'app-flight-standings',
   templateUrl: './flight-standings.component.html',
   styleUrls: ['./flight-standings.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, CardModule, TableModule],
 })
 export class FlightStandingsComponent {

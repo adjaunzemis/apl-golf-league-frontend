@@ -1,4 +1,11 @@
-import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  inject,
+  Input,
+  Output,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { CardModule } from 'primeng/card';
@@ -12,6 +19,7 @@ import { FlightTeam, FlightGolfer } from 'src/app/shared/flight.model';
   selector: 'app-flight-teams',
   templateUrl: './flight-teams.component.html',
   styleUrl: './flight-teams.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, CardModule, AccordionModule, TableModule, ButtonModule],
 })
 export class FlightTeamsComponent {

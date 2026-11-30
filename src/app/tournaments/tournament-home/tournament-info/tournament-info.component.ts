@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
 
@@ -8,6 +8,7 @@ import { TournamentInfo } from 'src/app/shared/tournament.model';
   selector: 'app-tournament-info',
   templateUrl: './tournament-info.component.html',
   styleUrl: './tournament-info.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, CardModule],
 })
 export class TournamentInfoComponent {

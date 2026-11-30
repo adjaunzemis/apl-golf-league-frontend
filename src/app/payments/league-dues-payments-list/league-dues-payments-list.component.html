@@ -76,11 +76,11 @@
         <tr>
           <th pSortableColumn="golfer_name">
             <div class="flex items-center">
-              Golfer <p-sortIcon field="golfer_name" class="ml-4" />
+              Golfer <p-sorticon field="golfer_name" class="ml-4" />
             </div>
           </th>
           <th pSortableColumn="type">
-            <div class="flex items-center">Type <p-sortIcon field="type" class="ml-4" /></div>
+            <div class="flex items-center">Type <p-sorticon field="type" class="ml-4" /></div>
           </th>
           <th>
             <div class="flex items-center">Amount Due</div>
@@ -89,10 +89,10 @@
             <div class="flex items-center">Amount Paid</div>
           </th>
           <th pSortableColumn="is_paid">
-            <div class="flex items-center">Status <p-sortIcon field="is_paid" class="ml-4" /></div>
+            <div class="flex items-center">Status <p-sorticon field="is_paid" class="ml-4" /></div>
           </th>
           <th pSortableColumn="method">
-            <div class="flex items-center">Method <p-sortIcon field="method" class="ml-4" /></div>
+            <div class="flex items-center">Method <p-sorticon field="method" class="ml-4" /></div>
           </th>
           <th>Comment</th>
           <th style="width: 8rem"></th>
@@ -103,9 +103,9 @@
           <td>{{ payment.golfer_name }}</td>
           <td>{{ payment.type }}</td>
           <td>
-            <p-cellEditor>
+            <p-celleditor>
               <ng-template pTemplate="input">
-                <p-inputNumber
+                <p-inputnumber
                   [(ngModel)]="payment.amount_due"
                   mode="currency"
                   currency="USD"
@@ -116,12 +116,12 @@
               <ng-template pTemplate="output">
                 {{ payment.amount_due | currency }}
               </ng-template>
-            </p-cellEditor>
+            </p-celleditor>
           </td>
           <td>
-            <p-cellEditor>
+            <p-celleditor>
               <ng-template pTemplate="input">
-                <p-inputNumber
+                <p-inputnumber
                   [(ngModel)]="payment.amount_paid"
                   mode="currency"
                   currency="USD"
@@ -132,10 +132,10 @@
               <ng-template pTemplate="output">
                 {{ payment.amount_paid | currency }}
               </ng-template>
-            </p-cellEditor>
+            </p-celleditor>
           </td>
           <td>
-            <p-cellEditor>
+            <p-celleditor>
               <ng-template pTemplate="input">
                 <p-select
                   [options]="statusOptions"
@@ -152,10 +152,10 @@
                   <p-tag value="Unpaid" severity="danger" />
                 }
               </ng-template>
-            </p-cellEditor>
+            </p-celleditor>
           </td>
           <td>
-            <p-cellEditor>
+            <p-celleditor>
               <ng-template pTemplate="input">
                 <p-select
                   [options]="methodOptions"
@@ -170,17 +170,17 @@
                   <p-tag [value]="payment.method" [severity]="getMethodSeverity(payment.method)" />
                 }
               </ng-template>
-            </p-cellEditor>
+            </p-celleditor>
           </td>
           <td>
-            <p-cellEditor>
+            <p-celleditor>
               <ng-template pTemplate="input">
                 <input pInputText type="text" [(ngModel)]="payment.comment" class="w-full" />
               </ng-template>
               <ng-template pTemplate="output">
                 {{ payment.comment }}
               </ng-template>
-            </p-cellEditor>
+            </p-celleditor>
           </td>
           <td>
             <div class="flex items-center justify-center gap-2">

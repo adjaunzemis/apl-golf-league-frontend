@@ -1,4 +1,11 @@
-import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import {
+  Component,
+  Input,
+  OnChanges,
+  OnInit,
+  SimpleChanges,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 import { TournamentInfo } from '../../../shared/tournament.model';
@@ -11,6 +18,7 @@ import { ScoreMode } from '../../../shared/score-mode.model';
   selector: 'app-tournament-scorecard',
   templateUrl: './tournament-scorecard.component.html',
   styleUrls: ['./tournament-scorecard.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, ScorecardModule],
 })
 export class TournamentScorecardComponent implements OnInit, OnChanges {
