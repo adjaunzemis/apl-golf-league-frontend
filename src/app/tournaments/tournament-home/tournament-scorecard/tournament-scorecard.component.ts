@@ -17,6 +17,7 @@ import { ScorecardHoleLineComponent } from '../../../shared/scorecard/scorecard-
 import { ScorecardTeeInfoComponent } from '../../../shared/scorecard/scorecard-tee-info/scorecard-tee-info.component';
 import { ScorecardScoreLineComponent } from '../../../shared/scorecard/scorecard-score-line/scorecard-score-line.component';
 import { ScorecardTitleLineComponent } from '../../../shared/scorecard/scorecard-title-line/scorecard-title-line.component';
+import { computeHandicapStrokes } from '../../../shared/handicap';
 
 @Component({
   selector: 'app-tournament-scorecard',
@@ -223,7 +224,7 @@ export class TournamentScorecardComponent implements OnInit, OnChanges {
         const grossScores = [99, 99];
         const netScores = [99, 99];
         for (const round of rounds) {
-          const handicapStrokes = this.computeHandicapStrokes(
+          const handicapStrokes = computeHandicapStrokes(
             round.holes[holeIdx].stroke_index,
             round.golfer_playing_handicap,
           );
@@ -250,7 +251,7 @@ export class TournamentScorecardComponent implements OnInit, OnChanges {
         grossScore = 99;
         netScore = 99;
         for (const round of rounds) {
-          const handicapStrokes = this.computeHandicapStrokes(
+          const handicapStrokes = computeHandicapStrokes(
             hole.stroke_index,
             round.golfer_playing_handicap,
           );
@@ -268,25 +269,12 @@ export class TournamentScorecardComponent implements OnInit, OnChanges {
         par: holePar,
         yardage: hole.yardage,
         stroke_index: hole.stroke_index,
-        handicap_strokes: this.computeHandicapStrokes(hole.stroke_index, playingHandicap),
+        handicap_strokes: computeHandicapStrokes(hole.stroke_index, playingHandicap),
         gross_score: grossScore,
         adjusted_gross_score: 0, // TODO: remove placeholder?
         net_score: netScore,
       });
     }
     return holeResultData;
-  }
-
-  private computeHandicapStrokes(strokeIndex: number, playingHandicap: number | undefined): number {
-    if (playingHandicap === undefined) {
-      return 0;
-    }
-    if (playingHandicap < 0) {
-      // plus-handicap
-      return -playingHandicap * 2 > 18 - strokeIndex ? -1 : 0;
-    }
-    return (
-      Math.floor((playingHandicap * 2) / 18) + ((playingHandicap * 2) % 18 >= strokeIndex ? 1 : 0)
-    );
   }
 }

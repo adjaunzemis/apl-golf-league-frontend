@@ -41,6 +41,11 @@ import { ScorecardHoleLineComponent } from '../../shared/scorecard/scorecard-hol
 import { ScorecardTeeInfoComponent } from '../../shared/scorecard/scorecard-tee-info/scorecard-tee-info.component';
 import { ScorecardScoreLineComponent } from '../../shared/scorecard/scorecard-score-line/scorecard-score-line.component';
 import { ProgressSpinner } from 'primeng/progressspinner';
+import {
+  computeHandicapStrokes,
+  computePlayingHandicap,
+  computeTeePar,
+} from '../../shared/handicap';
 
 @Component({
   selector: 'app-flight-match-create',
@@ -684,7 +689,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
       tee_gender: teamFirstRoundTee ? teamFirstRoundTee.gender : 'n/a',
       tee_rating: teamFirstRoundTee ? teamFirstRoundTee.rating : -1,
       tee_slope: teamFirstRoundTee ? teamFirstRoundTee.slope : -1,
-      tee_par: teamFirstRoundTee ? this.computeTeePar(teamFirstRoundTee) : -1,
+      tee_par: teamFirstRoundTee ? computeTeePar(teamFirstRoundTee) : -1,
       tee_color: teamFirstRoundTee ? teamFirstRoundTee.color : 'n/a',
       gross_score: 0, // TODO: remove placeholder?
       adjusted_gross_score: 0, // TODO: remove placeholder?
@@ -701,7 +706,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     team: TeamData,
     golfer: TeamGolferData,
   ): RoundData {
-    const playingHandicap = this.computePlayingHandicap(golfer, tee);
+    const playingHandicap = computePlayingHandicap(golfer, tee);
     return {
       round_id: -1, // TODO: remove placeholder?
       team_id: team.id,
@@ -720,7 +725,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
       tee_gender: tee.gender,
       tee_rating: tee.rating,
       tee_slope: tee.slope,
-      tee_par: this.computeTeePar(tee),
+      tee_par: computeTeePar(tee),
       tee_color: tee.color,
       gross_score: 0, // TODO: remove placeholder?
       adjusted_gross_score: 0, // TODO: remove placeholder?
@@ -745,25 +750,6 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     return `Hcp Strokes: ${teamRound.golfer_playing_handicap}`;
   }
 
-  private computePlayingHandicap(golfer: TeamGolferData, tee: Tee): number | undefined {
-    // Reference: USGA 2020 RoH 6.1
-    // TODO: Query from server instead of computing in browser
-    if (golfer.handicap_index === undefined) {
-      return undefined;
-    }
-    return Math.round(
-      golfer.handicap_index * (tee.slope / 113.0) + (tee.rating - this.computeTeePar(tee)),
-    );
-  }
-
-  private computeTeePar(tee: Tee): number {
-    let teePar = 0;
-    for (const hole of tee.holes) {
-      teePar += hole.par;
-    }
-    return teePar;
-  }
-
   private createPlaceholderHoleResultDataForRound(
     tee: Tee,
     playingHandicap: number | undefined,
@@ -779,7 +765,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
         par: hole.par,
         yardage: hole.yardage,
         stroke_index: hole.stroke_index,
-        handicap_strokes: this.computeHandicapStrokes(hole.stroke_index, playingHandicap),
+        handicap_strokes: computeHandicapStrokes(hole.stroke_index, playingHandicap),
         gross_score: 0, // TODO: remove placeholder?
         adjusted_gross_score: 0, // TODO: remove placeholder?
         net_score: 0, // TODO: remove placeholder?
@@ -809,26 +795,13 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
         par: hole.par,
         yardage: hole.yardage,
         stroke_index: hole.stroke_index,
-        handicap_strokes: this.computeHandicapStrokes(hole.stroke_index, playingHandicap),
+        handicap_strokes: computeHandicapStrokes(hole.stroke_index, playingHandicap),
         gross_score: grossScore,
         adjusted_gross_score: 0, // TODO: remove placeholder?
         net_score: 0, // TODO: remove placeholder?
       });
     }
     return holeResultData;
-  }
-
-  private computeHandicapStrokes(strokeIndex: number, playingHandicap: number | undefined): number {
-    if (playingHandicap === undefined) {
-      return 0;
-    }
-    if (playingHandicap < 0) {
-      // plus-handicap
-      return -playingHandicap * 2 > 18 - strokeIndex ? -1 : 0;
-    }
-    return (
-      Math.floor((playingHandicap * 2) / 18) + ((playingHandicap * 2) % 18 >= strokeIndex ? 1 : 0)
-    );
   }
 
   postMatchRounds(): void {
