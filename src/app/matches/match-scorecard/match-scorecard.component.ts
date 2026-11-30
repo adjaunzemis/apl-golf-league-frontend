@@ -1,4 +1,11 @@
-import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import {
+  Component,
+  Input,
+  OnChanges,
+  OnInit,
+  SimpleChanges,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import { MatchData } from '../../shared/match.model';
 import { RoundData } from '../../shared/round.model';
@@ -10,6 +17,7 @@ import { ScoreMode } from 'src/app/shared/score-mode.model';
   selector: 'app-match-scorecard',
   templateUrl: './match-scorecard.component.html',
   styleUrls: ['./match-scorecard.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ScorecardModule, MatchScorecardScoreLineComponent],
 })
 export class MatchScorecardComponent implements OnInit, OnChanges {

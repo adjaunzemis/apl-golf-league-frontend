@@ -1,5 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import {
+  Component,
+  Input,
+  OnChanges,
+  OnInit,
+  SimpleChanges,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CardModule } from 'primeng/card';
 import { ChartModule } from 'primeng/chart';
 
@@ -9,6 +16,7 @@ import { GolferStatistics } from 'src/app/shared/golfer.model';
   selector: 'app-golfer-statistics',
   templateUrl: './golfer-statistics.component.html',
   styleUrl: './golfer-statistics.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, CardModule, ChartModule],
 })
 export class GolferStatisticsComponent implements OnInit, OnChanges {

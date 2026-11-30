@@ -1,4 +1,11 @@
-import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import {
+  Component,
+  Input,
+  OnChanges,
+  OnInit,
+  SimpleChanges,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { ChartModule } from 'primeng/chart';
@@ -13,6 +20,7 @@ import { ScoringRecordRound } from 'src/app/shared/handicap.model';
   selector: 'app-golfer-handicap',
   templateUrl: './golfer-handicap.component.html',
   styleUrl: './golfer-handicap.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, CardModule, TableModule, ChartModule, InitialsPipe],
 })
 export class GolferHandicapComponent implements OnInit, OnChanges {

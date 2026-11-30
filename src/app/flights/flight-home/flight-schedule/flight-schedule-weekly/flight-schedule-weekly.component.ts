@@ -1,4 +1,11 @@
-import { Component, inject, Input, OnDestroy, OnInit } from '@angular/core';
+import {
+  Component,
+  inject,
+  Input,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CarouselModule } from 'primeng/carousel';
 import { TableModule } from 'primeng/table';
@@ -14,6 +21,7 @@ import { MatchScorecardComponent } from 'src/app/matches/match-scorecard/match-s
   selector: 'app-flight-schedule-weekly',
   templateUrl: './flight-schedule-weekly.component.html',
   styleUrl: './flight-schedule-weekly.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule,
     CarouselModule,

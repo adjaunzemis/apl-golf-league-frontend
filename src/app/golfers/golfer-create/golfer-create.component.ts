@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DynamicDialogRef } from 'primeng/dynamicdialog';
 import { ButtonModule } from 'primeng/button';
@@ -11,6 +11,7 @@ import { SelectModule } from 'primeng/select';
 @Component({
   templateUrl: './golfer-create.component.html',
   styleUrls: ['./golfer-create.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ReactiveFormsModule, ButtonModule, InputTextModule, FloatLabel, SelectModule],
 })
 export class GolferCreateComponent {

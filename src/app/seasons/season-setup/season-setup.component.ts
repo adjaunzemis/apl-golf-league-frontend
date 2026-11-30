@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { SeasonsService } from '../seasons.service';
@@ -14,6 +14,7 @@ import { Golfer } from '../../shared/golfer.model';
   selector: 'app-season-setup',
   templateUrl: './season-setup.component.html',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, FormsModule, ReactiveFormsModule, PrimeNGModule],
 })
 export class SeasonSetupComponent implements OnInit {

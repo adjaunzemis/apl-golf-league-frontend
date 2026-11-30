@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CardModule } from 'primeng/card';
@@ -13,6 +13,7 @@ import { TournamentStatistics } from 'src/app/shared/tournament.model';
   selector: 'app-tournament-statistics',
   templateUrl: './tournament-statistics.component.html',
   styleUrls: ['./tournament-statistics.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule,
     FormsModule,

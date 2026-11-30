@@ -1,6 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {
   ReactiveFormsModule,
   UntypedFormArray,
@@ -33,6 +41,7 @@ declare let paypal: any;
   templateUrl: './tournament-entry-fee-payment.component.html',
   styleUrls: ['./tournament-entry-fee-payment.component.css'],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, ReactiveFormsModule, PrimeNGModule],
 })
 export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {

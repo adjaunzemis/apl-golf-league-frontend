@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -29,6 +29,7 @@ import { GolferStatisticsComponent } from './golfer-statistics/golfer-statistics
   selector: 'app-golfer-home',
   templateUrl: './golfer-home.component.html',
   styleUrl: './golfer-home.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     FormsModule,
     CardModule,

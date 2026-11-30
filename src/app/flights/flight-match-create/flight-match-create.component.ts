@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { UntypedFormControl } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -28,6 +28,7 @@ import { SelectChangeEvent } from 'primeng/select';
   selector: 'app-flight-match-create',
   templateUrl: './flight-match-create.component.html',
   styleUrls: ['./flight-match-create.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class FlightMatchCreateComponent implements OnInit, OnDestroy {

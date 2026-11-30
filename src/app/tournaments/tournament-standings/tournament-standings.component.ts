@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { TournamentInfo } from '../../shared/tournament.model';
 import { TournamentTeamData } from '../../shared/team.model';
@@ -7,6 +7,7 @@ import { TournamentTeamData } from '../../shared/team.model';
   selector: 'app-tournament-standings',
   templateUrl: './tournament-standings.component.html',
   styleUrls: ['./tournament-standings.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class TournamentStandingsComponent implements OnInit {

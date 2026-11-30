@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -42,6 +42,7 @@ import {
     QualifyingRoundEntryComponent,
   ],
   templateUrl: './qualifying-scores-create.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './qualifying-scores-create.component.css',
 })
 export class QualifyingScoresCreateComponent implements OnInit, OnDestroy {

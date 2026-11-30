@@ -226,7 +226,9 @@
                   <label [for]="'div-primary-' + i" class="font-semibold">Primary Tee</label>
                   <p-select
                     [id]="'div-primary-' + i"
-                    [options]="getFilteredTees(division.get('gender')?.value)"
+                    [options]="
+                      getFilteredTees($safeNavigationMigration(division.get('gender')?.value))
+                    "
                     formControlName="primary_tee_id"
                     optionLabel="name"
                     optionValue="id"
@@ -245,7 +247,9 @@
                   <label [for]="'div-secondary-' + i" class="font-semibold">Secondary Tee</label>
                   <p-select
                     [id]="'div-secondary-' + i"
-                    [options]="getFilteredTees(division.get('gender')?.value)"
+                    [options]="
+                      getFilteredTees($safeNavigationMigration(division.get('gender')?.value))
+                    "
                     formControlName="secondary_tee_id"
                     optionLabel="name"
                     optionValue="id"

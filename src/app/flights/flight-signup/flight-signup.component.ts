@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -33,6 +33,7 @@ import { FreeAgentsSignupComponent } from './free-agents-signup/free-agents-sign
   selector: 'app-flight-signup',
   templateUrl: './flight-signup.component.html',
   styleUrl: './flight-signup.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule,
     RouterModule,

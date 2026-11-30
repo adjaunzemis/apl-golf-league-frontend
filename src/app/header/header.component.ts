@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { MenuItem } from 'primeng/api';
 import { DialogService } from 'primeng/dynamicdialog';
@@ -23,6 +23,7 @@ import { TournamentEntryFeePaymentComponent } from '../payments/tournament-entry
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.css'],
   providers: [TeamCreateComponent, DialogService],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class HeaderComponent implements OnInit, OnDestroy {

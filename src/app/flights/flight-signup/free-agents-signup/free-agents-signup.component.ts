@@ -7,6 +7,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -33,6 +34,7 @@ import { TournamentDivision, TournamentFreeAgentGolfer } from 'src/app/shared/to
   selector: 'app-free-agents-signup',
   templateUrl: './free-agents-signup.component.html',
   styleUrl: './free-agents-signup.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule,
     FormsModule,

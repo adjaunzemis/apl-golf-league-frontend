@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, OnInit } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { HoleResultData } from '../../hole-result.model';
 import { Hole } from '../../hole.model';
@@ -7,6 +7,7 @@ import { Hole } from '../../hole.model';
   selector: 'app-scorecard-tee-info',
   templateUrl: './scorecard-tee-info.component.html',
   styleUrls: ['./scorecard-tee-info.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ScorecardTeeInfoComponent implements OnInit, OnChanges {

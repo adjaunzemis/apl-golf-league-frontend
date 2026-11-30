@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -24,6 +24,7 @@ import { RoundData } from 'src/app/shared/round.model';
   selector: 'app-tournament-home',
   templateUrl: './tournament-home.component.html',
   styleUrl: './tournament-home.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     ProgressSpinnerModule,
     TournamentInfoComponent,

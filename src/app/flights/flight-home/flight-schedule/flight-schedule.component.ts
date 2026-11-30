@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CardModule } from 'primeng/card';
 import { TabsModule } from 'primeng/tabs';
 
@@ -11,6 +11,7 @@ import { FlightScheduleMatrixComponent } from './flight-schedule-matrix/flight-s
   selector: 'app-flight-schedule',
   templateUrl: './flight-schedule.component.html',
   styleUrl: './flight-schedule.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CardModule, FlightScheduleWeeklyComponent, FlightScheduleMatrixComponent, TabsModule],
 })
 export class FlightScheduleComponent implements OnInit {

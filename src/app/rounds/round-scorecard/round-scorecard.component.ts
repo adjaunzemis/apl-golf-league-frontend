@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 import { RoundData } from 'src/app/shared/round.model';
 import { ScoreMode } from 'src/app/shared/score-mode.model';
@@ -7,6 +7,7 @@ import { ScoreMode } from 'src/app/shared/score-mode.model';
   selector: 'app-round-scorecard',
   templateUrl: './round-scorecard.component.html',
   styleUrls: ['./round-scorecard.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class RoundScorecardComponent {

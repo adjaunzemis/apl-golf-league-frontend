@@ -7,6 +7,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CardModule } from 'primeng/card';
@@ -45,6 +46,7 @@ import { GolfersService } from 'src/app/golfers/golfers.service';
     ButtonModule,
     TableModule,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [DialogService],
 })
 export class TournamentTeamCreateComponent implements OnInit, OnChanges {

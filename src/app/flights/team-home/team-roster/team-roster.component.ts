@@ -1,4 +1,4 @@
-import { Component, inject, Input, OnInit } from '@angular/core';
+import { Component, inject, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { CardModule } from 'primeng/card';
@@ -11,6 +11,7 @@ import { TeamGolferData } from 'src/app/shared/golfer.model';
   selector: 'app-team-roster',
   templateUrl: './team-roster.component.html',
   styleUrl: './team-roster.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, RouterModule, CardModule, TableModule],
 })
 export class TeamRosterComponent implements OnInit {

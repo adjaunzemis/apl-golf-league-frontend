@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 
 import { HoleResultData } from '../../hole-result.model';
 import { RoundData } from '../../round.model';
@@ -8,6 +8,7 @@ import { ScoreMode } from '../../score-mode.model';
   selector: 'app-scorecard-score-line',
   templateUrl: './scorecard-score-line.component.html',
   styleUrls: ['./scorecard-score-line.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ScorecardScoreLineComponent {

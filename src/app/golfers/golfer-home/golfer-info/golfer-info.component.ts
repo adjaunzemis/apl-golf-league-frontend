@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CardModule } from 'primeng/card';
@@ -10,6 +10,7 @@ import { Season } from 'src/app/shared/season.model';
   selector: 'app-golfer-info',
   templateUrl: './golfer-info.component.html',
   styleUrl: './golfer-info.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, FormsModule, CardModule],
 })
 export class GolferInfoComponent {

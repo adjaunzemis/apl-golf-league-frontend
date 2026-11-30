@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -14,6 +14,7 @@ import { FlightInfo } from 'src/app/shared/flight.model';
   selector: 'app-golfer-teams',
   templateUrl: './golfer-teams.component.html',
   styleUrl: './golfer-teams.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, FormsModule, RouterModule, CardModule, DataViewModule, TagModule],
 })
 export class GolferTeamsComponent implements OnInit {
