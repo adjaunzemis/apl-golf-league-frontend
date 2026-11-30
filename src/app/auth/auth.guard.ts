@@ -1,34 +1,28 @@
-import { Injectable, inject } from '@angular/core';
-import { Router, UrlTree, ActivatedRouteSnapshot } from '@angular/router';
-import { Observable } from 'rxjs';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
 import { map, take } from 'rxjs/operators';
 
 import { AuthService } from './auth.service';
 
-@Injectable({
-  providedIn: 'root',
-})
-export class AuthGuard {
-  private authService = inject(AuthService);
-  private router = inject(Router);
+/**
+ * Requires a logged-in user; routes with `data: { adminOnly: true }` also require an admin.
+ * Redirects to the login page or the home page otherwise.
+ */
+export const authGuard: CanActivateFn = (route) => {
+  const router = inject(Router);
 
-  canActivate(
-    route: ActivatedRouteSnapshot,
-  ): boolean | UrlTree | Observable<boolean | UrlTree> | Promise<boolean | UrlTree> {
-    return this.authService.user.pipe(
-      take(1),
-      map((user) => {
-        const isAuth = !!user;
-        if (!isAuth) {
-          return this.router.createUrlTree(['/auth/login']);
-        }
+  return inject(AuthService).user.pipe(
+    take(1),
+    map((user) => {
+      if (!user) {
+        return router.createUrlTree(['/auth/login']);
+      }
 
-        if (route.data && route.data['adminOnly'] && !user.is_admin) {
-          return this.router.createUrlTree(['/']);
-        }
+      if (route.data && route.data['adminOnly'] && !user.is_admin) {
+        return router.createUrlTree(['/']);
+      }
 
-        return true;
-      }),
-    );
-  }
-}
+      return true;
+    }),
+  );
+};

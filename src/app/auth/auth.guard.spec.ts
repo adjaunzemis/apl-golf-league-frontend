@@ -1,17 +1,21 @@
 import type { MockedObject } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, Router, UrlTree } from '@angular/router';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { BehaviorSubject, Observable, firstValueFrom } from 'rxjs';
-import { AuthGuard } from './auth.guard';
+import { authGuard } from './auth.guard';
 import { AuthService } from './auth.service';
 import { User } from '../shared/user.model';
 
-describe('AuthGuard', () => {
-  let guard: AuthGuard;
+describe('authGuard', () => {
   let authServiceMock: {
     user: BehaviorSubject<User | null>;
   };
   let routerMock: Pick<MockedObject<Router>, 'createUrlTree'>;
+
+  const runGuard = (route: ActivatedRouteSnapshot) =>
+    TestBed.runInInjectionContext(() => authGuard(route, {} as RouterStateSnapshot)) as Observable<
+      boolean | UrlTree
+    >;
 
   const futureDate = new Date(Date.now() + 3600 * 1000);
   const standardUser = new User(
@@ -54,26 +58,17 @@ describe('AuthGuard', () => {
 
     TestBed.configureTestingModule({
       providers: [
-        AuthGuard,
         { provide: AuthService, useValue: authServiceMock },
         { provide: Router, useValue: routerMock },
       ],
     });
-
-    guard = TestBed.inject(AuthGuard);
-  });
-
-  it('should create an instance', () => {
-    expect(guard).toBeTruthy();
   });
 
   it('should redirect unauthenticated users to /auth/login', async () => {
     authServiceMock.user.next(null);
     const dummyRoute = { data: {} } as ActivatedRouteSnapshot;
 
-    const val = await firstValueFrom(
-      guard.canActivate(dummyRoute) as Observable<boolean | UrlTree>,
-    );
+    const val = await firstValueFrom(runGuard(dummyRoute));
     expect(routerMock.createUrlTree).toHaveBeenCalledWith(['/auth/login']);
     expect(val).toEqual({ url: '/auth/login' } as unknown as UrlTree);
   });
@@ -82,9 +77,7 @@ describe('AuthGuard', () => {
     authServiceMock.user.next(standardUser);
     const dummyRoute = { data: {} } as ActivatedRouteSnapshot;
 
-    const val = await firstValueFrom(
-      guard.canActivate(dummyRoute) as Observable<boolean | UrlTree>,
-    );
+    const val = await firstValueFrom(runGuard(dummyRoute));
     expect(val).toBe(true);
   });
 
@@ -92,9 +85,7 @@ describe('AuthGuard', () => {
     authServiceMock.user.next(standardUser);
     const adminRoute = { data: { adminOnly: true } } as unknown as ActivatedRouteSnapshot;
 
-    const val = await firstValueFrom(
-      guard.canActivate(adminRoute) as Observable<boolean | UrlTree>,
-    );
+    const val = await firstValueFrom(runGuard(adminRoute));
     expect(routerMock.createUrlTree).toHaveBeenCalledWith(['/']);
     expect(val).toEqual({ url: '/' } as unknown as UrlTree);
   });
@@ -103,9 +94,7 @@ describe('AuthGuard', () => {
     authServiceMock.user.next(adminUser);
     const adminRoute = { data: { adminOnly: true } } as unknown as ActivatedRouteSnapshot;
 
-    const val = await firstValueFrom(
-      guard.canActivate(adminRoute) as Observable<boolean | UrlTree>,
-    );
+    const val = await firstValueFrom(runGuard(adminRoute));
     expect(val).toBe(true);
   });
 });

@@ -2,12 +2,7 @@ import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BrowserModule } from '@angular/platform-browser';
-import {
-  HTTP_INTERCEPTORS,
-  provideHttpClient,
-  withInterceptorsFromDi,
-  withXhr,
-} from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { providePrimeNG } from 'primeng/config';
 import { environment } from 'src/environments/environment';
 import { MessageService } from 'primeng/api';
@@ -27,8 +22,8 @@ import { GolfersModule } from './golfers/golfers.module';
 import { TournamentsModule } from './tournaments/tournaments.module';
 import { DivisionsModule } from './divisions/divisions.module';
 import { AuthModule } from './auth/auth.module';
-import { ErrorInterceptor } from './shared/error/error-interceptor';
-import { AuthInterceptorService } from './auth/auth-interceptor.service';
+import { errorInterceptor } from './shared/error/error-interceptor';
+import { authInterceptor } from './auth/auth.interceptor';
 import { PaymentsModule } from './payments/payments.module';
 import { PrimeNGExampleComponent } from './primeng/primeng-example.component';
 import { PrimeNGModule } from './primeng.module';
@@ -69,17 +64,7 @@ import { SeasonSetupComponent } from './seasons/season-setup/season-setup.compon
     SeasonSetupComponent,
   ],
   providers: [
-    {
-      provide: HTTP_INTERCEPTORS,
-      multi: true,
-      useClass: AuthInterceptorService,
-    },
-    {
-      provide: HTTP_INTERCEPTORS,
-      multi: true,
-      useClass: ErrorInterceptor,
-    },
-    provideHttpClient(withXhr(), withInterceptorsFromDi()),
+    provideHttpClient(withXhr(), withInterceptors([authInterceptor, errorInterceptor])),
     providePrimeNG({
       license: environment.primeuiLicense,
       theme: {

@@ -1,18 +1,12 @@
 import { TestBed } from '@angular/core/testing';
-import {
-  HttpClient,
-  HTTP_INTERCEPTORS,
-  provideHttpClient,
-  withInterceptorsFromDi,
-  withXhr,
-} from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { BehaviorSubject } from 'rxjs';
-import { AuthInterceptorService } from './auth-interceptor.service';
+import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
 import { User } from '../shared/user.model';
 
-describe('AuthInterceptorService', () => {
+describe('authInterceptor', () => {
   let httpClient: HttpClient;
   let httpMock: HttpTestingController;
   let userSubject: BehaviorSubject<User | null>;
@@ -37,14 +31,9 @@ describe('AuthInterceptorService', () => {
 
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
         { provide: AuthService, useValue: { user: userSubject } },
-        {
-          provide: HTTP_INTERCEPTORS,
-          useClass: AuthInterceptorService,
-          multi: true,
-        },
       ],
     });
 
