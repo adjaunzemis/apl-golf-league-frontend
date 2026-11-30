@@ -41,7 +41,7 @@ jobs:
         run: npm install
 
       - name: Run Tests
-        run: npm test -- --no-watch --browsers=ChromeHeadless
+        run: npm test -- --no-watch
 
       # TODO: Enable linting checks
 

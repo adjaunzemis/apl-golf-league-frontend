@@ -57,7 +57,7 @@ jobs:
         run: npm install
 
       - name: Run tests with coverage
-        run: npm test -- --no-watch --code-coverage --browsers=ChromeHeadless
+        run: npm test -- --no-watch --coverage
 
       - name: Generate Code Coverage Summary Report
         id: code_coverage

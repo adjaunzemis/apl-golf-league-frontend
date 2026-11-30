@@ -1,4 +1,5 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import type { Mock, MockedObject } from 'vitest';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { BehaviorSubject, of } from 'rxjs';
 import { delay } from 'rxjs/operators';
@@ -12,10 +13,10 @@ describe('LoginComponent', () => {
   let fixture: ComponentFixture<LoginComponent>;
   let authServiceMock: {
     user: BehaviorSubject<User | null>;
-    login: jasmine.Spy;
-    logout: jasmine.Spy;
+    login: Mock;
+    logout: Mock;
   };
-  let notificationServiceMock: jasmine.SpyObj<NotificationService>;
+  let notificationServiceMock: Pick<MockedObject<NotificationService>, 'showSuccess' | 'showError'>;
   let userSubject: BehaviorSubject<User | null>;
 
   const futureDate = new Date(Date.now() + 3600 * 1000);
@@ -38,17 +39,20 @@ describe('LoginComponent', () => {
 
     authServiceMock = {
       user: userSubject,
-      login: jasmine.createSpy('login').and.callFake(() => {
-        userSubject.next(mockUser);
-        return of({}).pipe(delay(0));
-      }),
-      logout: jasmine.createSpy('logout'),
+      login: vi
+        .fn()
+        .mockName('login')
+        .mockImplementation(() => {
+          userSubject.next(mockUser);
+          return of({}).pipe(delay(0));
+        }),
+      logout: vi.fn().mockName('logout'),
     };
 
-    notificationServiceMock = jasmine.createSpyObj('NotificationService', [
-      'showSuccess',
-      'showError',
-    ]);
+    notificationServiceMock = {
+      showSuccess: vi.fn().mockName('NotificationService.showSuccess'),
+      showError: vi.fn().mockName('NotificationService.showError'),
+    };
 
     await TestBed.configureTestingModule({
       imports: [LoginComponent, ReactiveFormsModule],
@@ -68,12 +72,16 @@ describe('LoginComponent', () => {
     fixture.detectChanges();
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });
 
   it('should initialize with invalid form', () => {
-    expect(component.loginFormGroup.valid).toBeFalse();
+    expect(component.loginFormGroup.valid).toBe(false);
   });
 
   it('should not call login when form is invalid', () => {
@@ -81,13 +89,14 @@ describe('LoginComponent', () => {
     expect(authServiceMock.login).not.toHaveBeenCalled();
   });
 
-  it('should call login, show notification, and reset form when submitted with valid credentials', fakeAsync(() => {
+  it('should call login, show notification, and reset form when submitted with valid credentials', async () => {
+    vi.useFakeTimers();
     component.loginFormGroup.controls.usernameControl.setValue('golfer1');
     component.loginFormGroup.controls.passwordControl.setValue('password123');
-    expect(component.loginFormGroup.valid).toBeTrue();
+    expect(component.loginFormGroup.valid).toBe(true);
 
     component.onLogin();
-    tick();
+    await vi.runAllTimersAsync();
 
     expect(authServiceMock.login).toHaveBeenCalledWith('golfer1', 'password123');
     expect(notificationServiceMock.showSuccess).toHaveBeenCalledWith(
@@ -96,17 +105,17 @@ describe('LoginComponent', () => {
       5000,
     );
     expect(component.loginFormGroup.controls.usernameControl.value).toBeNull();
-  }));
+  });
 
   it('should return n/a when user is logged out', () => {
-    expect(component.isLoggedIn()).toBeFalse();
+    expect(component.isLoggedIn()).toBe(false);
     expect(component.getLoggedInUsername()).toBe('n/a');
     expect(component.getLoggedInName()).toBe('n/a');
   });
 
   it('should return user info when user is logged in', () => {
     userSubject.next(mockUser);
-    expect(component.isLoggedIn()).toBeTrue();
+    expect(component.isLoggedIn()).toBe(true);
     expect(component.getLoggedInUsername()).toBe('golfer1');
     expect(component.getLoggedInName()).toBe('Tiger Woods');
   });
