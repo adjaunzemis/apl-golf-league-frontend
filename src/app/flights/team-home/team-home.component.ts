@@ -1,4 +1,11 @@
-import { Component, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  inject,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -20,7 +27,7 @@ import { MatchSummary } from 'src/app/shared/match.model';
   selector: 'app-team-home',
   templateUrl: './team-home.component.html',
   styleUrl: './team-home.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ProgressSpinnerModule,
     TeamInfoComponent,
@@ -31,6 +38,7 @@ import { MatchSummary } from 'src/app/shared/match.model';
   ],
 })
 export class TeamHomeComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   isLoading = true;
 
   teamData!: FlightTeamDataWithMatches;
@@ -53,11 +61,13 @@ export class TeamHomeComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.flightInfoSub = this.flightsService.getInfoUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.flightInfo = result;
       this.isLoading = false;
     });
 
     this.teamDataSub = this.teamsService.getFlightTeamDataUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       console.log(`[TeamHomeComponent] Received team data for '${result.name}'`);
       this.teamData = result;
 
@@ -68,6 +78,7 @@ export class TeamHomeComponent implements OnInit, OnDestroy {
     });
 
     this.teamStandingsSub = this.flightsService.getStandingsUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       for (const teamStandings of result.teams) {
         if (teamStandings.team_id === this.teamData.id) {
           this.teamStandings = teamStandings;
@@ -78,6 +89,7 @@ export class TeamHomeComponent implements OnInit, OnDestroy {
     this.teamStatisticsSub = this.flightsService
       .getStatisticsUpdateListener()
       .subscribe((result) => {
+        this.cdr.markForCheck();
         const teamStatistics = [];
         for (const golferStatistics of result.golfers) {
           if (golferStatistics.golfer_team_id === this.teamData.id) {
@@ -91,6 +103,7 @@ export class TeamHomeComponent implements OnInit, OnDestroy {
       });
 
     this.teamMatchesSub = this.flightsService.getMatchesUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.teamMatches = [];
       for (const match of result) {
         if (match.home_team_id === this.teamData.id || match.away_team_id === this.teamData.id) {
@@ -100,6 +113,7 @@ export class TeamHomeComponent implements OnInit, OnDestroy {
     });
 
     this.route.queryParams.subscribe((params) => {
+      this.cdr.markForCheck();
       if (params && params.id) {
         console.log('[TeamHomeComponent] Processing route with query parameter: id=' + params.id);
         const teamId = params.id;

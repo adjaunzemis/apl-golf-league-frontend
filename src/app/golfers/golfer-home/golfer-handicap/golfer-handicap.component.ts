@@ -21,7 +21,7 @@ import { ScoringRecordRound } from 'src/app/shared/handicap.model';
   selector: 'app-golfer-handicap',
   templateUrl: './golfer-handicap.component.html',
   styleUrl: './golfer-handicap.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, CardModule, TableModule, ChartModule, InitialsPipe],
 })
 export class GolferHandicapComponent implements OnInit, OnChanges {

@@ -12,7 +12,7 @@ import { InitialsPipe } from 'src/app/shared/initials.pipe';
   selector: 'app-golfer-rounds',
   templateUrl: './golfer-rounds.component.html',
   styleUrl: './golfer-rounds.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     CardModule,

@@ -19,7 +19,7 @@ import { ProgressSpinner } from 'primeng/progressspinner';
   selector: 'app-flight-match-scorecard',
   templateUrl: './flight-match-create.component.html',
   styleUrls: ['./flight-match-create.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     Bind,
     Card,

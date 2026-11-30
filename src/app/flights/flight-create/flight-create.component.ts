@@ -6,6 +6,7 @@ import {
   effect,
   OnDestroy,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -45,10 +46,11 @@ import { NotificationService } from '../../notifications/notification.service';
     MessageModule,
   ],
   templateUrl: './flight-create.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./flight-create.component.css'],
 })
 export class FlightCreateComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   private fb = inject(FormBuilder);
   private flightsService = inject(FlightsService);
   private coursesService = inject(CoursesService);
@@ -125,6 +127,7 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
     // Watch course changes to load tees
     this.subscriptions.add(
       this.flightForm.get('course_id')?.valueChanges.subscribe((courseId) => {
+        this.cdr.markForCheck();
         console.log('Course changed to:', courseId);
         if (courseId) {
           this.loadCourseTees(courseId);
@@ -141,12 +144,14 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
     this.subscriptions.add(
       this.flightsService.getDataUpdateListener().subscribe({
         next: (flightData: FlightData) => {
+          this.cdr.markForCheck();
           if (flightData && flightData.id === id) {
             this.populateForm(flightData);
             this.isLoading.set(false);
           }
         },
         error: (err) => {
+          this.cdr.markForCheck();
           this.isLoading.set(false);
           this.notificationService.showError('Error', 'Failed to load flight data');
           console.error(err);
@@ -188,6 +193,7 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
 
       // Handle gender changes for this specific division
       divisionForm.get('gender')?.valueChanges.subscribe(() => {
+        this.cdr.markForCheck();
         this.updateTeeControlsState(divisionForm, this.tees());
         divisionForm.get('primary_tee_id')?.setValue(null);
         divisionForm.get('secondary_tee_id')?.setValue(null);
@@ -212,6 +218,7 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
 
     // Handle gender changes for this specific division
     division.get('gender')?.valueChanges.subscribe(() => {
+      this.cdr.markForCheck();
       this.updateTeeControlsState(division, this.tees());
       division.get('primary_tee_id')?.setValue(null);
       division.get('secondary_tee_id')?.setValue(null);
@@ -249,6 +256,7 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
     this.coursesService.getCourses();
     this.subscriptions.add(
       this.coursesService.getCoursesUpdateListener().subscribe((data) => {
+        this.cdr.markForCheck();
         this.courses.set(data.courses.sort((a, b) => a.name.localeCompare(b.name)));
       }),
     );
@@ -258,6 +266,7 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
     this.coursesService.getCourse(courseId);
     this.subscriptions.add(
       this.coursesService.getSelectedCourseUpdateListener().subscribe((course) => {
+        this.cdr.markForCheck();
         if (course && course.id === courseId) {
           const allTees: Tee[] = [];
           course.tracks.forEach((track: Track) => {
@@ -299,11 +308,13 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
       flightData.id = this.flightId!;
       this.flightsService.updateFlight(flightData).subscribe({
         next: (res) => {
+          this.cdr.markForCheck();
           this.isLoading.set(false);
           this.notificationService.showSuccess('Success', 'Flight updated successfully!');
           this.router.navigate(['/flight'], { queryParams: { id: res.id } });
         },
         error: (err) => {
+          this.cdr.markForCheck();
           this.isLoading.set(false);
           const errorMsg = err.error?.detail || err.message || 'An unknown error occurred';
           this.notificationService.showError('Error', `Failed to update flight: ${errorMsg}`);
@@ -312,11 +323,13 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
     } else {
       this.flightsService.createFlight(flightData).subscribe({
         next: (res) => {
+          this.cdr.markForCheck();
           this.isLoading.set(false);
           this.notificationService.showSuccess('Success', 'Flight created successfully!');
           this.router.navigate(['/flight'], { queryParams: { id: res.id } });
         },
         error: (err) => {
+          this.cdr.markForCheck();
           this.isLoading.set(false);
           const errorMsg = err.error?.detail || err.message || 'An unknown error occurred';
           this.notificationService.showError('Error', `Failed to create flight: ${errorMsg}`);

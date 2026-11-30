@@ -19,7 +19,7 @@ import { FormsModule } from '@angular/forms';
   selector: 'app-scorecard-hole-line',
   templateUrl: './scorecard-hole-line.component.html',
   styleUrls: ['./scorecard-hole-line.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Bind, Select, FormsModule],
 })
 export class ScorecardHoleLineComponent implements OnInit, OnChanges {

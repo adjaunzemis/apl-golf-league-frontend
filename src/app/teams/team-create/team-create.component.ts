@@ -7,6 +7,7 @@ import {
   ChangeDetectionStrategy,
   input,
   output,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CardModule } from 'primeng/card';
@@ -41,10 +42,11 @@ import { GolfersService } from 'src/app/golfers/golfers.service';
     ButtonModule,
     TableModule,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [DialogService],
 })
 export class TeamCreateComponent implements OnInit, OnChanges {
+  private cdr = inject(ChangeDetectorRef);
   readonly refreshTeamsForFlight = output<number>();
 
   readonly allowSubstitutes = input(false);
@@ -158,6 +160,7 @@ export class TeamCreateComponent implements OnInit, OnChanges {
       teamData['id'] = this.teamId;
       this.teamsService.updateTeam(teamData).subscribe(
         (team) => {
+          this.cdr.markForCheck();
           console.log(`[TeamCreateComponent] Updated team '${team.name}' (id=${team.id})`);
           this.notificationService.showSuccess(
             'Team Updated',
@@ -170,6 +173,7 @@ export class TeamCreateComponent implements OnInit, OnChanges {
           this.refreshTeamsForFlight.emit(this.flightId());
         },
         () => {
+          this.cdr.markForCheck();
           console.error(
             `[TeamCreateComponent] Unable to update team '${teamData.name}' (id=${teamData.id})`,
           );
@@ -179,6 +183,7 @@ export class TeamCreateComponent implements OnInit, OnChanges {
       // create new team
       this.teamsService.createTeam(teamData).subscribe(
         (team) => {
+          this.cdr.markForCheck();
           console.log(`[TeamCreateComponent] Created team '${team.name}' (id=${team.id})`);
           this.notificationService.showSuccess(
             'Team Created',
@@ -191,6 +196,7 @@ export class TeamCreateComponent implements OnInit, OnChanges {
           this.refreshTeamsForFlight.emit(this.flightId());
         },
         () => {
+          this.cdr.markForCheck();
           console.error(`[TeamCreateComponent] Unable to create team '${teamData.name}'`);
         },
       );
@@ -201,6 +207,7 @@ export class TeamCreateComponent implements OnInit, OnChanges {
     if (this.teamId) {
       this.teamsService.deleteTeam(this.teamId).subscribe(
         (team) => {
+          this.cdr.markForCheck();
           console.log(`[TeamCreateComponent] Deleted team '${team.name}' (id=${team.id})`);
           this.notificationService.showSuccess(
             'Team Deleted',
@@ -213,6 +220,7 @@ export class TeamCreateComponent implements OnInit, OnChanges {
           this.refreshTeamsForFlight.emit(this.flightId());
         },
         () => {
+          this.cdr.markForCheck();
           console.error(`[TeamCreateComponent] Unable to delete team id=${this.teamId}`);
         },
       );
@@ -247,6 +255,7 @@ export class TeamCreateComponent implements OnInit, OnChanges {
     }
 
     this.dialogRef.onClose.subscribe((golferData) => {
+      this.cdr.markForCheck();
       if (golferData !== null && golferData !== undefined) {
         this.golfersService
           .createGolfer(
@@ -256,6 +265,7 @@ export class TeamCreateComponent implements OnInit, OnChanges {
             golferData.phone !== '' ? golferData.phone : null,
           )
           .subscribe((result) => {
+            this.cdr.markForCheck();
             console.log(`[TeamCreateComponent] Successfully registered golfer: ${result.name}`);
             this.notificationService.showSuccess(
               'Registered Golfer',

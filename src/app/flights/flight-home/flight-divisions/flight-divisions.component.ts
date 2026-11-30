@@ -9,7 +9,7 @@ import { FlightDivision } from 'src/app/shared/flight.model';
   selector: 'app-flight-divisions',
   templateUrl: './flight-divisions.component.html',
   styleUrl: './flight-divisions.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, CardModule, TableModule],
 })
 export class FlightDivisionsComponent {

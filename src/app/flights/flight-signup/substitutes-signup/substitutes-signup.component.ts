@@ -8,6 +8,7 @@ import {
   ChangeDetectionStrategy,
   input,
   output,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
@@ -29,7 +30,7 @@ import { NotificationService } from 'src/app/notifications/notification.service'
   selector: 'app-substitutes-signup',
   templateUrl: './substitutes-signup.component.html',
   styleUrl: './substitutes-signup.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
     CardModule,
@@ -42,6 +43,7 @@ import { NotificationService } from 'src/app/notifications/notification.service'
   ],
 })
 export class SubstitutesSignupComponent implements OnInit, OnChanges {
+  private cdr = inject(ChangeDetectorRef);
   readonly refreshTeamsForFlight = output<number>();
 
   readonly allowDelete = input(false);
@@ -95,6 +97,7 @@ export class SubstitutesSignupComponent implements OnInit, OnChanges {
 
     this.teamsService.addSubstitute(substitute).subscribe(
       () => {
+        this.cdr.markForCheck();
         const flightId = this.flightId();
         console.log(
           `[SubstitutesSignupComponent] Added substitute '${this.newGolfer?.name}' to flight id=${flightId}`,
@@ -110,6 +113,7 @@ export class SubstitutesSignupComponent implements OnInit, OnChanges {
         this.clearNewSubstitute();
       },
       () => {
+        this.cdr.markForCheck();
         console.error(
           `[SubstitutesSignupComponent] Unable to add substitute '${this.newGolfer?.name}' to flight id=${this.flightId()}`,
         );
@@ -126,6 +130,7 @@ export class SubstitutesSignupComponent implements OnInit, OnChanges {
 
     this.teamsService.deleteSubstitute(substitute).subscribe(
       () => {
+        this.cdr.markForCheck();
         const flightId = this.flightId();
         console.log(
           `[SubstitutesSignupComponent] Deleted substitute '${golfer.name}' from flight id=${flightId}`,
@@ -141,6 +146,7 @@ export class SubstitutesSignupComponent implements OnInit, OnChanges {
         this.clearNewSubstitute();
       },
       () => {
+        this.cdr.markForCheck();
         console.error(
           `[SubstitutesSignupComponent] Unable to delete substitute '${golfer.name}' from flight id=${this.flightId()}`,
         );

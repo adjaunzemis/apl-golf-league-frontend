@@ -8,6 +8,7 @@ import {
   SimpleChanges,
   ChangeDetectionStrategy,
   input,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
@@ -24,10 +25,11 @@ import { Season } from 'src/app/shared/season.model';
   selector: 'app-officers-dashboard',
   templateUrl: './officers-dashboard.component.html',
   styleUrls: ['./officers-dashboard.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterModule, CardModule, DataViewModule, ProgressSpinnerModule],
 })
 export class OfficersDashboardComponent implements OnInit, OnDestroy, OnChanges {
+  private cdr = inject(ChangeDetectorRef);
   isLoading = true;
 
   readonly season = input.required<Season>();
@@ -38,6 +40,7 @@ export class OfficersDashboardComponent implements OnInit, OnDestroy, OnChanges 
 
   ngOnInit(): void {
     this.officersSub = this.officersService.getOfficersListUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       console.log(`[OfficersDashboardComponent] Received list of ${result.length} officers`);
       this.officers.set([...result]);
       this.isLoading = false;

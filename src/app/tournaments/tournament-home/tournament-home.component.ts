@@ -1,4 +1,11 @@
-import { Component, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  inject,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -24,7 +31,7 @@ import { RoundData } from 'src/app/shared/round.model';
   selector: 'app-tournament-home',
   templateUrl: './tournament-home.component.html',
   styleUrl: './tournament-home.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ProgressSpinnerModule,
     TournamentInfoComponent,
@@ -36,6 +43,7 @@ import { RoundData } from 'src/app/shared/round.model';
   ],
 })
 export class TournamentHomeComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   info: TournamentInfo | undefined;
   divisions: TournamentDivision[] | undefined;
   teams: TournamentTeam[] | undefined;
@@ -56,26 +64,37 @@ export class TournamentHomeComponent implements OnInit, OnDestroy {
   private roundsSub: Subscription;
 
   ngOnInit(): void {
-    this.infoSub = this.tournamentsService
-      .getInfoUpdateListener()
-      .subscribe((result) => (this.info = result));
-    this.divisionsSub = this.tournamentsService
-      .getDivisionsUpdateListener()
-      .subscribe((result) => (this.divisions = result));
-    this.teamsSub = this.tournamentsService
-      .getTeamsUpdateListener()
-      .subscribe((result) => (this.teams = result));
-    this.standingsSub = this.tournamentsService
-      .getStandingsUpdateListener()
-      .subscribe((result) => (this.standings = result));
+    this.infoSub = this.tournamentsService.getInfoUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
+      this.info = result;
+    });
+    this.divisionsSub = this.tournamentsService.getDivisionsUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
+      this.divisions = result;
+    });
+    this.teamsSub = this.tournamentsService.getTeamsUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
+      this.teams = result;
+    });
+    this.standingsSub = this.tournamentsService.getStandingsUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
+      this.standings = result;
+    });
     this.statisticsSub = this.tournamentsService
       .getStatisticsUpdateListener()
-      .subscribe((result) => (this.statistics = result));
+      .subscribe((result) => {
+        this.cdr.markForCheck();
+        this.statistics = result;
+      });
     this.roundsSub = this.tournamentsService
       .getRoundsForTeamUpdateListener()
-      .subscribe((result) => (this.selectedTeamRounds = result));
+      .subscribe((result) => {
+        this.cdr.markForCheck();
+        this.selectedTeamRounds = result;
+      });
 
     this.route.queryParams.subscribe((params) => {
+      this.cdr.markForCheck();
       if (params && params.id) {
         console.log(
           '[TournamentHomeComponent] Processing route with query parameter: id=' + params.id,

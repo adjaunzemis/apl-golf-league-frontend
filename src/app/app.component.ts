@@ -11,7 +11,7 @@ import { FooterComponent } from './footer/footer.component';
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Bind, Toast, HeaderComponent, RouterOutlet, FooterComponent],
 })
 export class AppComponent implements OnInit {

@@ -13,7 +13,7 @@ import { TournamentStatistics } from 'src/app/shared/tournament.model';
   selector: 'app-tournament-statistics',
   templateUrl: './tournament-statistics.component.html',
   styleUrls: ['./tournament-statistics.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     FormsModule,

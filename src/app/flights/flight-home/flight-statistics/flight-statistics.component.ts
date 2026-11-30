@@ -13,7 +13,7 @@ import { FlightStatistics } from 'src/app/shared/flight.model';
   selector: 'app-flight-statistics',
   templateUrl: './flight-statistics.component.html',
   styleUrls: ['./flight-statistics.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     FormsModule,

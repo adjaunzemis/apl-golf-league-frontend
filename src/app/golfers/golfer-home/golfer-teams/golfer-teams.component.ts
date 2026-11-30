@@ -14,7 +14,7 @@ import { FlightInfo } from 'src/app/shared/flight.model';
   selector: 'app-golfer-teams',
   templateUrl: './golfer-teams.component.html',
   styleUrl: './golfer-teams.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, FormsModule, RouterModule, CardModule, DataViewModule, TagModule],
 })
 export class GolferTeamsComponent implements OnInit {

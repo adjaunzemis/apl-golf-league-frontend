@@ -1,4 +1,11 @@
-import { Component, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
@@ -41,10 +48,11 @@ import { TournamentInfo } from '../../shared/tournament.model';
     TagModule,
   ],
   templateUrl: './tournament-entry-fee-payments-list.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./tournament-entry-fee-payments-list.component.css'],
 })
 export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   private paymentsService = inject(PaymentsService);
   private seasonsService = inject(SeasonsService);
   private tournamentsService = inject(TournamentsService);
@@ -81,8 +89,10 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
   ngOnInit(): void {
     this.isLoading = true;
     this.seasonsService.getSeasons().subscribe((seasons) => {
+      this.cdr.markForCheck();
       this.seasons = seasons.sort((a, b) => b.year - a.year);
       this.seasonsService.getActiveSeason().subscribe((activeSeason) => {
+        this.cdr.markForCheck();
         this.selectedSeason = activeSeason;
         if (this.selectedSeason) {
           this.tournamentsService.getList(this.selectedSeason.year);
@@ -93,6 +103,7 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
     this.tournamentsSub = this.tournamentsService
       .getListUpdateListener()
       .subscribe((tournaments) => {
+        this.cdr.markForCheck();
         this.tournaments = tournaments;
         this.isLoading = false;
       });
@@ -100,6 +111,7 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
     this.paymentsSub = this.paymentsService
       .getTournamentEntryFeePaymentDataListUpdateListener()
       .subscribe((payments) => {
+        this.cdr.markForCheck();
         this.payments = payments;
         this.isLoading = false;
       });
@@ -143,6 +155,7 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
   onRowEditSave(payment: TournamentEntryFeePaymentData): void {
     this.paymentsService.updateTournamentEntryFeePayment(payment).subscribe({
       next: () => {
+        this.cdr.markForCheck();
         delete this.clonedPayments[payment.id];
         this.messageService.add({
           severity: 'success',
@@ -151,6 +164,7 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
         });
       },
       error: () => {
+        this.cdr.markForCheck();
         this.onRowEditCancel(
           payment,
           this.payments.findIndex((p) => p.id === payment.id),

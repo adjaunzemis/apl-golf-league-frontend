@@ -11,7 +11,7 @@ import { FlightScheduleMatrixComponent } from './flight-schedule-matrix/flight-s
   selector: 'app-flight-schedule',
   templateUrl: './flight-schedule.component.html',
   styleUrl: './flight-schedule.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CardModule, FlightScheduleWeeklyComponent, FlightScheduleMatrixComponent, TabsModule],
 })
 export class FlightScheduleComponent implements OnInit {

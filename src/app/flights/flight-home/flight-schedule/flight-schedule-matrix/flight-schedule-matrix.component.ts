@@ -9,7 +9,7 @@ import { FlightInfo } from 'src/app/shared/flight.model';
   selector: 'app-flight-schedule-matrix',
   templateUrl: './flight-schedule-matrix.component.html',
   styleUrls: ['./flight-schedule-matrix.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, CardModule],
 })
 export class FlightScheduleMatrixComponent implements OnInit {

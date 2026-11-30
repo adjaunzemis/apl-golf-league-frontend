@@ -1,4 +1,11 @@
-import { Component, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  inject,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -33,7 +40,7 @@ import { FreeAgentsSignupComponent } from './free-agents-signup/free-agents-sign
   selector: 'app-flight-signup',
   templateUrl: './flight-signup.component.html',
   styleUrl: './flight-signup.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     RouterModule,
@@ -51,6 +58,7 @@ import { FreeAgentsSignupComponent } from './free-agents-signup/free-agents-sign
   ],
 })
 export class FlightSignupComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   isLoading = true;
 
   currentDate = new Date();
@@ -88,6 +96,7 @@ export class FlightSignupComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.userSub = this.authService.user.subscribe((user) => {
+      this.cdr.markForCheck();
       this.isAuthenticated = !user ? false : true;
       if (this.isAuthenticated) {
         this.currentUser = user;
@@ -95,6 +104,7 @@ export class FlightSignupComponent implements OnInit, OnDestroy {
     });
 
     this.golfersSub = this.golfersService.getAllGolfersUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.golfers = result.sort((a: Golfer, b: Golfer) => {
         if (a.name < b.name) {
           return -1;
@@ -108,27 +118,33 @@ export class FlightSignupComponent implements OnInit, OnDestroy {
     this.golfersService.getAllGolfers();
 
     this.infoSub = this.flightsService.getListUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.flights = [...result];
       this.isLoading = false;
     });
 
     this.teamsSub = this.flightsService.getTeamsUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.selectedFlightTeams = [...result];
     });
 
     this.substitutesSub = this.flightsService.getSubstitutesUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.selectedFlightSubstitutes = [...result];
     });
 
     this.freeAgentsSub = this.flightsService.getFreeAgentsUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.selectedFlightFreeAgents = [...result];
     });
 
     this.divisionsSub = this.flightsService.getDivisionsUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.selectedFlightDivisions = [...result];
     });
 
     this.activeSeasonSub = this.seasonsService.getActiveSeason().subscribe((result) => {
+      this.cdr.markForCheck();
       this.season = result;
       this.flightsService.getList(result.year);
     });

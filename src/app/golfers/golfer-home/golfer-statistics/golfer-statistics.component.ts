@@ -16,7 +16,7 @@ import { GolferStatistics } from 'src/app/shared/golfer.model';
   selector: 'app-golfer-statistics',
   templateUrl: './golfer-statistics.component.html',
   styleUrl: './golfer-statistics.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, CardModule, ChartModule],
 })
 export class GolferStatisticsComponent implements OnInit, OnChanges {

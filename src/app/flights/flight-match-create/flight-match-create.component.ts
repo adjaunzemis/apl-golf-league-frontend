@@ -1,4 +1,11 @@
-import { Component, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { UntypedFormControl, FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -39,7 +46,7 @@ import { ProgressSpinner } from 'primeng/progressspinner';
   selector: 'app-flight-match-create',
   templateUrl: './flight-match-create.component.html',
   styleUrls: ['./flight-match-create.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     Bind,
     Card,
@@ -59,6 +66,7 @@ import { ProgressSpinner } from 'primeng/progressspinner';
   ],
 })
 export class FlightMatchCreateComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   private flightsService = inject(FlightsService);
   private coursesService = inject(CoursesService);
   private matchesService = inject(MatchesService);
@@ -130,6 +138,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     }
 
     this.courseInfoSub = this.coursesService.getCoursesUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       console.log(
         `[FlightMatchCreateComponent] Received courses list with ${result.courseCount} entries`,
       );
@@ -147,6 +156,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     this.courseDataSub = this.coursesService
       .getSelectedCourseUpdateListener()
       .subscribe((result) => {
+        this.cdr.markForCheck();
         console.log(
           `[FlightMatchCreateComponent] Received data for course: ${result.name} (${result.year})`,
         );
@@ -161,6 +171,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
       });
 
     this.flightInfoSub = this.flightsService.getListUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       console.log(`[FlightMatchCreateComponent] Received current flights list`);
       this.flightOptions = result;
       this.isLoading = false;
@@ -176,6 +187,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     });
 
     this.substituesSub = this.flightsService.getSubstitutesUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       console.log(`[FlightMatchCreateComponent] Received substitutes list`);
       this.substitutes = [...result];
       this.substitutes.sort((a, b) => {
@@ -208,6 +220,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     });
 
     this.flightDataSub = this.flightsService.getDataUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       console.log(
         `[FlightMatchCreateComponent] Received data for flight: ${result.name} (${result.year})`,
       );
@@ -256,6 +269,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     });
 
     this.seasonsSub = this.seasonsService.getActiveSeason().subscribe((result) => {
+      this.cdr.markForCheck();
       this.currentYear = result.year;
 
       this.getCourseOptions();
@@ -899,6 +913,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     };
     this.isSubmittingRounds = true;
     this.matchesService.postMatchRounds(matchInput).subscribe(() => {
+      this.cdr.markForCheck();
       this.isSubmittingRounds = false;
       // Reload form data after successful submission
       this.loadFlightData();

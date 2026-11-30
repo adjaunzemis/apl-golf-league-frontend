@@ -8,7 +8,7 @@ import { RoundData } from 'src/app/shared/round.model';
   selector: 'app-match-scorecard-score-line',
   templateUrl: './match-scorecard-score-line.component.html',
   styleUrls: ['./match-scorecard-score-line.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule],
 })
 export class MatchScorecardScoreLineComponent implements OnInit, OnChanges {

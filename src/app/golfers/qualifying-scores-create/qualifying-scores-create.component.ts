@@ -1,4 +1,11 @@
-import { Component, inject, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  inject,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -42,10 +49,11 @@ import {
     QualifyingRoundEntryComponent,
   ],
   templateUrl: './qualifying-scores-create.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './qualifying-scores-create.component.css',
 })
 export class QualifyingScoresCreateComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   private golfersService = inject(GolfersService);
   private notificationService = inject(NotificationService);
 
@@ -73,6 +81,7 @@ export class QualifyingScoresCreateComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.golfersSub = this.golfersService.getAllGolfersUpdateListener().subscribe((golfers) => {
+      this.cdr.markForCheck();
       this.golferOptions = golfers;
     });
     this.golfersService.getAllGolfers();
@@ -245,8 +254,10 @@ export class QualifyingScoresCreateComponent implements OnInit, OnDestroy {
   private postTwoScores(score1: QualifyingScore, score2: QualifyingScore): void {
     this.golfersService.postQualifyingScore(score1).subscribe({
       next: () => {
+        this.cdr.markForCheck();
         this.golfersService.postQualifyingScore(score2).subscribe({
           next: () => {
+            this.cdr.markForCheck();
             this.notificationService.showSuccess(
               'Success',
               `Successfully added qualifying scores for ${this.selectedGolfer?.name}`,
@@ -255,11 +266,13 @@ export class QualifyingScoresCreateComponent implements OnInit, OnDestroy {
             this.golfersService.getAllGolfers(); // Refresh to update handicap index
           },
           error: () => {
+            this.cdr.markForCheck();
             this.notificationService.showError('Error', 'Failed to add second qualifying score');
           },
         });
       },
       error: () => {
+        this.cdr.markForCheck();
         this.notificationService.showError('Error', 'Failed to add first qualifying score');
       },
     });

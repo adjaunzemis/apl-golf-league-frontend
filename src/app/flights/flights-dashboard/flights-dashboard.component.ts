@@ -9,6 +9,7 @@ import {
   SimpleChanges,
   ChangeDetectionStrategy,
   input,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -28,7 +29,7 @@ import { AuthService } from 'src/app/auth/auth.service';
   selector: 'app-flights-dashboard',
   templateUrl: './flights-dashboard.component.html',
   styleUrls: ['./flights-dashboard.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     RouterModule,
@@ -40,6 +41,7 @@ import { AuthService } from 'src/app/auth/auth.service';
   ],
 })
 export class FlightsDashboardComponent implements OnInit, OnDestroy, OnChanges {
+  private cdr = inject(ChangeDetectorRef);
   isLoading = true;
 
   readonly season = input.required<Season>();
@@ -57,12 +59,14 @@ export class FlightsDashboardComponent implements OnInit, OnDestroy, OnChanges {
 
   ngOnInit(): void {
     this.flightsSub = this.flightsService.getListUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       console.log(`[FlightsDashboardComponent] Received list of ${result.length} flights`);
       this.flights.set([...result]);
       this.isLoading = false;
     });
 
     this.authService.user.subscribe((u) => {
+      this.cdr.markForCheck();
       this.user.set(u);
     });
   }

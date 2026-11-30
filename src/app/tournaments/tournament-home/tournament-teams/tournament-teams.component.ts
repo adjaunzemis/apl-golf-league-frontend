@@ -11,7 +11,7 @@ import { TournamentTeam, TournamentTeamGolfer } from 'src/app/shared/tournament.
   selector: 'app-tournament-teams',
   templateUrl: './tournament-teams.component.html',
   styleUrl: './tournament-teams.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, CardModule, AccordionModule, TableModule],
 })
 export class TournamentTeamsComponent {

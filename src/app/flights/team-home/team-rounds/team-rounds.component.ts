@@ -12,7 +12,7 @@ import { RoundData } from 'src/app/shared/round.model';
   selector: 'app-team-rounds',
   templateUrl: './team-rounds.component.html',
   styleUrl: './team-rounds.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     CardModule,
