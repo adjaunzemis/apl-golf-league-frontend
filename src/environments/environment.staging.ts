@@ -4,4 +4,6 @@ export const environment = {
   title: 'APL Golf League - STAGING',
   version: 'STAGING',
   maintenance: false,
+  // PrimeUI Community License key (not secret; ships in the bundle). Renew yearly.
+  primeuiLicense: '',
 };

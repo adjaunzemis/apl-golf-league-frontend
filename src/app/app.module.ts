@@ -9,6 +9,7 @@ import {
   withXhr,
 } from '@angular/common/http';
 import { providePrimeNG } from 'primeng/config';
+import { environment } from 'src/environments/environment';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import Aura from '@primeuix/themes/aura';
@@ -80,6 +81,7 @@ import { SeasonSetupComponent } from './seasons/season-setup/season-setup.compon
     },
     provideHttpClient(withXhr(), withInterceptorsFromDi()),
     providePrimeNG({
+      license: environment.primeuiLicense,
       theme: {
         preset: Aura,
         options: {
