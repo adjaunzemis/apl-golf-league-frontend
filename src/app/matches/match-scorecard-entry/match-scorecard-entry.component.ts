@@ -7,7 +7,14 @@ import {
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 
@@ -40,6 +47,13 @@ import {
   HoleResultValidationRequest,
   HoleResultValidationResponse,
 } from '../../shared/hole-result.model';
+
+/** Value of one golfer's round group in the form (see createRoundGroup). */
+interface RoundFormValue {
+  golfer: Golfer;
+  tee: Tee;
+  holes: { gross_score: number }[];
+}
 
 @Component({
   selector: 'app-match-scorecard-entry',
@@ -219,19 +233,19 @@ export class MatchScorecardEntryComponent implements OnInit, OnDestroy {
     }
   }
 
-  getHolesControls(roundGroup: any): FormGroup[] {
+  getHolesControls(roundGroup: AbstractControl): FormGroup[] {
     return (roundGroup.get('holes') as FormArray).controls as FormGroup[];
   }
 
-  getHandicapIndex(roundGroup: any): number | null {
+  getHandicapIndex(roundGroup: AbstractControl): number | null {
     return roundGroup.get('golfer')?.value?.handicap_index ?? null;
   }
 
-  getTee(roundGroup: any): Tee | null {
+  getTee(roundGroup: AbstractControl): Tee | null {
     return roundGroup?.get('tee')?.value ?? null;
   }
 
-  getPlayingHandicap(roundGroup: any): number | null {
+  getPlayingHandicap(roundGroup: AbstractControl): number | null {
     const golfer = roundGroup.get('golfer')?.value;
     const tee = roundGroup.get('tee')?.value;
     if (golfer && tee) {
@@ -244,7 +258,7 @@ export class MatchScorecardEntryComponent implements OnInit, OnDestroy {
     return tee?.holes.reduce((sum, h) => sum + h.par, 0) ?? 0;
   }
 
-  getGolferTotal(roundGroup: any): number {
+  getGolferTotal(roundGroup: AbstractControl): number {
     const holes = roundGroup.get('holes') as FormArray;
     return holes.controls
       .map((c) => c.get('gross_score')?.value || 0)
@@ -286,27 +300,19 @@ export class MatchScorecardEntryComponent implements OnInit, OnDestroy {
     this.isValidating = true;
     const formValue = this.matchForm.value;
 
-    const homeRounds: RoundValidationRequest[] = formValue.home_rounds.map((round: any) => ({
+    const toRoundRequest = (round: RoundFormValue): RoundValidationRequest => ({
       date_played: formValue.date_played,
       course_handicap: this.calculateCourseHandicap(round.golfer, round.tee),
-      holes: round.holes.map((h: any, i: number) => ({
+      holes: round.holes.map((h, i): HoleResultValidationRequest => ({
         number: round.tee.holes[i].number,
         par: round.tee.holes[i].par,
         stroke_index: round.tee.holes[i].stroke_index,
         gross_score: h.gross_score,
       })),
-    }));
+    });
 
-    const awayRounds: RoundValidationRequest[] = formValue.away_rounds.map((round: any) => ({
-      date_played: formValue.date_played,
-      course_handicap: this.calculateCourseHandicap(round.golfer, round.tee),
-      holes: round.holes.map((h: any, i: number) => ({
-        number: round.tee.holes[i].number,
-        par: round.tee.holes[i].par,
-        stroke_index: round.tee.holes[i].stroke_index,
-        gross_score: h.gross_score,
-      })),
-    }));
+    const homeRounds: RoundValidationRequest[] = formValue.home_rounds.map(toRoundRequest);
+    const awayRounds: RoundValidationRequest[] = formValue.away_rounds.map(toRoundRequest);
 
     const request: MatchValidationRequest = {
       home_team_rounds: homeRounds,
