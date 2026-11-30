@@ -55,7 +55,7 @@ const routes: Routes = [
       {
         path: 'match-scorecard',
         component: MatchScorecardEntryComponent,
-        canActivate: [AuthGuard],
+        canActivate: [authGuard],
       },
       {
         path: 'dues-payments',
