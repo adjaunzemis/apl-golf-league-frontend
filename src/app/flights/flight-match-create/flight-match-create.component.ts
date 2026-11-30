@@ -7,7 +7,7 @@ import {
   ChangeDetectorRef,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { UntypedFormControl, FormsModule } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 
 import { FlightsService } from '../flights.service';
@@ -93,7 +93,6 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
   flightOptions: FlightInfo[] = [];
   selectedFlightInfo: FlightInfo;
 
-  flightSelector = new UntypedFormControl('');
   private flightDataSub: Subscription;
   selectedFlight: FlightData;
 
@@ -230,7 +229,6 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
         `[FlightMatchCreateComponent] Received data for flight: ${result.name} (${result.year})`,
       );
       this.selectedFlight = result;
-      this.flightSelector.setValue(result.name);
       this.isLoading = false;
 
       if (result.course !== null && result.course !== undefined) {
