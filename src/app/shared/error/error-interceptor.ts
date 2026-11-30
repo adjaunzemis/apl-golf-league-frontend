@@ -16,7 +16,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       const errorSummary = 'Error';
       let errorMessage =
         'Uh oh... An unknown error occurred! :( Please try again later. If this error persists, contact the webmaster.';
-      if (error.error.detail) {
+      if (error.error?.detail) {
         errorMessage = error.error.detail;
       }
       notificationService.showError(errorSummary, errorMessage, 5000);
