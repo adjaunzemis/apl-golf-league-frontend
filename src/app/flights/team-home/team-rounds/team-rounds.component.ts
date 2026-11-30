@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
@@ -23,7 +23,7 @@ import { RoundData } from 'src/app/shared/round.model';
   ],
 })
 export class TeamRoundsComponent implements OnInit {
-  @Input() rounds!: RoundData[];
+  readonly rounds = input.required<RoundData[]>();
 
   golferNames!: string[];
 
@@ -32,7 +32,7 @@ export class TeamRoundsComponent implements OnInit {
   labelScoringModeNet = 'Scoring Mode: Net';
 
   ngOnInit(): void {
-    const roundGolferNames = this.rounds.map((round) => round.golfer_name);
+    const roundGolferNames = this.rounds().map((round) => round.golfer_name);
     this.golferNames = [...new Set(roundGolferNames)];
     this.golferNames.push('');
   }

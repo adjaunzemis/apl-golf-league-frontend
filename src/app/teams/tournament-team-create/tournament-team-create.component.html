@@ -9,7 +9,7 @@
       <span class="font-semibold">Register Golfer</span>
     </p-button>
 
-    @if (allowDelete && teamId) {
+    @if (allowDelete() && teamId) {
       <p-button class="hidden md:block" (click)="deleteTeam()">
         <span class="text-sm pi pi-times"></span>
         <span class="font-semibold">Delete</span>
@@ -35,7 +35,7 @@
 
     <p-select
       class="ring-1 ring-gray-200 bg-gray-50 rounded-md text-left w-40 ml-2"
-      [options]="golferOptions"
+      [options]="golferOptions()"
       [(ngModel)]="newGolfer"
       optionLabel="name"
       [filter]="true"
@@ -63,7 +63,7 @@
 
     <p-select
       class="ring-1 ring-gray-200 bg-gray-50 rounded-md text-left w-28 ml-2"
-      [options]="divisionOptions"
+      [options]="divisionOptions()"
       [(ngModel)]="newGolferDivision"
       optionLabel="name"
       placeholder="Division"

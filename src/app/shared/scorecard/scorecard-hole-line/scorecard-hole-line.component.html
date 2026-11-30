@@ -2,7 +2,7 @@
   <thead>
     <tr class="hole">
       <td class="label">
-        @if (showScoreModeButtons) {
+        @if (showScoreModeButtons()) {
           <p-select
             [(ngModel)]="selectedScoreMode"
             (onChange)="onChangeScoreMode()"

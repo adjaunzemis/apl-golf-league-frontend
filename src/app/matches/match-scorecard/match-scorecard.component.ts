@@ -5,6 +5,7 @@ import {
   OnInit,
   SimpleChanges,
   ChangeDetectionStrategy,
+  input,
 } from '@angular/core';
 
 import { MatchData } from '../../shared/match.model';
@@ -31,8 +32,8 @@ import { ScorecardTitleLineComponent } from '../../shared/scorecard/scorecard-ti
   ],
 })
 export class MatchScorecardComponent implements OnInit, OnChanges {
-  @Input() match: MatchData;
-  @Input() topTeamId: number;
+  readonly match = input.required<MatchData>();
+  @Input({ required: true }) topTeamId!: number;
   bottomTeamId: number;
 
   scoreMode = ScoreMode.GROSS;
@@ -52,20 +53,19 @@ export class MatchScorecardComponent implements OnInit, OnChanges {
 
   private setTopAndBottomTeamIds(): void {
     if (!this.topTeamId) {
-      this.topTeamId = this.match.home_team_id;
+      this.topTeamId = this.match().home_team_id;
     }
+    const match = this.match();
     this.bottomTeamId =
-      this.topTeamId === this.match.home_team_id
-        ? this.match.away_team_id
-        : this.match.home_team_id;
+      this.topTeamId === match.home_team_id ? match.away_team_id : match.home_team_id;
   }
 
   getMatchTitle(): string {
-    return this.match.rounds[0].course_name + ' - ' + this.match.rounds[0].track_name;
+    return this.match().rounds[0].course_name + ' - ' + this.match().rounds[0].track_name;
   }
 
   getMatchSubtitle(): string {
-    return new Date(this.match.rounds[0].date_played).toLocaleDateString('en-us', {
+    return new Date(this.match().rounds[0].date_played).toLocaleDateString('en-us', {
       weekday: 'long',
       year: 'numeric',
       month: 'long',

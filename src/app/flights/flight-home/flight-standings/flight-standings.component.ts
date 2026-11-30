@@ -14,7 +14,7 @@ import { FlightStandings, FlightStandingsTeam } from 'src/app/shared/flight.mode
   imports: [CommonModule, CardModule, TableModule],
 })
 export class FlightStandingsComponent {
-  @Input() standings: FlightStandings;
+  @Input({ required: true }) standings!: FlightStandings;
 
   selectedTeam: FlightStandingsTeam;
 

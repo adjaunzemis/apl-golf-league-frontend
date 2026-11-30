@@ -1,12 +1,4 @@
-import {
-  Component,
-  EventEmitter,
-  Input,
-  OnInit,
-  Output,
-  inject,
-  ChangeDetectionStrategy,
-} from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
@@ -47,9 +39,9 @@ export interface RoundEntryData {
   styleUrl: './qualifying-round-entry.component.css',
 })
 export class QualifyingRoundEntryComponent implements OnInit {
-  @Input() instanceId = 'round-1';
+  readonly instanceId = input('round-1');
 
-  @Output() statusChange = new EventEmitter<{
+  readonly statusChange = output<{
     isValid: boolean;
     data: RoundEntryData | null;
   }>();

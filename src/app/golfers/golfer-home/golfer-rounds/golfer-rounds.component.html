@@ -14,12 +14,12 @@
 
   <p-table
     #dt
-    [value]="rounds"
+    [value]="rounds()"
     sortField="date_played"
     stripedRows
     selectionMode="single"
     dataKey="round_id"
-    [paginator]="pagination"
+    [paginator]="pagination()"
     [rows]="20"
   >
     <ng-template #header>

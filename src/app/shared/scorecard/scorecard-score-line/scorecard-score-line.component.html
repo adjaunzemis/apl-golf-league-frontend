@@ -2,16 +2,16 @@
   <tbody>
     <tr class="score">
       <td class="label" rowspan="1">
-        @if (linkToGolferHome) {
-          <a routerLink="/golfer" [queryParams]="{ id: round.golfer_id }">{{ title }}</a>
+        @if (linkToGolferHome()) {
+          <a routerLink="/golfer" [queryParams]="{ id: round.golfer_id }">{{ title() }}</a>
         }
-        @if (!linkToGolferHome) {
-          <span>{{ title }}</span>
+        @if (!linkToGolferHome()) {
+          <span>{{ title() }}</span>
         }
       </td>
       @for (hole of round.holes; track hole.number; let holeIdx = $index) {
-        <td class="hole" rowspan="2" [ngClass]="showScores ? '' : 'border-sides'">
-          @if (scoreMode !== 'Net') {
+        <td class="hole" rowspan="2" [ngClass]="showScores() ? '' : 'border-sides'">
+          @if (scoreMode() !== 'Net') {
             <div class="handicap-strokes">
               @for (hs of [].constructor(abs(hole.handicap_strokes)); track $index) {
                 <div [ngClass]="hole.handicap_strokes > 0 ? 'black-dot' : 'red-dot'"></div>
@@ -19,20 +19,20 @@
             </div>
           }
           <div class="hole-score">
-            @if (showScores) {
+            @if (showScores()) {
               <div
                 [ngClass]="{
-                  circle: !teamScore && getHoleRelativeScore(hole) < 0,
-                  square: !teamScore && getHoleRelativeScore(hole) > 0,
+                  circle: !teamScore() && getHoleRelativeScore(hole) < 0,
+                  square: !teamScore() && getHoleRelativeScore(hole) > 0,
                   crosshatch:
-                    !teamScore &&
+                    !teamScore() &&
                     (getHoleRelativeScore(hole) > 1 || getHoleRelativeScore(hole) < -1),
                 }"
               >
                 {{ getHoleScore(hole) }}
               </div>
             }
-            @if (enterScores) {
+            @if (enterScores()) {
               <div>
                 <input
                   class="score-entry-field"
@@ -47,10 +47,10 @@
         </td>
       }
       <td class="total" rowspan="2">
-        @if (showScores || enterScores) {
+        @if (showScores() || enterScores()) {
           <span>{{ getRoundScore() }}</span>
         }
-        @if (!teamScore && (showScores || enterScores)) {
+        @if (!teamScore() && (showScores() || enterScores())) {
           <span> ({{ getRelativeScoreString() }})</span>
         }
       </td>
@@ -58,8 +58,8 @@
     <tr>
       <td class="detail" rowspan="1">
         <span>
-          {{ subtitle }}
-          @if (editHandicap) {
+          {{ subtitle() }}
+          @if (editHandicap()) {
             <input
               class="handicap-entry-field"
               type="text"

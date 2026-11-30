@@ -20,7 +20,7 @@ import { GolferStatistics } from 'src/app/shared/golfer.model';
   imports: [CommonModule, CardModule, ChartModule],
 })
 export class GolferStatisticsComponent implements OnInit, OnChanges {
-  @Input() statistics!: GolferStatistics;
+  @Input({ required: true }) statistics!: GolferStatistics;
 
   chartData: StatisticsChartData | undefined;
   chartOptions = {

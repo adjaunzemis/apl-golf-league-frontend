@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
@@ -14,8 +14,8 @@ import { TournamentStandings, TournamentStandingsTeam } from 'src/app/shared/tou
   imports: [CommonModule, CardModule, TableModule, TabsModule],
 })
 export class TournamentStandingsComponent {
-  @Input() standings: TournamentStandings;
-  @Output() teamSelected = new EventEmitter<number>();
+  @Input({ required: true }) standings!: TournamentStandings;
+  readonly teamSelected = output<number>();
 
   selectedTeam: TournamentStandingsTeam;
 

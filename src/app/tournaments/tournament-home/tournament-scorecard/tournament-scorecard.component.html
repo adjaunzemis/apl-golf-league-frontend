@@ -1,6 +1,6 @@
 <div class="p-card scorecard">
   <app-scorecard-title-line
-    [rounds]="rounds"
+    [rounds]="rounds()"
     [title]="getTournamentTitle()"
     [subtitle]="getTournamentSubtitle()"
     [(selectedTeeRoundIdx)]="roundIdx"
@@ -14,7 +14,7 @@
     [holeResultData]="frontRounds[roundIdx].holes"
     [showDetails]="true"
   ></app-scorecard-tee-info>
-  @if (!info.scramble) {
+  @if (!info().scramble) {
     @for (round of frontRounds; track round) {
       <app-scorecard-score-line
         [round]="round"
@@ -25,7 +25,7 @@
       ></app-scorecard-score-line>
     }
   }
-  @if (info.bestball || info.scramble) {
+  @if (info().bestball || info().scramble) {
     <app-scorecard-score-line
       class="team-score-line"
       [round]="getTeamRoundFront()"
@@ -45,7 +45,7 @@
     [holeResultData]="backRounds[roundIdx].holes"
     [showDetails]="true"
   ></app-scorecard-tee-info>
-  @if (!info.scramble) {
+  @if (!info().scramble) {
     @for (round of backRounds; track round) {
       <app-scorecard-score-line
         [round]="round"
@@ -56,7 +56,7 @@
       ></app-scorecard-score-line>
     }
   }
-  @if (info.bestball || info.scramble) {
+  @if (info().bestball || info().scramble) {
     <app-scorecard-score-line
       class="team-score-line"
       [round]="getTeamRoundBack()"

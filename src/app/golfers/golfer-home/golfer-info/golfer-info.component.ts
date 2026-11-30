@@ -1,4 +1,4 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CardModule } from 'primeng/card';
@@ -14,6 +14,6 @@ import { Season } from 'src/app/shared/season.model';
   imports: [CommonModule, FormsModule, CardModule],
 })
 export class GolferInfoComponent {
-  @Input() golfer: GolferData;
-  @Input() season: Season;
+  @Input({ required: true }) golfer!: GolferData;
+  readonly season = input<Season>();
 }

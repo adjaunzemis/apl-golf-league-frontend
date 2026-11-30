@@ -2,13 +2,13 @@ import {
   Component,
   computed,
   inject,
-  Input,
   OnChanges,
   OnDestroy,
   OnInit,
   signal,
   SimpleChanges,
   ChangeDetectionStrategy,
+  input,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -42,7 +42,7 @@ import { AuthService } from 'src/app/auth/auth.service';
 export class FlightsDashboardComponent implements OnInit, OnDestroy, OnChanges {
   isLoading = true;
 
-  @Input() season!: Season;
+  readonly season = input.required<Season>();
 
   flights = signal<FlightInfo[]>([]);
   private flightsSub: Subscription;
@@ -72,15 +72,16 @@ export class FlightsDashboardComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['season'] && this.season) {
+    const season = this.season();
+    if (changes['season'] && season) {
       this.isLoading = true;
-      this.flightsService.getList(this.season.year);
+      this.flightsService.getList(season.year);
     }
   }
 
   getName(flight: FlightInfo) {
     let name = flight.name;
-    if (!this.season.is_active) {
+    if (!this.season().is_active) {
       name += ` (${flight.year})`;
     }
     return name;

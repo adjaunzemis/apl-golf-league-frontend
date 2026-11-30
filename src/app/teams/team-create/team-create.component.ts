@@ -1,13 +1,12 @@
 import {
   Component,
-  EventEmitter,
   inject,
-  Input,
   OnChanges,
   OnInit,
-  Output,
   SimpleChanges,
   ChangeDetectionStrategy,
+  input,
+  output,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CardModule } from 'primeng/card';
@@ -46,18 +45,18 @@ import { GolfersService } from 'src/app/golfers/golfers.service';
   providers: [DialogService],
 })
 export class TeamCreateComponent implements OnInit, OnChanges {
-  @Output() refreshTeamsForFlight = new EventEmitter<number>();
+  readonly refreshTeamsForFlight = output<number>();
 
-  @Input() allowSubstitutes = false;
-  @Input() allowDelete = false;
+  readonly allowSubstitutes = input(false);
+  readonly allowDelete = input(false);
 
-  @Input() golferOptions: Golfer[] = [];
+  readonly golferOptions = input<Golfer[]>([]);
 
-  @Input() flightId: number;
-  @Input() divisionOptions: FlightDivision[];
+  readonly flightId = input.required<number>();
+  readonly divisionOptions = input.required<FlightDivision[]>();
   private divisionNameToId: Record<string, number> = {};
 
-  @Input() initialTeam: FlightTeam | null;
+  readonly initialTeam = input<FlightTeam | null>();
   teamId: number | null = null;
   teamGolfers: FlightGolfer[] = [];
 
@@ -78,7 +77,7 @@ export class TeamCreateComponent implements OnInit, OnChanges {
   private notificationService = inject(NotificationService);
 
   ngOnInit(): void {
-    if (this.allowSubstitutes) {
+    if (this.allowSubstitutes()) {
       this.roleOptions.push('Substitute');
     }
 
@@ -106,7 +105,7 @@ export class TeamCreateComponent implements OnInit, OnChanges {
 
   private updateDivisionIdMap(): void {
     this.divisionNameToId = {};
-    for (const d of this.divisionOptions) {
+    for (const d of this.divisionOptions()) {
       this.divisionNameToId[d.name] = d.id;
     }
   }
@@ -150,7 +149,7 @@ export class TeamCreateComponent implements OnInit, OnChanges {
     }
 
     const teamData: TeamCreate = {
-      flight_id: this.flightId,
+      flight_id: this.flightId(),
       name: this.teamName,
       golfers: golfers,
     };
@@ -168,7 +167,7 @@ export class TeamCreateComponent implements OnInit, OnChanges {
 
           this.clear();
 
-          this.refreshTeamsForFlight.emit(this.flightId);
+          this.refreshTeamsForFlight.emit(this.flightId());
         },
         () => {
           console.error(
@@ -189,7 +188,7 @@ export class TeamCreateComponent implements OnInit, OnChanges {
 
           this.clear();
 
-          this.refreshTeamsForFlight.emit(this.flightId);
+          this.refreshTeamsForFlight.emit(this.flightId());
         },
         () => {
           console.error(`[TeamCreateComponent] Unable to create team '${teamData.name}'`);
@@ -211,7 +210,7 @@ export class TeamCreateComponent implements OnInit, OnChanges {
 
           this.clear();
 
-          this.refreshTeamsForFlight.emit(this.flightId);
+          this.refreshTeamsForFlight.emit(this.flightId());
         },
         () => {
           console.error(`[TeamCreateComponent] Unable to delete team id=${this.teamId}`);

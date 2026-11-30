@@ -2,13 +2,13 @@ import {
   Component,
   computed,
   inject,
-  Input,
   OnChanges,
   OnDestroy,
   OnInit,
   signal,
   SimpleChanges,
   ChangeDetectionStrategy,
+  input,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -42,7 +42,7 @@ import { AuthService } from 'src/app/auth/auth.service';
 export class TournamentsDashboardComponent implements OnInit, OnDestroy, OnChanges {
   isLoading = true;
 
-  @Input() season!: Season;
+  readonly season = input.required<Season>();
 
   tournaments = signal<TournamentInfo[]>([]);
   private tournamentsSub: Subscription;
@@ -72,15 +72,16 @@ export class TournamentsDashboardComponent implements OnInit, OnDestroy, OnChang
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['season'] && this.season) {
+    const season = this.season();
+    if (changes['season'] && season) {
       this.isLoading = true;
-      this.tournamentsService.getList(this.season.year);
+      this.tournamentsService.getList(season.year);
     }
   }
 
   getName(tournament: TournamentInfo): string {
     let name = tournament.name;
-    if (!this.season.is_active) {
+    if (!this.season().is_active) {
       name += ` (${tournament.year})`;
     }
     return name;

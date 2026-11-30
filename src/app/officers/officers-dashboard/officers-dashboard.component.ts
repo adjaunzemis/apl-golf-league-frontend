@@ -1,13 +1,13 @@
 import {
   Component,
   inject,
-  Input,
   OnChanges,
   OnDestroy,
   OnInit,
   signal,
   SimpleChanges,
   ChangeDetectionStrategy,
+  input,
 } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
@@ -30,7 +30,7 @@ import { Season } from 'src/app/shared/season.model';
 export class OfficersDashboardComponent implements OnInit, OnDestroy, OnChanges {
   isLoading = true;
 
-  @Input() season!: Season;
+  readonly season = input.required<Season>();
 
   officers = signal<Officer[]>([]);
   private officersSub: Subscription;
@@ -49,16 +49,18 @@ export class OfficersDashboardComponent implements OnInit, OnDestroy, OnChanges 
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['season'] && this.season) {
+    const season = this.season();
+    if (changes['season'] && season) {
       this.isLoading = true;
-      this.officersService.getOfficersList(this.season.year);
+      this.officersService.getOfficersList(season.year);
     }
   }
 
   getTitle(): string {
     let title = 'Officers';
-    if (this.season && !this.season.is_active) {
-      title += ` (${this.season.year})`;
+    const season = this.season();
+    if (season && !season.is_active) {
+      title += ` (${season.year})`;
     }
     return title;
   }

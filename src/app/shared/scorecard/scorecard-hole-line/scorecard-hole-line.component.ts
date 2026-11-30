@@ -1,11 +1,11 @@
 import {
   Component,
-  EventEmitter,
   Input,
   OnChanges,
   OnInit,
-  Output,
   ChangeDetectionStrategy,
+  input,
+  output,
 } from '@angular/core';
 
 import { HoleResultData } from '../../hole-result.model';
@@ -24,17 +24,17 @@ import { FormsModule } from '@angular/forms';
 })
 export class ScorecardHoleLineComponent implements OnInit, OnChanges {
   @Input() holes: Hole[] = [];
-  @Input() holeResultData: HoleResultData[];
+  readonly holeResultData = input.required<HoleResultData[]>();
 
   @Input() selectedScoreMode!: string;
-  @Output() selectedScoreModeChange = new EventEmitter<string>();
+  readonly selectedScoreModeChange = output<string>();
   scoreModes = [ScoreMode.GROSS, ScoreMode.ADJ_GROSS, ScoreMode.NET];
 
-  @Input() showScoreModeButtons = true;
+  readonly showScoreModeButtons = input(true);
 
   ngOnInit(): void {
     if (this.holes.length === 0) {
-      this.holes = this.holeResultData.map(function (holeResult: HoleResultData) {
+      this.holes = this.holeResultData().map(function (holeResult: HoleResultData) {
         return {
           id: holeResult.hole_id,
           number: holeResult.number,
@@ -47,7 +47,7 @@ export class ScorecardHoleLineComponent implements OnInit, OnChanges {
   }
 
   ngOnChanges(): void {
-    if (this.holeResultData) {
+    if (this.holeResultData()) {
       this.holes = [];
     }
     this.ngOnInit();

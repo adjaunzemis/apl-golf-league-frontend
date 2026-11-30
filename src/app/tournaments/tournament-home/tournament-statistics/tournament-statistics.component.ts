@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CardModule } from 'primeng/card';
@@ -25,7 +25,7 @@ import { TournamentStatistics } from 'src/app/shared/tournament.model';
   ],
 })
 export class TournamentStatisticsComponent implements OnInit {
-  @Input() statistics: TournamentStatistics;
+  readonly statistics = input.required<TournamentStatistics>();
 
   displayStatistics: GolferStatistics[] = [];
 
@@ -40,7 +40,7 @@ export class TournamentStatisticsComponent implements OnInit {
   updateGolferStatistics(): void {
     this.displayStatistics = [];
 
-    for (const golfer of this.statistics.golfers) {
+    for (const golfer of this.statistics().golfers) {
       const golferScoring = this.scoringMode == 'gross' ? golfer.gross_scoring : golfer.net_scoring;
 
       this.displayStatistics.push({
