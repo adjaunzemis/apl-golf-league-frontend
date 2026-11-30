@@ -1,4 +1,4 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { InputTextModule } from 'primeng/inputtext';
@@ -12,7 +12,7 @@ import { InitialsPipe } from 'src/app/shared/initials.pipe';
   selector: 'app-golfer-rounds',
   templateUrl: './golfer-rounds.component.html',
   styleUrl: './golfer-rounds.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     CardModule,
@@ -23,8 +23,8 @@ import { InitialsPipe } from 'src/app/shared/initials.pipe';
   ],
 })
 export class GolferRoundsComponent {
-  @Input() rounds!: RoundData[];
-  @Input() pagination = true;
+  readonly rounds = input.required<RoundData[]>();
+  readonly pagination = input(true);
 
   scoringMode = 'gross';
   labelScoringModeGross = 'Scoring Mode: Gross';

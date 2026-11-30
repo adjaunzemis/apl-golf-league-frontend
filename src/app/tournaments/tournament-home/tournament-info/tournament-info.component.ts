@@ -8,11 +8,11 @@ import { TournamentInfo } from 'src/app/shared/tournament.model';
   selector: 'app-tournament-info',
   templateUrl: './tournament-info.component.html',
   styleUrl: './tournament-info.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, CardModule],
 })
 export class TournamentInfoComponent {
-  @Input() info: TournamentInfo;
+  @Input({ required: true }) info!: TournamentInfo;
 
   getAddressLine1(): string {
     if (!this.info.address) {

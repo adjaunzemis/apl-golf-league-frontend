@@ -1,10 +1,11 @@
 import {
   Component,
   inject,
-  Input,
   OnDestroy,
   OnInit,
   ChangeDetectionStrategy,
+  input,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CarouselModule } from 'primeng/carousel';
@@ -21,7 +22,7 @@ import { MatchScorecardComponent } from 'src/app/matches/match-scorecard/match-s
   selector: 'app-flight-schedule-weekly',
   templateUrl: './flight-schedule-weekly.component.html',
   styleUrl: './flight-schedule-weekly.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     CarouselModule,
@@ -31,10 +32,11 @@ import { MatchScorecardComponent } from 'src/app/matches/match-scorecard/match-s
   ],
 })
 export class FlightScheduleWeeklyComponent implements OnInit, OnDestroy {
-  @Input() info: FlightInfo;
-  @Input() matches: MatchSummary[];
-  @Input() currentWeek: number;
-  @Input() numMatchesVisible = 3;
+  private cdr = inject(ChangeDetectorRef);
+  readonly info = input.required<FlightInfo>();
+  readonly matches = input.required<MatchSummary[]>();
+  readonly currentWeek = input.required<number>();
+  readonly numMatchesVisible = input(3);
 
   matchesPerWeek: Record<string, MatchSummary[]> = {};
   weeklyMatches: MatchWeekData[] = [];
@@ -47,18 +49,19 @@ export class FlightScheduleWeeklyComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.matchSub = this.matchesService.getMatchUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.selectedMatchData = result;
     });
 
-    for (let week = 1; week <= this.info.weeks; week++) {
+    for (let week = 1; week <= this.info().weeks; week++) {
       this.matchesPerWeek[week.toString()] = [];
     }
 
-    for (const match of this.matches) {
+    for (const match of this.matches()) {
       this.matchesPerWeek[match.week.toString()].push(match);
     }
 
-    for (let week = 1; week <= this.info.weeks; week++) {
+    for (let week = 1; week <= this.info().weeks; week++) {
       this.weeklyMatches[week - 1] = {
         week: week,
         matches: this.matchesPerWeek[week.toString()],
@@ -85,7 +88,7 @@ export class FlightScheduleWeeklyComponent implements OnInit, OnDestroy {
   }
 
   getWeekSpan(week: number): string {
-    const d1 = new Date(this.info.start_date);
+    const d1 = new Date(this.info().start_date);
     d1.setDate(d1.getDate() + 7 * (week - 1));
 
     const d2 = new Date(d1);
@@ -99,13 +102,13 @@ export class FlightScheduleWeeklyComponent implements OnInit, OnDestroy {
   }
 
   getPageForCurrentWeek(): number {
-    if (this.currentWeek <= this.numMatchesVisible - 1) {
+    if (this.currentWeek() <= this.numMatchesVisible() - 1) {
       return 0;
     }
-    if (this.currentWeek >= this.info.weeks - 1) {
-      return this.info.weeks - this.numMatchesVisible;
+    if (this.currentWeek() >= this.info().weeks - 1) {
+      return this.info().weeks - this.numMatchesVisible();
     }
-    return this.currentWeek - (this.numMatchesVisible - 1);
+    return this.currentWeek() - (this.numMatchesVisible() - 1);
   }
 
   onMatchSelected(): void {

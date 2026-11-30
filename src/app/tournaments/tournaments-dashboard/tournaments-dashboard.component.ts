@@ -2,13 +2,14 @@ import {
   Component,
   computed,
   inject,
-  Input,
   OnChanges,
   OnDestroy,
   OnInit,
   signal,
   SimpleChanges,
   ChangeDetectionStrategy,
+  input,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -28,7 +29,7 @@ import { AuthService } from 'src/app/auth/auth.service';
   selector: 'app-tournaments-dashboard',
   templateUrl: './tournaments-dashboard.component.html',
   styleUrls: ['./tournaments-dashboard.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     RouterModule,
@@ -40,9 +41,10 @@ import { AuthService } from 'src/app/auth/auth.service';
   ],
 })
 export class TournamentsDashboardComponent implements OnInit, OnDestroy, OnChanges {
+  private cdr = inject(ChangeDetectorRef);
   isLoading = true;
 
-  @Input() season!: Season;
+  readonly season = input.required<Season>();
 
   tournaments = signal<TournamentInfo[]>([]);
   private tournamentsSub: Subscription;
@@ -57,12 +59,14 @@ export class TournamentsDashboardComponent implements OnInit, OnDestroy, OnChang
 
   ngOnInit(): void {
     this.tournamentsSub = this.tournamentsService.getListUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       console.log(`[TournamentsDashboardComponent] Received list of ${result.length} tournaments`);
       this.tournaments.set([...result]);
       this.isLoading = false;
     });
 
     this.authService.user.subscribe((u) => {
+      this.cdr.markForCheck();
       this.user.set(u);
     });
   }
@@ -72,15 +76,16 @@ export class TournamentsDashboardComponent implements OnInit, OnDestroy, OnChang
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['season'] && this.season) {
+    const season = this.season();
+    if (changes['season'] && season) {
       this.isLoading = true;
-      this.tournamentsService.getList(this.season.year);
+      this.tournamentsService.getList(season.year);
     }
   }
 
   getName(tournament: TournamentInfo): string {
     let name = tournament.name;
-    if (!this.season.is_active) {
+    if (!this.season().is_active) {
       name += ` (${tournament.year})`;
     }
     return name;

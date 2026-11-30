@@ -1,4 +1,11 @@
-import { Component, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -24,14 +31,18 @@ import { HoleResultData } from '../../shared/hole-result.model';
 import { Course } from '../../shared/course.model';
 import { Tee } from '../../shared/tee.model';
 import { Season } from '../../shared/season.model';
-import { ScorecardModule } from '../../shared/scorecard/scorecard.module';
+
 import { TournamentInput, RoundInput } from '../../shared/match.model';
+import { ScorecardHoleLineComponent } from '../../shared/scorecard/scorecard-hole-line/scorecard-hole-line.component';
+import { ScorecardTeeInfoComponent } from '../../shared/scorecard/scorecard-tee-info/scorecard-tee-info.component';
+import { ScorecardScoreLineComponent } from '../../shared/scorecard/scorecard-score-line/scorecard-score-line.component';
+import { ScorecardTitleLineComponent } from '../../shared/scorecard/scorecard-title-line/scorecard-title-line.component';
 
 @Component({
   selector: 'app-tournament-scorecard-create',
   templateUrl: './tournament-scorecard-create.component.html',
   styleUrls: ['./tournament-scorecard-create.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     FormsModule,
@@ -41,10 +52,14 @@ import { TournamentInput, RoundInput } from '../../shared/match.model';
     CardModule,
     TagModule,
     ProgressSpinnerModule,
-    ScorecardModule,
+    ScorecardHoleLineComponent,
+    ScorecardTeeInfoComponent,
+    ScorecardScoreLineComponent,
+    ScorecardTitleLineComponent,
   ],
 })
 export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   private tournamentsService = inject(TournamentsService);
   private seasonsService = inject(SeasonsService);
   private coursesService = inject(CoursesService);
@@ -88,12 +103,14 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
 
     this.subscriptions.add(
       this.seasonsService.getSeasons().subscribe((seasons) => {
+        this.cdr.markForCheck();
         this.seasons = seasons;
       }),
     );
 
     this.subscriptions.add(
       this.seasonsService.getActiveSeason().subscribe((season) => {
+        this.cdr.markForCheck();
         this.selectedSeason = season;
         this.tournamentsService.getList(season.year);
       }),
@@ -101,6 +118,7 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
 
     this.subscriptions.add(
       this.tournamentsService.getListUpdateListener().subscribe((list) => {
+        this.cdr.markForCheck();
         this.tournaments = list;
         this.isLoading = false;
       }),
@@ -108,6 +126,7 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
 
     this.subscriptions.add(
       this.tournamentsService.getTournamentUpdateListener().subscribe((data) => {
+        this.cdr.markForCheck();
         this.selectedTournamentData = data;
         if (data.course_id) {
           this.coursesService.getCourse(data.course_id);
@@ -144,6 +163,7 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
 
     this.subscriptions.add(
       this.coursesService.getSelectedCourseUpdateListener().subscribe((course) => {
+        this.cdr.markForCheck();
         this.course = course;
         this.isLoading = false;
         if (this.selectedTeam) {
@@ -429,6 +449,7 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
     this.isSubmitting = true;
     this.tournamentsService.postRounds(tournamentInput).subscribe({
       next: () => {
+        this.cdr.markForCheck();
         this.isSubmitting = false;
         this.messageService.add({
           severity: 'success',
@@ -444,6 +465,7 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
         this.teamRounds.clear();
       },
       error: (err) => {
+        this.cdr.markForCheck();
         this.isSubmitting = false;
         this.messageService.add({
           severity: 'error',

@@ -1,11 +1,4 @@
-import {
-  Component,
-  EventEmitter,
-  inject,
-  Input,
-  Output,
-  ChangeDetectionStrategy,
-} from '@angular/core';
+import { Component, inject, Input, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { CardModule } from 'primeng/card';
@@ -19,26 +12,26 @@ import { FlightTeam, FlightGolfer } from 'src/app/shared/flight.model';
   selector: 'app-flight-teams',
   templateUrl: './flight-teams.component.html',
   styleUrl: './flight-teams.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, CardModule, AccordionModule, TableModule, ButtonModule],
 })
 export class FlightTeamsComponent {
-  @Input() teams: FlightTeam[];
+  readonly teams = input.required<FlightTeam[]>();
   @Input() substitutes: FlightGolfer[] = [];
   @Input() linkTeamHome = true;
-  @Input() linkGolferHome = true;
-  @Input() teamMultiSelect = true;
-  @Input() showFlightEmailButton = true;
+  readonly linkGolferHome = input(true);
+  readonly teamMultiSelect = input(true);
+  readonly showFlightEmailButton = input(true);
   @Input() showTeamEmailButton = true;
 
-  @Output() teamSelected = new EventEmitter<FlightTeam | null>();
+  readonly teamSelected = output<FlightTeam | null>();
 
   selectedGolfer: FlightGolfer;
 
   private router = inject(Router);
 
   onGolferSelected(): void {
-    if (this.linkGolferHome && this.selectedGolfer.golfer_id) {
+    if (this.linkGolferHome() && this.selectedGolfer.golfer_id) {
       this.router.navigate(['/golfer'], {
         queryParams: { id: this.selectedGolfer.golfer_id },
       });
@@ -46,7 +39,7 @@ export class FlightTeamsComponent {
   }
 
   onTeamSelected(event: AccordionTabOpenEvent): void {
-    this.teamSelected.emit(this.teams[event.index]);
+    this.teamSelected.emit(this.teams()[event.index]);
   }
 
   onTeamDeselected(): void {
@@ -62,7 +55,7 @@ export class FlightTeamsComponent {
   getFlightEmailList(): string {
     // TODO: Deduplicate emails
     let emailList = '';
-    for (const team of this.teams) {
+    for (const team of this.teams()) {
       for (const golfer of team.golfers) {
         if (golfer.email) {
           emailList += golfer.email + ';';

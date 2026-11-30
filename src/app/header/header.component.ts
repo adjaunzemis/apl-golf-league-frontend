@@ -1,4 +1,11 @@
-import { Component, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 import { Subscription } from 'rxjs';
 import { MenuItem } from 'primeng/api';
 import { DialogService } from 'primeng/dynamicdialog';
@@ -17,16 +24,22 @@ import { TeamCreateComponent } from '../teams/team-create/team-create.component'
 import { ThemeService } from '../theme/theme.service';
 import { LeagueDuesPaymentComponent } from '../payments/league-dues-payment/league-dues-payment.component';
 import { TournamentEntryFeePaymentComponent } from '../payments/tournament-entry-fee-payment/tournament-entry-fee-payment.component';
+import { Bind } from 'primeng/bind';
+import { Menubar } from 'primeng/menubar';
+import { Image } from 'primeng/image';
+import { RouterLink } from '@angular/router';
+import { Button } from 'primeng/button';
 
 @Component({
   selector: 'app-header',
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.css'],
   providers: [TeamCreateComponent, DialogService],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Bind, Menubar, Image, RouterLink, Button],
 })
 export class HeaderComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   title = environment.title;
   maintenance = environment.maintenance;
 
@@ -58,20 +71,24 @@ export class HeaderComponent implements OnInit, OnDestroy {
     this.updateMenuItems();
 
     this.userSub = this.authService.user.subscribe((user) => {
+      this.cdr.markForCheck();
       this.isAuthenticated = !user ? false : true;
       this.currentUser = user;
       this.updateMenuItems();
     });
 
     this.flightsSub = this.flightsService.getListUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.flights = result;
     });
 
     this.tournamentsSub = this.tournamentsService.getListUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.tournaments = result;
     });
 
     this.activeSeasonSub = this.seasonsService.getActiveSeason().subscribe((result) => {
+      this.cdr.markForCheck();
       console.log(`[HeaderComponent] Received active season: year=${result.year}`);
       this.activeSeason = result;
       this.flightsService.getList(this.activeSeason.year);

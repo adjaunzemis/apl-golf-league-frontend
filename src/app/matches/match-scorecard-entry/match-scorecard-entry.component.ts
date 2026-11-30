@@ -1,4 +1,11 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  OnDestroy,
+  OnInit,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -36,7 +43,7 @@ import {
 
 @Component({
   selector: 'app-match-scorecard-entry',
-  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     ReactiveFormsModule,
@@ -54,6 +61,7 @@ import {
   styleUrl: './match-scorecard-entry.component.css',
 })
 export class MatchScorecardEntryComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   private fb = inject(FormBuilder);
   private matchesService = inject(MatchesService);
   private coursesService = inject(CoursesService);
@@ -91,6 +99,7 @@ export class MatchScorecardEntryComponent implements OnInit, OnDestroy {
     // Load Courses
     this.subs.add(
       this.coursesService.getCoursesUpdateListener().subscribe((data) => {
+        this.cdr.markForCheck();
         this.courses = data.courses;
       }),
     );
@@ -99,6 +108,7 @@ export class MatchScorecardEntryComponent implements OnInit, OnDestroy {
     // Load Golfers
     this.subs.add(
       this.golfersService.getAllGolfersUpdateListener().subscribe((golfers) => {
+        this.cdr.markForCheck();
         this.golfers = [...golfers].sort((a, b) => a.name.localeCompare(b.name));
       }),
     );
@@ -107,6 +117,7 @@ export class MatchScorecardEntryComponent implements OnInit, OnDestroy {
     // Listen for Course Details
     this.subs.add(
       this.coursesService.getSelectedCourseUpdateListener().subscribe((course: Course) => {
+        this.cdr.markForCheck();
         this.tracks = course?.tracks ?? [];
         if (this.tracks.length === 1) {
           this.matchForm.get('track')?.setValue(this.tracks[0]);
@@ -118,6 +129,7 @@ export class MatchScorecardEntryComponent implements OnInit, OnDestroy {
     // Handle Course Selection
     this.subs.add(
       this.matchForm.get('course')?.valueChanges.subscribe((course: Course) => {
+        this.cdr.markForCheck();
         if (course) {
           this.isValidating = true;
           this.coursesService.getCourse(course.id);
@@ -131,6 +143,7 @@ export class MatchScorecardEntryComponent implements OnInit, OnDestroy {
     // Handle Track Selection
     this.subs.add(
       this.matchForm.get('track')?.valueChanges.subscribe((track: Track) => {
+        this.cdr.markForCheck();
         const tees = (track?.tees ?? []).map((tee) => ({
           ...tee,
           display_name: `${tee.name} (${tee.gender.charAt(0).toUpperCase()})`,
@@ -147,6 +160,7 @@ export class MatchScorecardEntryComponent implements OnInit, OnDestroy {
     // Auto-validate on changes
     this.subs.add(
       this.matchForm.valueChanges.pipe(debounceTime(1000)).subscribe(() => {
+        this.cdr.markForCheck();
         if (this.matchForm.valid) {
           this.validateMatch();
         } else {
@@ -301,6 +315,7 @@ export class MatchScorecardEntryComponent implements OnInit, OnDestroy {
 
     this.matchesService.validateMatch(request).subscribe({
       next: (response) => {
+        this.cdr.markForCheck();
         this.validationResponse = response;
         this.isValidating = false;
         if (!response.is_valid) {
@@ -311,6 +326,7 @@ export class MatchScorecardEntryComponent implements OnInit, OnDestroy {
         }
       },
       error: (err) => {
+        this.cdr.markForCheck();
         this.isValidating = false;
         console.error(`Failed to validate match: ${err}`);
         this.notificationService.showError('Error', 'Failed to validate match.');

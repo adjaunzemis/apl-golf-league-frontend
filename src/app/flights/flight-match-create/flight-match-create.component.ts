@@ -1,6 +1,13 @@
-import { Component, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { UntypedFormControl } from '@angular/forms';
+import { UntypedFormControl, FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 
 import { FlightsService } from '../flights.service';
@@ -22,16 +29,44 @@ import { Tee } from '../../shared/tee.model';
 import { HoleResultData } from '../../shared/hole-result.model';
 import { MatchesService } from '../../matches/matches.service';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
-import { SelectChangeEvent } from 'primeng/select';
+import { SelectChangeEvent, Select } from 'primeng/select';
+import { Bind } from 'primeng/bind';
+import { Card } from 'primeng/card';
+import { Button } from 'primeng/button';
+import { Dialog } from 'primeng/dialog';
+import { DatePicker } from 'primeng/datepicker';
+import { NgClass, SlicePipe, DecimalPipe } from '@angular/common';
+import { ScorecardTitleLineComponent } from '../../shared/scorecard/scorecard-title-line/scorecard-title-line.component';
+import { ScorecardHoleLineComponent } from '../../shared/scorecard/scorecard-hole-line/scorecard-hole-line.component';
+import { ScorecardTeeInfoComponent } from '../../shared/scorecard/scorecard-tee-info/scorecard-tee-info.component';
+import { ScorecardScoreLineComponent } from '../../shared/scorecard/scorecard-score-line/scorecard-score-line.component';
+import { ProgressSpinner } from 'primeng/progressspinner';
 
 @Component({
   selector: 'app-flight-match-create',
   templateUrl: './flight-match-create.component.html',
   styleUrls: ['./flight-match-create.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    Bind,
+    Card,
+    Button,
+    Dialog,
+    DatePicker,
+    FormsModule,
+    Select,
+    NgClass,
+    ScorecardTitleLineComponent,
+    ScorecardHoleLineComponent,
+    ScorecardTeeInfoComponent,
+    ScorecardScoreLineComponent,
+    ProgressSpinner,
+    SlicePipe,
+    DecimalPipe,
+  ],
 })
 export class FlightMatchCreateComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   private flightsService = inject(FlightsService);
   private coursesService = inject(CoursesService);
   private matchesService = inject(MatchesService);
@@ -103,6 +138,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     }
 
     this.courseInfoSub = this.coursesService.getCoursesUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       console.log(
         `[FlightMatchCreateComponent] Received courses list with ${result.courseCount} entries`,
       );
@@ -120,6 +156,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     this.courseDataSub = this.coursesService
       .getSelectedCourseUpdateListener()
       .subscribe((result) => {
+        this.cdr.markForCheck();
         console.log(
           `[FlightMatchCreateComponent] Received data for course: ${result.name} (${result.year})`,
         );
@@ -134,6 +171,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
       });
 
     this.flightInfoSub = this.flightsService.getListUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       console.log(`[FlightMatchCreateComponent] Received current flights list`);
       this.flightOptions = result;
       this.isLoading = false;
@@ -149,6 +187,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     });
 
     this.substituesSub = this.flightsService.getSubstitutesUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       console.log(`[FlightMatchCreateComponent] Received substitutes list`);
       this.substitutes = [...result];
       this.substitutes.sort((a, b) => {
@@ -181,6 +220,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     });
 
     this.flightDataSub = this.flightsService.getDataUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       console.log(
         `[FlightMatchCreateComponent] Received data for flight: ${result.name} (${result.year})`,
       );
@@ -229,6 +269,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     });
 
     this.seasonsSub = this.seasonsService.getActiveSeason().subscribe((result) => {
+      this.cdr.markForCheck();
       this.currentYear = result.year;
 
       this.getCourseOptions();
@@ -872,6 +913,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     };
     this.isSubmittingRounds = true;
     this.matchesService.postMatchRounds(matchInput).subscribe(() => {
+      this.cdr.markForCheck();
       this.isSubmittingRounds = false;
       // Reload form data after successful submission
       this.loadFlightData();

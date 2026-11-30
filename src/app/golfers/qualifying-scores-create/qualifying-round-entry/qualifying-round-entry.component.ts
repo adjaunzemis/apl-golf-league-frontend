@@ -1,11 +1,11 @@
 import {
   Component,
-  EventEmitter,
-  Input,
   OnInit,
-  Output,
   inject,
   ChangeDetectionStrategy,
+  input,
+  output,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -43,13 +43,14 @@ export interface RoundEntryData {
     SelectModule,
   ],
   templateUrl: './qualifying-round-entry.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './qualifying-round-entry.component.css',
 })
 export class QualifyingRoundEntryComponent implements OnInit {
-  @Input() instanceId = 'round-1';
+  private cdr = inject(ChangeDetectorRef);
+  readonly instanceId = input('round-1');
 
-  @Output() statusChange = new EventEmitter<{
+  readonly statusChange = output<{
     isValid: boolean;
     data: RoundEntryData | null;
   }>();
@@ -88,6 +89,7 @@ export class QualifyingRoundEntryComponent implements OnInit {
     }
 
     this.roundForm.statusChanges.subscribe(() => {
+      this.cdr.markForCheck();
       this.emitStatus();
     });
   }

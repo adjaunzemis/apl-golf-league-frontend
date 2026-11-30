@@ -10,11 +10,11 @@ import { FlightStandings, FlightStandingsTeam } from 'src/app/shared/flight.mode
   selector: 'app-flight-standings',
   templateUrl: './flight-standings.component.html',
   styleUrls: ['./flight-standings.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, CardModule, TableModule],
 })
 export class FlightStandingsComponent {
-  @Input() standings: FlightStandings;
+  @Input({ required: true }) standings!: FlightStandings;
 
   selectedTeam: FlightStandingsTeam;
 

@@ -21,13 +21,13 @@
 
   <p-table
     #dt
-    [value]="scoringRecord"
+    [value]="scoringRecord()"
     sortField="date_played"
     [sortOrder]="-1"
     stripedRows
     selectionMode="single"
     dataKey="round_id"
-    [paginator]="pagination"
+    [paginator]="pagination()"
     [rows]="10"
   >
     <ng-template #header>

@@ -1,33 +1,34 @@
-import { Component, Input, OnChanges, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, ChangeDetectionStrategy, input } from '@angular/core';
 
 import { HoleResultData } from '../../hole-result.model';
 import { Hole } from '../../hole.model';
+import { NgStyle } from '@angular/common';
 
 @Component({
   selector: 'app-scorecard-tee-info',
   templateUrl: './scorecard-tee-info.component.html',
   styleUrls: ['./scorecard-tee-info.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgStyle],
 })
 export class ScorecardTeeInfoComponent implements OnInit, OnChanges {
   @Input() showDetails = false;
 
   @Input() holes: Hole[] = [];
-  @Input() holeResultData: HoleResultData[];
+  readonly holeResultData = input.required<HoleResultData[]>();
 
-  @Input() name: string;
-  @Input() gender: string;
-  @Input() rating: number;
-  @Input() slope: number;
-  @Input() color = 'none';
+  readonly name = input<string>();
+  readonly gender = input<string>();
+  readonly rating = input<number>();
+  readonly slope = input<number>();
+  readonly color = input('none');
 
   totalPar = 0;
   totalYardage = 0;
 
   ngOnInit(): void {
     if (this.holes.length == 0) {
-      this.holes = this.holeResultData.map(function (holeResult: HoleResultData) {
+      this.holes = this.holeResultData().map(function (holeResult: HoleResultData) {
         return {
           id: holeResult.hole_id,
           number: holeResult.number,
@@ -48,7 +49,7 @@ export class ScorecardTeeInfoComponent implements OnInit, OnChanges {
   }
 
   ngOnChanges(): void {
-    if (this.holeResultData) {
+    if (this.holeResultData()) {
       this.holes = [];
     }
     this.ngOnInit();

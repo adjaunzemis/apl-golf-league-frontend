@@ -1,29 +1,39 @@
 import {
   Component,
-  Input,
   OnChanges,
   OnInit,
   SimpleChanges,
   ChangeDetectionStrategy,
+  input,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 import { TournamentInfo } from '../../../shared/tournament.model';
 import { RoundData } from '../../../shared/round.model';
 import { HoleResultData } from '../../../shared/hole-result.model';
-import { ScorecardModule } from '../../../shared/scorecard/scorecard.module';
+
 import { ScoreMode } from '../../../shared/score-mode.model';
+import { ScorecardHoleLineComponent } from '../../../shared/scorecard/scorecard-hole-line/scorecard-hole-line.component';
+import { ScorecardTeeInfoComponent } from '../../../shared/scorecard/scorecard-tee-info/scorecard-tee-info.component';
+import { ScorecardScoreLineComponent } from '../../../shared/scorecard/scorecard-score-line/scorecard-score-line.component';
+import { ScorecardTitleLineComponent } from '../../../shared/scorecard/scorecard-title-line/scorecard-title-line.component';
 
 @Component({
   selector: 'app-tournament-scorecard',
   templateUrl: './tournament-scorecard.component.html',
   styleUrls: ['./tournament-scorecard.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, ScorecardModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    CommonModule,
+    ScorecardHoleLineComponent,
+    ScorecardTeeInfoComponent,
+    ScorecardScoreLineComponent,
+    ScorecardTitleLineComponent,
+  ],
 })
 export class TournamentScorecardComponent implements OnInit, OnChanges {
-  @Input() info: TournamentInfo;
-  @Input() rounds: RoundData[];
+  readonly info = input.required<TournamentInfo>();
+  readonly rounds = input.required<RoundData[]>();
 
   scoreMode = ScoreMode.GROSS;
 
@@ -45,7 +55,7 @@ export class TournamentScorecardComponent implements OnInit, OnChanges {
   }
 
   private getTrackNames(): void {
-    for (const round of this.rounds) {
+    for (const round of this.rounds()) {
       if (this.trackNames.indexOf(round.track_name) == -1) {
         this.trackNames.push(round.track_name);
       }
@@ -55,7 +65,7 @@ export class TournamentScorecardComponent implements OnInit, OnChanges {
   private sortRoundsByTrack(): void {
     this.frontRounds = [];
     this.backRounds = [];
-    for (const round of this.rounds) {
+    for (const round of this.rounds()) {
       const idx = this.trackNames.indexOf(round.track_name);
       if (idx === 0) {
         this.frontRounds.push(round);
@@ -70,11 +80,11 @@ export class TournamentScorecardComponent implements OnInit, OnChanges {
   }
 
   getTournamentTitle(): string {
-    return this.rounds[0].course_name;
+    return this.rounds()[0].course_name;
   }
 
   getTournamentSubtitle(): string {
-    return new Date(this.rounds[0].date_played).toLocaleDateString('en-us', {
+    return new Date(this.rounds()[0].date_played).toLocaleDateString('en-us', {
       weekday: 'long',
       year: 'numeric',
       month: 'long',
@@ -83,7 +93,7 @@ export class TournamentScorecardComponent implements OnInit, OnChanges {
   }
 
   getRoundTitle(round: RoundData): string {
-    if (this.info.scramble) {
+    if (this.info().scramble) {
       return 'Scramble';
     } else {
       return round.golfer_name;
@@ -100,17 +110,18 @@ export class TournamentScorecardComponent implements OnInit, OnChanges {
 
   getTeamRoundTitle(): string {
     // TODO: Implement for other modes
-    if (this.info.scramble) {
+    const info = this.info();
+    if (info.scramble) {
       return 'Scramble';
-    } else if (this.info.bestball > 1) {
-      return `${this.info.bestball} Best Balls`;
+    } else if (info.bestball > 1) {
+      return `${info.bestball} Best Balls`;
     } else {
       return 'Best Ball';
     }
   }
 
   getTeamRoundFrontSubtitle(): string {
-    if (this.info.scramble) {
+    if (this.info().scramble) {
       return `${this.scoreMode} - Hcp: ${this.frontRounds[0].golfer_playing_handicap ? this.frontRounds[0].golfer_playing_handicap.toFixed(0) : '--'}`;
     } else {
       return `${this.scoreMode}`;
@@ -118,7 +129,7 @@ export class TournamentScorecardComponent implements OnInit, OnChanges {
   }
 
   getTeamRoundBackSubtitle(): string {
-    if (this.info.scramble) {
+    if (this.info().scramble) {
       return `${this.scoreMode} - Hcp: ${this.backRounds[0].golfer_playing_handicap ? this.backRounds[0].golfer_playing_handicap.toFixed(0) : '--'}`;
     } else {
       return `${this.scoreMode}`;
@@ -127,18 +138,20 @@ export class TournamentScorecardComponent implements OnInit, OnChanges {
 
   getTeamRoundFront(): RoundData {
     const teamFirstRound = this.frontRounds[0]; // TODO: Select team round info more intelligently, impacts scramble scoring?
-    const playingHandicap = this.info.scramble ? teamFirstRound.golfer_playing_handicap : undefined;
+    const playingHandicap = this.info().scramble
+      ? teamFirstRound.golfer_playing_handicap
+      : undefined;
     const teamRound: RoundData = {
       round_id: -1, // TODO: remove placeholder?
       team_id: teamFirstRound.team_id,
-      date_played: this.info.date,
+      date_played: this.info().date,
       round_type: 'Tournament',
       golfer_id: -1, // TODO: remove placeholder?
       golfer_name: teamFirstRound.team_name ? teamFirstRound.team_name : 'n/a',
       golfer_playing_handicap: playingHandicap,
       team_name: teamFirstRound.team_name,
       course_id: teamFirstRound.course_id,
-      course_name: this.info.course,
+      course_name: this.info().course,
       track_id: teamFirstRound.track_id,
       track_name: teamFirstRound.track_name,
       tee_id: teamFirstRound.tee_id, // TODO: Select tee-id more intelligently for team round, impacts scramble scoring?
@@ -147,8 +160,8 @@ export class TournamentScorecardComponent implements OnInit, OnChanges {
       tee_rating: teamFirstRound.tee_rating,
       tee_slope: teamFirstRound.tee_slope,
       tee_par:
-        this.info.bestball > 0
-          ? this.info.bestball * teamFirstRound.tee_par
+        this.info().bestball > 0
+          ? this.info().bestball * teamFirstRound.tee_par
           : teamFirstRound.tee_par,
       tee_color: teamFirstRound.tee_color,
       gross_score: 0, // TODO: remove placeholder?
@@ -161,18 +174,20 @@ export class TournamentScorecardComponent implements OnInit, OnChanges {
 
   getTeamRoundBack(): RoundData {
     const teamFirstRound = this.backRounds[0]; // TODO: Select team round info more intelligently, impacts scramble scoring?
-    const playingHandicap = this.info.scramble ? teamFirstRound.golfer_playing_handicap : undefined;
+    const playingHandicap = this.info().scramble
+      ? teamFirstRound.golfer_playing_handicap
+      : undefined;
     const teamRound: RoundData = {
       round_id: -1, // TODO: remove placeholder?
       team_id: teamFirstRound.team_id,
-      date_played: this.info.date,
+      date_played: this.info().date,
       round_type: 'Tournament',
       golfer_id: -1, // TODO: remove placeholder?
       golfer_name: teamFirstRound.team_name ? teamFirstRound.team_name : 'n/a',
       golfer_playing_handicap: playingHandicap,
       team_name: teamFirstRound.team_name,
       course_id: teamFirstRound.course_id,
-      course_name: this.info.course,
+      course_name: this.info().course,
       track_id: teamFirstRound.track_id,
       track_name: teamFirstRound.track_name,
       tee_id: teamFirstRound.tee_id, // TODO: Select tee-id more intelligently for team round, impacts scramble scoring?
@@ -181,8 +196,8 @@ export class TournamentScorecardComponent implements OnInit, OnChanges {
       tee_rating: teamFirstRound.tee_rating,
       tee_slope: teamFirstRound.tee_slope,
       tee_par:
-        this.info.bestball > 0
-          ? this.info.bestball * teamFirstRound.tee_par
+        this.info().bestball > 0
+          ? this.info().bestball * teamFirstRound.tee_par
           : teamFirstRound.tee_par,
       tee_color: teamFirstRound.tee_color,
       gross_score: 0, // TODO: remove placeholder?
@@ -203,7 +218,7 @@ export class TournamentScorecardComponent implements OnInit, OnChanges {
       let holePar = hole.par;
       let grossScore;
       let netScore;
-      if (this.info.bestball === 2) {
+      if (this.info().bestball === 2) {
         holePar = hole.par * 2;
         const grossScores = [99, 99];
         const netScores = [99, 99];

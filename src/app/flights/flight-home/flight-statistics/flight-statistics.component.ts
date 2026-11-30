@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CardModule } from 'primeng/card';
@@ -13,7 +13,7 @@ import { FlightStatistics } from 'src/app/shared/flight.model';
   selector: 'app-flight-statistics',
   templateUrl: './flight-statistics.component.html',
   styleUrls: ['./flight-statistics.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     FormsModule,
@@ -25,9 +25,9 @@ import { FlightStatistics } from 'src/app/shared/flight.model';
   ],
 })
 export class FlightStatisticsComponent implements OnInit {
-  @Input() statistics: FlightStatistics;
-  @Input() matchCountLimit = 3;
-  @Input() pagination = true;
+  readonly statistics = input.required<FlightStatistics>();
+  readonly matchCountLimit = input(3);
+  readonly pagination = input(true);
 
   displayStatistics: GolferStatistics[] = [];
 
@@ -35,7 +35,7 @@ export class FlightStatisticsComponent implements OnInit {
   labelScoringModeGross = 'Scoring Mode: Gross';
   labelScoringModeNet = 'Scoring Mode: Net';
 
-  @Input() hideSubstitutesToggle = false;
+  readonly hideSubstitutesToggle = input(false);
   showSubstitutes = false;
   labelShowSubstitutesOn = 'Substitutes: Include';
   labelShowSubstitutesOff = 'Substitutes: Exclude';
@@ -45,18 +45,18 @@ export class FlightStatisticsComponent implements OnInit {
   labelFilterLowMatchCountDisabled = 'Min Matches: n/a';
 
   ngOnInit(): void {
-    this.labelFilterLowMatchCountEnabled = `Min Matches: ${this.matchCountLimit}`;
+    this.labelFilterLowMatchCountEnabled = `Min Matches: ${this.matchCountLimit()}`;
     this.updateGolferStatistics();
   }
 
   updateGolferStatistics(): void {
     this.displayStatistics = [];
 
-    for (const golfer of this.statistics.golfers) {
+    for (const golfer of this.statistics().golfers) {
       if (!this.showSubstitutes && golfer.golfer_team_role === 'Substitute') {
         continue;
       }
-      if (this.filterLowMatchCount && golfer.num_matches < this.matchCountLimit) {
+      if (this.filterLowMatchCount && golfer.num_matches < this.matchCountLimit()) {
         continue;
       }
 

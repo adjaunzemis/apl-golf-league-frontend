@@ -22,7 +22,9 @@
           <td class="text-right font-semibold">{{ teamName }}</td>
           <td class="border-r-1">{{ teamNumbers[teamName] }}</td>
           @for (week of weeks; track week) {
-            <td [ngClass]="week === currentWeek ? 'font-semibold bg-blue-50 dark:bg-zinc-700' : ''">
+            <td
+              [ngClass]="week === currentWeek() ? 'font-semibold bg-blue-50 dark:bg-zinc-700' : ''"
+            >
               {{
                 teamOpponents[teamName][week - 1] === '' ? '-' : teamOpponents[teamName][week - 1]
               }}

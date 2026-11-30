@@ -1,13 +1,14 @@
 import {
   Component,
   inject,
-  Input,
   OnChanges,
   OnDestroy,
   OnInit,
   signal,
   SimpleChanges,
   ChangeDetectionStrategy,
+  input,
+  ChangeDetectorRef,
 } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
@@ -24,13 +25,14 @@ import { Season } from 'src/app/shared/season.model';
   selector: 'app-officers-dashboard',
   templateUrl: './officers-dashboard.component.html',
   styleUrls: ['./officers-dashboard.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterModule, CardModule, DataViewModule, ProgressSpinnerModule],
 })
 export class OfficersDashboardComponent implements OnInit, OnDestroy, OnChanges {
+  private cdr = inject(ChangeDetectorRef);
   isLoading = true;
 
-  @Input() season!: Season;
+  readonly season = input.required<Season>();
 
   officers = signal<Officer[]>([]);
   private officersSub: Subscription;
@@ -38,6 +40,7 @@ export class OfficersDashboardComponent implements OnInit, OnDestroy, OnChanges 
 
   ngOnInit(): void {
     this.officersSub = this.officersService.getOfficersListUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       console.log(`[OfficersDashboardComponent] Received list of ${result.length} officers`);
       this.officers.set([...result]);
       this.isLoading = false;
@@ -49,16 +52,18 @@ export class OfficersDashboardComponent implements OnInit, OnDestroy, OnChanges 
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['season'] && this.season) {
+    const season = this.season();
+    if (changes['season'] && season) {
       this.isLoading = true;
-      this.officersService.getOfficersList(this.season.year);
+      this.officersService.getOfficersList(season.year);
     }
   }
 
   getTitle(): string {
     let title = 'Officers';
-    if (this.season && !this.season.is_active) {
-      title += ` (${this.season.year})`;
+    const season = this.season();
+    if (season && !season.is_active) {
+      title += ` (${season.year})`;
     }
     return title;
   }

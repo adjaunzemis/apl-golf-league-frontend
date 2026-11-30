@@ -1,4 +1,11 @@
-import { Component, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  inject,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -25,7 +32,7 @@ import { FlightStatisticsComponent } from './flight-statistics/flight-statistics
   selector: 'app-flight-home',
   templateUrl: './flight-home.component.html',
   styleUrl: './flight-home.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ProgressSpinnerModule,
     FlightInfoComponent,
@@ -37,6 +44,7 @@ import { FlightStatisticsComponent } from './flight-statistics/flight-statistics
   ],
 })
 export class FlightHomeComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   info: FlightInfo | undefined;
   divisions: FlightDivision[] | undefined;
   teams: FlightTeam[] | undefined;
@@ -58,32 +66,42 @@ export class FlightHomeComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.infoSub = this.flightsService.getInfoUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.info = result;
       if (this.info.name.toLowerCase().includes('playoff')) {
         // TODO: Add playoff bracket component
       } else {
         this.standingsSub = this.flightsService
           .getStandingsUpdateListener()
-          .subscribe((standingsResult) => (this.standings = standingsResult));
+          .subscribe((standingsResult) => {
+            this.cdr.markForCheck();
+            this.standings = standingsResult;
+          });
       }
     });
-    this.divisionsSub = this.flightsService
-      .getDivisionsUpdateListener()
-      .subscribe((result) => (this.divisions = result));
-    this.teamsSub = this.flightsService
-      .getTeamsUpdateListener()
-      .subscribe((result) => (this.teams = result));
-    this.substitutesSub = this.flightsService
-      .getSubstitutesUpdateListener()
-      .subscribe((result) => (this.substitutes = result));
-    this.statisticsSub = this.flightsService
-      .getStatisticsUpdateListener()
-      .subscribe((result) => (this.statistics = result));
-    this.matchesSub = this.flightsService
-      .getMatchesUpdateListener()
-      .subscribe((result) => (this.matches = result));
+    this.divisionsSub = this.flightsService.getDivisionsUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
+      this.divisions = result;
+    });
+    this.teamsSub = this.flightsService.getTeamsUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
+      this.teams = result;
+    });
+    this.substitutesSub = this.flightsService.getSubstitutesUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
+      this.substitutes = result;
+    });
+    this.statisticsSub = this.flightsService.getStatisticsUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
+      this.statistics = result;
+    });
+    this.matchesSub = this.flightsService.getMatchesUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
+      this.matches = result;
+    });
 
     this.route.queryParams.subscribe((params) => {
+      this.cdr.markForCheck();
       if (params && params.id) {
         console.log('[FlightHomeComponent] Processing route with query parameter: id=' + params.id);
         const flightId = params.id;

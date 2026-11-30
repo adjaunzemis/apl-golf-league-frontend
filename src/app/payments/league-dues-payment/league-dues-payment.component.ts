@@ -1,13 +1,18 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { CommonModule } from '@angular/common';
+import { AutoCompleteModule } from 'primeng/autocomplete';
+import { ButtonModule } from 'primeng/button';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { SelectModule } from 'primeng/select';
 import {
   Component,
   ElementRef,
   OnDestroy,
   OnInit,
-  ViewChild,
   inject,
   ChangeDetectionStrategy,
+  viewChild,
+  ChangeDetectorRef,
 } from '@angular/core';
 import {
   ReactiveFormsModule,
@@ -30,7 +35,6 @@ import {
 import { GolfersService } from '../../golfers/golfers.service';
 import { Golfer } from '../../shared/golfer.model';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
-import { PrimeNGModule } from '../../primeng.module';
 
 declare let paypal: any;
 
@@ -39,11 +43,19 @@ declare let paypal: any;
   templateUrl: './league-dues-payment.component.html',
   styleUrls: ['./league-dues-payment.component.css'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, ReactiveFormsModule, PrimeNGModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    AutoCompleteModule,
+    ButtonModule,
+    ProgressSpinnerModule,
+    SelectModule,
+  ],
 })
 export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
-  @ViewChild('paypal', { static: true }) paypalElement: ElementRef;
+  private cdr = inject(ChangeDetectorRef);
+  readonly paypalElement = viewChild.required<ElementRef>('paypal');
 
   public ref = inject(DynamicDialogRef);
   public config = inject(DynamicDialogConfig);
@@ -77,6 +89,7 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.golfersSub = this.golfersService.getAllGolfersUpdateListener().subscribe((golfers) => {
+      this.cdr.markForCheck();
       this.golferOptions = golfers;
       this.golferNameOptions = [];
       for (const golfer of golfers) {
@@ -88,6 +101,7 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
     this.leagueDuesListSub = this.paymentsService
       .getLeagueDuesListUpdateListener()
       .subscribe((leagueDues) => {
+        this.cdr.markForCheck();
         for (const dues of leagueDues) {
           if (dues.type == 'Flight Dues') {
             this.leagueDuesFlight = dues.amount;
@@ -101,6 +115,7 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
     this.leagueDuesPaymentInfoListSub = this.paymentsService
       .getLeagueDuesPaymentInfoListUpdateListener()
       .subscribe((paymentInfoList) => {
+        this.cdr.markForCheck();
         this.leagueDuesPaymentInfoList = paymentInfoList;
 
         this.isLoadingLeagueDuesPaymentInfoList = false;
@@ -112,6 +127,7 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
     this.addNewGolferPaymentForm();
 
     this.seasonsSub = this.seasonsService.getActiveSeason().subscribe((result) => {
+      this.cdr.markForCheck();
       this.year = result.year;
 
       this.paymentsService.getLeagueDuesList(this.year);
@@ -223,6 +239,7 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
             };
 
             this.paymentsService.postLeagueDuesPaypalTransaction(transaction).subscribe(() => {
+              this.cdr.markForCheck();
               this.notificationService.showSuccess(
                 'Payment Success',
                 'Payment was successful!',
@@ -253,7 +270,7 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
           console.error(err);
         },
       })
-      .render(this.paypalElement.nativeElement);
+      .render(this.paypalElement().nativeElement);
   }
 
   ngOnDestroy(): void {

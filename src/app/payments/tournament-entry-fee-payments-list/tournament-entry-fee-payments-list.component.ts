@@ -1,5 +1,23 @@
-import { Component, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ButtonModule } from 'primeng/button';
+import { CardModule } from 'primeng/card';
+import { DialogModule } from 'primeng/dialog';
+import { IconFieldModule } from 'primeng/iconfield';
+import { InputIconModule } from 'primeng/inputicon';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
+import { RippleModule } from 'primeng/ripple';
+import { SelectModule } from 'primeng/select';
+import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { MessageService } from 'primeng/api';
@@ -10,17 +28,31 @@ import { TournamentsService } from '../../tournaments/tournaments.service';
 import { TournamentEntryFeePaymentData } from '../../shared/payment.model';
 import { Season } from '../../shared/season.model';
 import { TournamentInfo } from '../../shared/tournament.model';
-import { PrimeNGModule } from '../../primeng.module';
 
 @Component({
   selector: 'app-tournament-entry-fee-payments-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, PrimeNGModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ButtonModule,
+    CardModule,
+    DialogModule,
+    IconFieldModule,
+    InputIconModule,
+    InputNumberModule,
+    InputTextModule,
+    RippleModule,
+    SelectModule,
+    TableModule,
+    TagModule,
+  ],
   templateUrl: './tournament-entry-fee-payments-list.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./tournament-entry-fee-payments-list.component.css'],
 })
 export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   private paymentsService = inject(PaymentsService);
   private seasonsService = inject(SeasonsService);
   private tournamentsService = inject(TournamentsService);
@@ -57,8 +89,10 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
   ngOnInit(): void {
     this.isLoading = true;
     this.seasonsService.getSeasons().subscribe((seasons) => {
+      this.cdr.markForCheck();
       this.seasons = seasons.sort((a, b) => b.year - a.year);
       this.seasonsService.getActiveSeason().subscribe((activeSeason) => {
+        this.cdr.markForCheck();
         this.selectedSeason = activeSeason;
         if (this.selectedSeason) {
           this.tournamentsService.getList(this.selectedSeason.year);
@@ -69,6 +103,7 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
     this.tournamentsSub = this.tournamentsService
       .getListUpdateListener()
       .subscribe((tournaments) => {
+        this.cdr.markForCheck();
         this.tournaments = tournaments;
         this.isLoading = false;
       });
@@ -76,6 +111,7 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
     this.paymentsSub = this.paymentsService
       .getTournamentEntryFeePaymentDataListUpdateListener()
       .subscribe((payments) => {
+        this.cdr.markForCheck();
         this.payments = payments;
         this.isLoading = false;
       });
@@ -119,6 +155,7 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
   onRowEditSave(payment: TournamentEntryFeePaymentData): void {
     this.paymentsService.updateTournamentEntryFeePayment(payment).subscribe({
       next: () => {
+        this.cdr.markForCheck();
         delete this.clonedPayments[payment.id];
         this.messageService.add({
           severity: 'success',
@@ -127,6 +164,7 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
         });
       },
       error: () => {
+        this.cdr.markForCheck();
         this.onRowEditCancel(
           payment,
           this.payments.findIndex((p) => p.id === payment.id),

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
@@ -10,12 +10,12 @@ import { TournamentStandings, TournamentStandingsTeam } from 'src/app/shared/tou
   selector: 'app-tournament-standings',
   templateUrl: './tournament-standings.component.html',
   styleUrls: ['./tournament-standings.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, CardModule, TableModule, TabsModule],
 })
 export class TournamentStandingsComponent {
-  @Input() standings: TournamentStandings;
-  @Output() teamSelected = new EventEmitter<number>();
+  @Input({ required: true }) standings!: TournamentStandings;
+  readonly teamSelected = output<number>();
 
   selectedTeam: TournamentStandingsTeam;
 

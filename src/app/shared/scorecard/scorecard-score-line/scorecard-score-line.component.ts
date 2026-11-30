@@ -1,30 +1,33 @@
-import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy, input, output } from '@angular/core';
 
 import { HoleResultData } from '../../hole-result.model';
 import { RoundData } from '../../round.model';
 import { ScoreMode } from '../../score-mode.model';
+import { RouterLink } from '@angular/router';
+import { NgClass } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-scorecard-score-line',
   templateUrl: './scorecard-score-line.component.html',
   styleUrls: ['./scorecard-score-line.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, NgClass, FormsModule],
 })
 export class ScorecardScoreLineComponent {
-  @Input() round: RoundData;
-  @Output() roundChange = new EventEmitter<RoundData>();
+  @Input({ required: true }) round!: RoundData;
+  readonly roundChange = output<RoundData>();
 
-  @Input() scoreMode: string = ScoreMode.GROSS;
+  readonly scoreMode = input<string>(ScoreMode.GROSS);
 
-  @Input() title: string;
-  @Input() subtitle: string;
-  @Input() linkToGolferHome = false;
+  readonly title = input.required<string>();
+  readonly subtitle = input.required<string>();
+  readonly linkToGolferHome = input(false);
 
-  @Input() showScores = true;
-  @Input() enterScores = false;
-  @Input() teamScore = false;
-  @Input() editHandicap = false;
+  readonly showScores = input(true);
+  readonly enterScores = input(false);
+  readonly teamScore = input(false);
+  readonly editHandicap = input(false);
 
   onHoleScoreChanged(): void {
     this.roundChange.emit(this.round);
@@ -41,11 +44,12 @@ export class ScorecardScoreLineComponent {
   }
 
   getRoundScore(): number {
-    if (this.scoreMode === ScoreMode.ADJ_GROSS) {
+    const scoreMode = this.scoreMode();
+    if (scoreMode === ScoreMode.ADJ_GROSS) {
       return this.round.holes
         .map((hole) => hole.adjusted_gross_score)
         .reduce((prev, next) => prev + next);
-    } else if (this.scoreMode === ScoreMode.NET) {
+    } else if (scoreMode === ScoreMode.NET) {
       return this.round.holes.map((hole) => hole.net_score).reduce((prev, next) => prev + next);
     } else {
       return this.round.holes.map((hole) => hole.gross_score).reduce((prev, next) => prev + next);
@@ -53,9 +57,10 @@ export class ScorecardScoreLineComponent {
   }
 
   getHoleScore(hole: HoleResultData): number {
-    if (this.scoreMode === ScoreMode.ADJ_GROSS) {
+    const scoreMode = this.scoreMode();
+    if (scoreMode === ScoreMode.ADJ_GROSS) {
       return hole.adjusted_gross_score;
-    } else if (this.scoreMode === ScoreMode.NET) {
+    } else if (scoreMode === ScoreMode.NET) {
       return hole.net_score;
     } else {
       return hole.gross_score;

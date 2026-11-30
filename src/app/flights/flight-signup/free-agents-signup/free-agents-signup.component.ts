@@ -1,13 +1,14 @@
 import {
   Component,
-  EventEmitter,
   inject,
   Input,
   OnChanges,
   OnInit,
-  Output,
   SimpleChanges,
   ChangeDetectionStrategy,
+  input,
+  output,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -34,7 +35,7 @@ import { TournamentDivision, TournamentFreeAgentGolfer } from 'src/app/shared/to
   selector: 'app-free-agents-signup',
   templateUrl: './free-agents-signup.component.html',
   styleUrl: './free-agents-signup.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     FormsModule,
@@ -48,18 +49,19 @@ import { TournamentDivision, TournamentFreeAgentGolfer } from 'src/app/shared/to
   ],
 })
 export class FreeAgentsSignupComponent implements OnInit, OnChanges {
-  @Output() refreshTeamsForFlight = new EventEmitter<number>();
-  @Output() refreshTeamsForTournament = new EventEmitter<number>();
+  private cdr = inject(ChangeDetectorRef);
+  readonly refreshTeamsForFlight = output<number>();
+  readonly refreshTeamsForTournament = output<number>();
 
-  @Input() allowDelete = false;
+  readonly allowDelete = input(false);
 
-  @Input() freeAgents: FlightFreeAgentGolfer[] | TournamentFreeAgentGolfer[];
+  @Input({ required: true }) freeAgents!: FlightFreeAgentGolfer[] | TournamentFreeAgentGolfer[];
 
-  @Input() golferOptions: Golfer[];
+  readonly golferOptions = input.required<Golfer[]>();
 
-  @Input() flightId?: number;
-  @Input() tournamentId?: number;
-  @Input() divisionOptions: FlightDivision[] | TournamentDivision[];
+  readonly flightId = input<number>();
+  readonly tournamentId = input<number>();
+  readonly divisionOptions = input.required<FlightDivision[] | TournamentDivision[]>();
   private divisionNameToId: Record<string, number> = {};
 
   newGolfer: Golfer | null = null;
@@ -93,7 +95,7 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
 
   private updateDivisionIdMap(): void {
     this.divisionNameToId = {};
-    for (const d of this.divisionOptions) {
+    for (const d of this.divisionOptions()) {
       this.divisionNameToId[d.name] = d.id;
     }
   }
@@ -103,13 +105,15 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
       return;
     }
 
-    if (this.flightId) {
+    const flightId = this.flightId();
+    const tournamentId = this.tournamentId();
+    if (flightId) {
       if (!this.newGolferCadence) {
         return;
       }
 
       const freeAgent: FlightFreeAgent = {
-        flight_id: this.flightId,
+        flight_id: flightId,
         golfer_id: this.newGolfer.id,
         division_id: this.newGolferDivision.id,
         cadence: this.newGolferCadence,
@@ -117,8 +121,10 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
 
       this.teamsService.addFlightFreeAgent(freeAgent).subscribe(
         () => {
+          this.cdr.markForCheck();
+          const flightIdValue = flightId;
           console.log(
-            `[FreeAgentsSignupComponent] Added free agent '${this.newGolfer?.name}' to flight id=${this.flightId}`,
+            `[FreeAgentsSignupComponent] Added free agent '${this.newGolfer?.name}' to flight id=${flightIdValue}`,
           );
           this.notificationService.showSuccess(
             'FreeAgent Added',
@@ -126,27 +132,30 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
             5000,
           );
 
-          this.refreshTeamsForFlight.emit(this.flightId);
+          this.refreshTeamsForFlight.emit(flightIdValue);
 
           this.clearNewFreeAgent();
         },
         () => {
+          this.cdr.markForCheck();
           console.error(
-            `[FreeAgentsSignupComponent] Unable to add free agent '${this.newGolfer?.name}' to flight id=${this.flightId}`,
+            `[FreeAgentsSignupComponent] Unable to add free agent '${this.newGolfer?.name}' to flight id=${this.flightId()}`,
           );
         },
       );
-    } else if (this.tournamentId) {
+    } else if (tournamentId) {
       const freeAgent: TournamentFreeAgent = {
-        tournament_id: this.tournamentId,
+        tournament_id: tournamentId,
         golfer_id: this.newGolfer.id,
         division_id: this.newGolferDivision.id,
       };
 
       this.teamsService.addTournamentFreeAgent(freeAgent).subscribe(
         () => {
+          this.cdr.markForCheck();
+          const tournamentIdValue = tournamentId;
           console.log(
-            `[FreeAgentsSignupComponent] Added free agent '${this.newGolfer?.name}' to tournament id=${this.tournamentId}`,
+            `[FreeAgentsSignupComponent] Added free agent '${this.newGolfer?.name}' to tournament id=${tournamentIdValue}`,
           );
           this.notificationService.showSuccess(
             'FreeAgent Added',
@@ -154,13 +163,14 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
             5000,
           );
 
-          this.refreshTeamsForTournament.emit(this.tournamentId);
+          this.refreshTeamsForTournament.emit(tournamentIdValue);
 
           this.clearNewFreeAgent();
         },
         () => {
+          this.cdr.markForCheck();
           console.error(
-            `[FreeAgentsSignupComponent] Unable to add free agent '${this.newGolfer?.name}' to tournament id=${this.tournamentId}`,
+            `[FreeAgentsSignupComponent] Unable to add free agent '${this.newGolfer?.name}' to tournament id=${this.tournamentId()}`,
           );
         },
       );
@@ -168,9 +178,11 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
   }
 
   removeGolfer(golfer: FlightFreeAgentGolfer): void {
-    if (this.flightId) {
+    const flightId = this.flightId();
+    const tournamentId = this.tournamentId();
+    if (flightId) {
       const freeAgent: FlightFreeAgent = {
-        flight_id: this.flightId,
+        flight_id: flightId,
         golfer_id: golfer.golfer_id,
         division_id: this.divisionNameToId[golfer.division],
         cadence: golfer.cadence,
@@ -178,8 +190,10 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
 
       this.teamsService.deleteFlightFreeAgent(freeAgent).subscribe(
         () => {
+          this.cdr.markForCheck();
+          const flightIdValue = flightId;
           console.log(
-            `[FreeAgentsSignupComponent] Deleted free agent '${golfer.name}' from flight id=${this.flightId}`,
+            `[FreeAgentsSignupComponent] Deleted free agent '${golfer.name}' from flight id=${flightIdValue}`,
           );
           this.notificationService.showSuccess(
             'FreeAgent Deleted',
@@ -187,27 +201,30 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
             5000,
           );
 
-          this.refreshTeamsForFlight.emit(this.flightId);
+          this.refreshTeamsForFlight.emit(flightIdValue);
 
           this.clearNewFreeAgent();
         },
         () => {
+          this.cdr.markForCheck();
           console.error(
-            `[FreeAgentsSignupComponent] Unable to delete free agent '${golfer.name}' from flight id=${this.flightId}`,
+            `[FreeAgentsSignupComponent] Unable to delete free agent '${golfer.name}' from flight id=${this.flightId()}`,
           );
         },
       );
-    } else if (this.tournamentId) {
+    } else if (tournamentId) {
       const freeAgent: TournamentFreeAgent = {
-        tournament_id: this.tournamentId,
+        tournament_id: tournamentId,
         golfer_id: golfer.golfer_id,
         division_id: this.divisionNameToId[golfer.division],
       };
 
       this.teamsService.deleteTournamentFreeAgent(freeAgent).subscribe(
         () => {
+          this.cdr.markForCheck();
+          const tournamentIdValue = tournamentId;
           console.log(
-            `[FreeAgentsSignupComponent] Deleted free agent '${golfer.name}' from tournament id=${this.tournamentId}`,
+            `[FreeAgentsSignupComponent] Deleted free agent '${golfer.name}' from tournament id=${tournamentIdValue}`,
           );
           this.notificationService.showSuccess(
             'FreeAgent Deleted',
@@ -215,13 +232,14 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
             5000,
           );
 
-          this.refreshTeamsForTournament.emit(this.tournamentId);
+          this.refreshTeamsForTournament.emit(tournamentIdValue);
 
           this.clearNewFreeAgent();
         },
         () => {
+          this.cdr.markForCheck();
           console.error(
-            `[FreeAgentsSignupComponent] Unable to delete free agent '${golfer.name}' from tournament id=${this.tournamentId}`,
+            `[FreeAgentsSignupComponent] Unable to delete free agent '${golfer.name}' from tournament id=${this.tournamentId()}`,
           );
         },
       );

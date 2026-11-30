@@ -1,10 +1,10 @@
 import {
   Component,
-  Input,
   OnChanges,
   OnInit,
   SimpleChanges,
   ChangeDetectionStrategy,
+  input,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
@@ -21,13 +21,13 @@ import { ScoringRecordRound } from 'src/app/shared/handicap.model';
   selector: 'app-golfer-handicap',
   templateUrl: './golfer-handicap.component.html',
   styleUrl: './golfer-handicap.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, CardModule, TableModule, ChartModule, InitialsPipe],
 })
 export class GolferHandicapComponent implements OnInit, OnChanges {
-  @Input() golfer: GolferData;
-  @Input() scoringRecord: ScoringRecordRound[];
-  @Input() pagination = true;
+  readonly golfer = input.required<GolferData>();
+  readonly scoringRecord = input.required<ScoringRecordRound[]>();
+  readonly pagination = input(true);
 
   chartData: HandicapChartData | undefined;
 
@@ -58,13 +58,14 @@ export class GolferHandicapComponent implements OnInit, OnChanges {
 
   ngOnInit(): void {
     this.rounds = [];
-    if (this.golfer.handicap_index_data) {
-      this.rounds.push(...this.golfer.handicap_index_data.active_rounds);
+    const golfer = this.golfer();
+    if (golfer.handicap_index_data) {
+      this.rounds.push(...golfer.handicap_index_data.active_rounds);
     }
 
     this.pending_rounds = [];
-    if (this.golfer.handicap_index_data) {
-      this.pending_rounds.push(...this.golfer.handicap_index_data.pending_rounds);
+    if (golfer.handicap_index_data) {
+      this.pending_rounds.push(...golfer.handicap_index_data.pending_rounds);
     }
   }
 
@@ -75,62 +76,51 @@ export class GolferHandicapComponent implements OnInit, OnChanges {
   }
 
   getActiveIndex(): number | null {
-    if (
-      this.golfer &&
-      this.golfer.handicap_index_data &&
-      this.golfer.handicap_index_data.active_handicap_index
-    ) {
-      return this.golfer.handicap_index_data.active_handicap_index;
+    const golfer = this.golfer();
+    if (golfer && golfer.handicap_index_data && golfer.handicap_index_data.active_handicap_index) {
+      return golfer.handicap_index_data.active_handicap_index;
     }
     return null;
   }
 
   getActiveIndexDate(): Date | null {
-    if (
-      this.golfer &&
-      this.golfer.handicap_index_data &&
-      this.golfer.handicap_index_data.active_date
-    ) {
-      return this.golfer.handicap_index_data.active_date;
+    const golfer = this.golfer();
+    if (golfer && golfer.handicap_index_data && golfer.handicap_index_data.active_date) {
+      return golfer.handicap_index_data.active_date;
     }
     return null;
   }
 
   getPendingIndex(): number | null {
-    if (
-      this.golfer &&
-      this.golfer.handicap_index_data &&
-      this.golfer.handicap_index_data.pending_handicap_index
-    ) {
-      return this.golfer.handicap_index_data.pending_handicap_index;
+    const golfer = this.golfer();
+    if (golfer && golfer.handicap_index_data && golfer.handicap_index_data.pending_handicap_index) {
+      return golfer.handicap_index_data.pending_handicap_index;
     }
     return null;
   }
 
   isPendingRound(roundId: number): boolean {
-    if (
-      !this.golfer ||
-      !this.golfer.handicap_index_data ||
-      !this.golfer.handicap_index_data.pending_rounds
-    ) {
+    const golfer = this.golfer();
+    if (!golfer || !golfer.handicap_index_data || !golfer.handicap_index_data.pending_rounds) {
       return false;
     }
 
-    const pendingRoundIds = this.golfer.handicap_index_data?.pending_rounds.map(
+    const pendingRoundIds = golfer.handicap_index_data?.pending_rounds.map(
       (round) => round.round_id,
     );
     return pendingRoundIds?.includes(roundId);
   }
 
   updateChartData(): HandicapChartData | undefined {
-    if (!this.golfer || !this.scoringRecord) {
+    const scoringRecord = this.scoringRecord();
+    if (!this.golfer() || !scoringRecord) {
       return undefined;
     }
 
     const dates: string[] = [];
     const differentials: (number | null)[] = [];
     const handicaps: (number | null)[] = [];
-    for (const round of this.scoringRecord) {
+    for (const round of scoringRecord) {
       const datePlayed = new Date(round.date_played);
       dates.push(datePlayed.toLocaleDateString());
       differentials.push(round.score_differential);

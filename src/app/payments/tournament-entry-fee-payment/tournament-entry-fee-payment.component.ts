@@ -1,13 +1,18 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { CommonModule } from '@angular/common';
+import { AutoCompleteModule } from 'primeng/autocomplete';
+import { ButtonModule } from 'primeng/button';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { SelectModule } from 'primeng/select';
 import {
   Component,
   ElementRef,
   OnDestroy,
   OnInit,
-  ViewChild,
   inject,
   ChangeDetectionStrategy,
+  viewChild,
+  ChangeDetectorRef,
 } from '@angular/core';
 import {
   ReactiveFormsModule,
@@ -32,7 +37,6 @@ import { Golfer } from '../../shared/golfer.model';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { TournamentsService } from 'src/app/tournaments/tournaments.service';
 import { TournamentInfo } from 'src/app/shared/tournament.model';
-import { PrimeNGModule } from '../../primeng.module';
 
 declare let paypal: any;
 
@@ -41,11 +45,19 @@ declare let paypal: any;
   templateUrl: './tournament-entry-fee-payment.component.html',
   styleUrls: ['./tournament-entry-fee-payment.component.css'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, ReactiveFormsModule, PrimeNGModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    AutoCompleteModule,
+    ButtonModule,
+    ProgressSpinnerModule,
+    SelectModule,
+  ],
 })
 export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
-  @ViewChild('paypal', { static: true }) paypalElement: ElementRef;
+  private cdr = inject(ChangeDetectorRef);
+  readonly paypalElement = viewChild.required<ElementRef>('paypal');
 
   public ref = inject(DynamicDialogRef);
   public config = inject(DynamicDialogConfig);
@@ -80,6 +92,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.golfersSub = this.golfersService.getAllGolfersUpdateListener().subscribe((golfers) => {
+      this.cdr.markForCheck();
       this.golferOptions = golfers;
       this.golferNameOptions = golfers.map((g) => g.name);
     });
@@ -88,6 +101,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
     this.tournamentsSub = this.tournamentsService
       .getListUpdateListener()
       .subscribe((tournaments) => {
+        this.cdr.markForCheck();
         this.tournaments = tournaments;
         this.isLoadingTournaments = false;
       });
@@ -95,6 +109,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
     this.tournamentEntryFeePaymentInfoListSub = this.paymentsService
       .getTournamentEntryFeePaymentInfoListUpdateListener()
       .subscribe((paymentInfoList) => {
+        this.cdr.markForCheck();
         this.tournamentEntryFeePaymentInfoList = paymentInfoList;
         this.isLoadingPaymentInfoList = false;
       });
@@ -107,6 +122,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
     this.tournamentPaymentForm
       .get('tournament')
       ?.valueChanges.subscribe((tournament: TournamentInfo) => {
+        this.cdr.markForCheck();
         this.selectedTournament = tournament;
         if (tournament) {
           this.isLoadingPaymentInfoList = true;
@@ -117,6 +133,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
     this.addNewGolferPaymentForm();
 
     this.seasonsSub = this.seasonsService.getActiveSeason().subscribe((result) => {
+      this.cdr.markForCheck();
       this.year = result.year;
       this.tournamentsService.getList(this.year);
     });
@@ -214,6 +231,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
             this.paymentsService
               .postTournamentEntryFeePaypalTransaction(transaction)
               .subscribe(() => {
+                this.cdr.markForCheck();
                 this.notificationService.showSuccess(
                   'Payment Success',
                   'Payment was successful!',
@@ -242,7 +260,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
           console.error(err);
         },
       })
-      .render(this.paypalElement.nativeElement);
+      .render(this.paypalElement().nativeElement);
   }
 
   ngOnDestroy(): void {

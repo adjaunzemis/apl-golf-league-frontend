@@ -1,31 +1,32 @@
 import {
   Component,
-  EventEmitter,
   Input,
   OnChanges,
   OnInit,
-  Output,
   SimpleChanges,
   ChangeDetectionStrategy,
+  input,
+  output,
 } from '@angular/core';
 
 import { RoundData } from '../../round.model';
+import { NgClass } from '@angular/common';
 
 @Component({
   selector: 'app-scorecard-title-line',
   templateUrl: './scorecard-title-line.component.html',
   styleUrls: ['./scorecard-title-line.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgClass],
 })
 export class ScorecardTitleLineComponent implements OnInit, OnChanges {
-  @Input() rounds: RoundData | RoundData[];
+  readonly rounds = input.required<RoundData | RoundData[]>();
 
-  @Input() title: string;
-  @Input() subtitle: string;
+  readonly title = input.required<string>();
+  @Input({ required: true }) subtitle!: string;
 
   @Input() selectedTeeRoundIdx!: number;
-  @Output() selectedTeeRoundIdxChange = new EventEmitter<number>();
+  readonly selectedTeeRoundIdxChange = output<number>();
 
   course_name: string;
   track_name: string;
@@ -57,9 +58,10 @@ export class ScorecardTitleLineComponent implements OnInit, OnChanges {
 
     // Find a matching round for displaying tee details
     let roundIdx = -1;
-    if (this.rounds instanceof Array) {
-      for (let rIdx = 0; rIdx < this.rounds.length; rIdx++) {
-        const round = this.rounds[rIdx];
+    const rounds = this.rounds();
+    if (rounds instanceof Array) {
+      for (let rIdx = 0; rIdx < rounds.length; rIdx++) {
+        const round = rounds[rIdx];
         if (round.tee_name === tee.name && round.tee_gender == tee.gender) {
           roundIdx = rIdx;
           break;
@@ -72,10 +74,11 @@ export class ScorecardTitleLineComponent implements OnInit, OnChanges {
 
   private setRoundInfo(): void {
     let firstRound: RoundData;
-    if (this.rounds instanceof Array) {
-      firstRound = this.rounds[0];
+    const rounds = this.rounds();
+    if (rounds instanceof Array) {
+      firstRound = rounds[0];
     } else {
-      firstRound = this.rounds;
+      firstRound = rounds;
     }
     this.course_name = firstRound.course_name;
     this.track_name = firstRound.track_name;
@@ -84,8 +87,9 @@ export class ScorecardTitleLineComponent implements OnInit, OnChanges {
 
   private setTeeList(): void {
     this.tees = [];
-    if (this.rounds instanceof Array) {
-      for (const round of this.rounds) {
+    const rounds = this.rounds();
+    if (rounds instanceof Array) {
+      for (const round of rounds) {
         const tee = {
           name: round.tee_name,
           gender: round.tee_gender,

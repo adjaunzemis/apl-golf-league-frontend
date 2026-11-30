@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -14,31 +14,31 @@ import { FlightInfo } from 'src/app/shared/flight.model';
   selector: 'app-golfer-teams',
   templateUrl: './golfer-teams.component.html',
   styleUrl: './golfer-teams.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, FormsModule, RouterModule, CardModule, DataViewModule, TagModule],
 })
 export class GolferTeamsComponent implements OnInit {
-  @Input() teams: TeamGolferData[];
-  @Input() flightInfo: FlightInfo[];
-  @Input() tournamentInfo: TournamentInfo[];
+  readonly teams = input.required<TeamGolferData[]>();
+  readonly flightInfo = input.required<FlightInfo[]>();
+  readonly tournamentInfo = input.required<TournamentInfo[]>();
 
   flightTeams: TeamGolferData[];
   tournamentTeams: TeamGolferData[];
 
   ngOnInit(): void {
-    this.flightTeams = this.teams.filter((team) => team.flight_name);
-    this.tournamentTeams = this.teams.filter((team) => team.tournament_name);
+    this.flightTeams = this.teams().filter((team) => team.flight_name);
+    this.tournamentTeams = this.teams().filter((team) => team.tournament_name);
   }
 
   getLogoUrl(team: TeamGolferData): string {
     if (team.flight_id) {
-      const flightInfo = this.flightInfo.find((info) => info.id === team.flight_id);
+      const flightInfo = this.flightInfo().find((info) => info.id === team.flight_id);
       if (flightInfo && flightInfo.logo_url) {
         return flightInfo.logo_url;
       }
     }
     if (team.tournament_id) {
-      const tournamentInfo = this.tournamentInfo.find((info) => info.id === team.tournament_id);
+      const tournamentInfo = this.tournamentInfo().find((info) => info.id === team.tournament_id);
       if (tournamentInfo && tournamentInfo.logo_url) {
         return tournamentInfo.logo_url;
       }
