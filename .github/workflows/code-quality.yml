@@ -43,14 +43,12 @@ jobs:
       - name: Run linter
         run: npm run lint:check
 
-  # Builds with the same configurations as the deploy workflows. Unlike unit
-  # tests (JIT), this runs AOT template type-checking across every component.
+  # Production build, as in the deploy workflow. Unlike unit tests (JIT), this
+  # runs AOT template type-checking across every component. Staging differs only
+  # in its environment file, so keep environment.staging.ts's keys in sync with
+  # environment.prod.ts (only the deploy-staging workflow builds it).
   build:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        configuration: [production, staging]
     steps:
       - uses: actions/checkout@v7
 
@@ -63,7 +61,7 @@ jobs:
         run: npm install
 
       - name: Build Angular App
-        run: npm run build -- --configuration=${{ matrix.configuration }}
+        run: npm run build -- --configuration=production
 
   test:
     runs-on: ubuntu-latest
