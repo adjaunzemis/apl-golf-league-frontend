@@ -1,7 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
-import { AuthGuard } from './auth/auth.guard';
+import { authGuard } from './auth/auth.guard';
 import { LeagueHomeComponent } from './league-home/league-home.component';
 import { FlightMatchScorecardComponent } from './flights/flight-match-create/flight-match-scorecard.component';
 import { FlightMatchCreateComponent } from './flights/flight-match-create/flight-match-create.component';
@@ -18,9 +18,9 @@ import { TournamentSignupComponent } from './tournaments/tournament-signup/tourn
 import { TournamentHomeComponent } from './tournaments/tournament-home/tournament-home.component';
 import { TournamentCreateComponent } from './tournaments/tournament-create/tournament-create.component';
 import { UnderConstructionComponent } from './maintenance/under-construction/under-construction.component';
-import { UnderConstructionGuard } from './maintenance/under-construction/under-construction.guard';
+import { underConstructionGuard } from './maintenance/under-construction/under-construction.guard';
 import { MaintenanceComponent } from './maintenance/maintenance.component';
-import { MaintenanceGuard } from './maintenance/maintenance.guard';
+import { maintenanceGuard } from './maintenance/maintenance.guard';
 import { SeasonSetupComponent } from './seasons/season-setup/season-setup.component';
 import { LeagueDuesPaymentsListComponent } from './payments/league-dues-payments-list/league-dues-payments-list.component';
 import { TournamentEntryFeePaymentsListComponent } from './payments/tournament-entry-fee-payments-list/tournament-entry-fee-payments-list.component';
@@ -34,7 +34,7 @@ const routes: Routes = [
   { path: 'maintenance', component: MaintenanceComponent },
   {
     path: '',
-    canActivateChild: [MaintenanceGuard],
+    canActivateChild: [maintenanceGuard],
     children: [
       { path: '', component: LeagueHomeComponent },
       { path: 'under-construction', component: UnderConstructionComponent },
@@ -42,12 +42,12 @@ const routes: Routes = [
       {
         path: 'flight/create',
         component: FlightCreateComponent,
-        canActivate: [AuthGuard],
+        canActivate: [authGuard],
       },
       {
         path: 'flight/edit/:id',
         component: FlightCreateComponent,
-        canActivate: [AuthGuard],
+        canActivate: [authGuard],
       },
       { path: 'flight-signup', component: FlightSignupComponent },
       { path: 'flight-team', component: TeamHomeComponent },
@@ -55,62 +55,62 @@ const routes: Routes = [
       {
         path: 'flight-scorecard/edit',
         component: FlightMatchCreateComponent,
-        canActivate: [AuthGuard],
+        canActivate: [authGuard],
       },
       {
         path: 'dues-payments',
         component: LeagueDuesPaymentsListComponent,
-        canActivate: [AuthGuard],
+        canActivate: [authGuard],
       },
       {
         path: 'fee-payments',
         component: TournamentEntryFeePaymentsListComponent,
-        canActivate: [AuthGuard],
+        canActivate: [authGuard],
       },
       { path: 'tournament', component: TournamentHomeComponent },
       {
         path: 'tournament/create',
         component: TournamentCreateComponent,
-        canActivate: [AuthGuard],
+        canActivate: [authGuard],
       },
       {
         path: 'tournament/edit/:id',
         component: TournamentCreateComponent,
-        canActivate: [AuthGuard],
+        canActivate: [authGuard],
       },
       { path: 'tournament-signup', component: TournamentSignupComponent },
       {
         path: 'tournament/scores',
         component: TournamentScorecardCreateComponent,
-        canActivate: [AuthGuard],
+        canActivate: [authGuard],
       },
       { path: 'golfer', component: GolferHomeComponent },
       { path: 'golfer-search', component: GolferSearchComponent },
       {
         path: 'golfer/qualifying',
         component: QualifyingScoresCreateComponent,
-        canActivate: [AuthGuard],
+        canActivate: [authGuard],
       },
-      // { path: 'courses', component: CourseListComponent, canActivate: [UnderConstructionGuard] },
-      // { path: 'courses/edit', component: CourseCreateComponent, canActivate: [AuthGuard] },
+      // { path: 'courses', component: CourseListComponent, canActivate: [underConstructionGuard] },
+      // { path: 'courses/edit', component: CourseCreateComponent, canActivate: [authGuard] },
       { path: 'auth/login', component: LoginComponent },
       {
         path: 'auth/manage',
         component: UserManageComponent,
-        canActivate: [AuthGuard],
+        canActivate: [authGuard],
         data: { adminOnly: true },
       },
       // {
       //   path: 'auth/user',
       //   component: UserHomeComponent,
-      //   canActivate: [AuthGuard],
+      //   canActivate: [authGuard],
       // },
-      { path: 'handicaps', component: HandicapsComponent, canActivate: [UnderConstructionGuard] },
-      { path: 'primeng-example', component: PrimeNGExampleComponent, canActivate: [AuthGuard] },
+      { path: 'handicaps', component: HandicapsComponent, canActivate: [underConstructionGuard] },
+      { path: 'primeng-example', component: PrimeNGExampleComponent, canActivate: [authGuard] },
       {
         path: 'season/setup',
         component: SeasonSetupComponent,
-        canActivate: [AuthGuard],
+        canActivate: [authGuard],
       },
     ],
   },

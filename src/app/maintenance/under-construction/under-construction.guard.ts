@@ -1,25 +1,20 @@
-import { inject, Injectable } from '@angular/core';
-import { CanActivate, Router, UrlTree } from '@angular/router';
-import { map, Observable, take } from 'rxjs';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+import { map, take } from 'rxjs';
 
 import { AuthService } from 'src/app/auth/auth.service';
 
-@Injectable({
-  providedIn: 'root',
-})
-export class UnderConstructionGuard implements CanActivate {
-  private authService = inject(AuthService);
-  private router = inject(Router);
+/** Restricts unfinished pages to admins; everyone else sees the under-construction page. */
+export const underConstructionGuard: CanActivateFn = () => {
+  const router = inject(Router);
 
-  canActivate(): boolean | UrlTree | Observable<boolean | UrlTree> | Promise<boolean | UrlTree> {
-    return this.authService.user.pipe(
-      take(1),
-      map((user) => {
-        if (user != null && user.is_admin) {
-          return true;
-        }
-        return this.router.createUrlTree(['/under-construction']);
-      }),
-    );
-  }
-}
+  return inject(AuthService).user.pipe(
+    take(1),
+    map((user) => {
+      if (user != null && user.is_admin) {
+        return true;
+      }
+      return router.createUrlTree(['/under-construction']);
+    }),
+  );
+};
