@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { DecimalPipe } from '@angular/common';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { ButtonModule } from 'primeng/button';
@@ -15,13 +14,16 @@ import {
   ChangeDetectorRef,
 } from '@angular/core';
 import {
+  AbstractControl,
+  FormArray,
+  FormControl,
+  FormGroup,
+  NonNullableFormBuilder,
   ReactiveFormsModule,
-  UntypedFormArray,
-  UntypedFormBuilder,
-  UntypedFormControl,
-  UntypedFormGroup,
+  ValidationErrors,
   Validators,
 } from '@angular/forms';
+import { AutoCompleteCompleteEvent } from 'primeng/autocomplete';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { Subscription } from 'rxjs';
 
@@ -35,10 +37,16 @@ import {
 import { GolfersService } from '../../golfers/golfers.service';
 import { Golfer } from '../../shared/golfer.model';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
+import { PayPalNamespace } from '../paypal.model';
 import { TournamentsService } from 'src/app/tournaments/tournaments.service';
 import { TournamentInfo } from 'src/app/shared/tournament.model';
 
-declare let paypal: any;
+declare let paypal: PayPalNamespace;
+
+type GolferPaymentForm = FormGroup<{
+  golfer: FormControl<string>;
+  type: FormControl<string>;
+}>;
 
 @Component({
   selector: 'app-tournament-entry-fee-payment',
@@ -60,7 +68,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
 
   public ref = inject(DynamicDialogRef);
   public config = inject(DynamicDialogConfig);
-  private formBuilder = inject(UntypedFormBuilder);
+  private formBuilder = inject(NonNullableFormBuilder);
   private notificationService = inject(NotificationService);
   private paymentsService = inject(PaymentsService);
   private golfersService = inject(GolfersService);
@@ -82,7 +90,10 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
   golferNameOptions: string[] = [];
   filteredGolferNameOptionsArray: string[][] = [];
 
-  tournamentPaymentForm: UntypedFormGroup;
+  tournamentPaymentForm = this.formBuilder.group({
+    tournament: new FormControl<TournamentInfo | null>(null, [Validators.required]),
+    golferPayments: this.formBuilder.array<GolferPaymentForm>([]),
+  });
 
   typeOptions = ['Member Fee', 'Non-Member Fee'];
 
@@ -113,21 +124,14 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
         this.isLoadingPaymentInfoList = false;
       });
 
-    this.tournamentPaymentForm = this.formBuilder.group({
-      tournament: new UntypedFormControl(null, [Validators.required]),
-      golferPayments: this.formBuilder.array([]),
+    this.tournamentPaymentForm.controls.tournament.valueChanges.subscribe((tournament) => {
+      this.cdr.markForCheck();
+      this.selectedTournament = tournament;
+      if (tournament) {
+        this.isLoadingPaymentInfoList = true;
+        this.paymentsService.getTournamentEntryFeePaymentInfoList(tournament.id);
+      }
     });
-
-    this.tournamentPaymentForm
-      .get('tournament')
-      ?.valueChanges.subscribe((tournament: TournamentInfo) => {
-        this.cdr.markForCheck();
-        this.selectedTournament = tournament;
-        if (tournament) {
-          this.isLoadingPaymentInfoList = true;
-          this.paymentsService.getTournamentEntryFeePaymentInfoList(tournament.id);
-        }
-      });
 
     this.addNewGolferPaymentForm();
 
@@ -140,7 +144,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
     // Configure PayPal buttons
     paypal
       .Buttons({
-        onClick: (data: any, actions: any) => {
+        onClick: (_data, actions) => {
           if (!this.tournamentPaymentForm.valid) {
             this.notificationService.showError(
               'Payment Error',
@@ -151,7 +155,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
           }
           return actions.resolve();
         },
-        createOrder: (data: any, actions: any) => {
+        createOrder: (_data, actions) => {
           return actions.order.create({
             purchase_units: [
               {
@@ -164,7 +168,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
             ],
           });
         },
-        onApprove: async (data: any, actions: any) => {
+        onApprove: async (_data, actions) => {
           const order = await actions.order.capture();
 
           if (order.status !== 'COMPLETED') {
@@ -179,8 +183,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
           try {
             const transactionItems: LeagueDuesPaypalTransactionItem[] = [];
             for (const golferPaymentForm of this.getGolferPaymentsArray().controls) {
-              const golferName = golferPaymentForm.get('golfer')?.value;
-              const type = golferPaymentForm.get('type')?.value;
+              const { golfer: golferName, type } = golferPaymentForm.getRawValue();
 
               let matched = false;
               for (const info of this.tournamentEntryFeePaymentInfoList) {
@@ -218,8 +221,8 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
             const transaction: TournamentEntryFeePaypalTransaction = {
               year: this.year,
               tournament_id: this.selectedTournament?.id || 0,
-              amount: order.purchase_units[0].amount.value,
-              description: order.purchase_units[0].description,
+              amount: Number(order.purchase_units[0].amount.value),
+              description: order.purchase_units[0].description ?? this.getPaymentDescription(),
               items: transactionItems,
               resource_id: order.id,
               update_time: order.update_time,
@@ -250,7 +253,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
         onCancel: () => {
           this.notificationService.showWarning('Payment Cancelled', 'Payment cancelled!', 5000);
         },
-        onError: (err: any) => {
+        onError: (err) => {
           this.notificationService.showError(
             'Payment Error',
             'Error processing PayPal payment - please contact treasurer or webmaster!',
@@ -277,7 +280,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
     if (!this.selectedTournament) return 0;
     let total = 0;
     for (const golferPaymentForm of this.getGolferPaymentsArray().controls) {
-      const type = golferPaymentForm.get('type')?.value;
+      const type = golferPaymentForm.controls.type.value;
       if (type === 'Member Fee') {
         total += this.selectedTournament.members_entry_fee;
       } else if (type === 'Non-Member Fee') {
@@ -287,14 +290,14 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
     return total;
   }
 
-  getGolferPaymentsArray(): UntypedFormArray {
-    return this.tournamentPaymentForm.get('golferPayments') as UntypedFormArray;
+  getGolferPaymentsArray(): FormArray<GolferPaymentForm> {
+    return this.tournamentPaymentForm.controls.golferPayments;
   }
 
   addNewGolferPaymentForm(): void {
-    const newGolferPaymentForm = this.formBuilder.group({
-      golfer: new UntypedFormControl('', [Validators.required, this.checkGolferName.bind(this)]),
-      type: new UntypedFormControl('Member', [Validators.required]),
+    const newGolferPaymentForm: GolferPaymentForm = this.formBuilder.group({
+      golfer: ['', [Validators.required, this.checkGolferName.bind(this)]],
+      type: ['Member', [Validators.required]],
     });
 
     this.getGolferPaymentsArray().push(newGolferPaymentForm);
@@ -306,7 +309,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
     this.filteredGolferNameOptionsArray.splice(idx, 1);
   }
 
-  filterGolfers(event: any, idx: number): void {
+  filterGolfers(event: AutoCompleteCompleteEvent, idx: number): void {
     const query = event.query.toLowerCase();
     this.filteredGolferNameOptionsArray[idx] = this.golferNameOptions.filter((option) =>
       option.toLowerCase().includes(query),
@@ -317,7 +320,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
     this.ref.close();
   }
 
-  private checkGolferName(control: UntypedFormControl): Record<string, boolean> | null {
+  private checkGolferName(control: AbstractControl<string>): ValidationErrors | null {
     if (this.golferNameOptions.indexOf(control.value) === -1) {
       return { golferNameInvalid: true };
     }
