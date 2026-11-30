@@ -29,7 +29,6 @@ import { DivisionData } from '../../shared/division.model';
 import { RoundData } from '../../shared/round.model';
 import { HoleResultData } from '../../shared/hole-result.model';
 import { Course } from '../../shared/course.model';
-import { Tee } from '../../shared/tee.model';
 import { Season } from '../../shared/season.model';
 
 import { TournamentInput, RoundInput } from '../../shared/match.model';
@@ -37,6 +36,11 @@ import { ScorecardHoleLineComponent } from '../../shared/scorecard/scorecard-hol
 import { ScorecardTeeInfoComponent } from '../../shared/scorecard/scorecard-tee-info/scorecard-tee-info.component';
 import { ScorecardScoreLineComponent } from '../../shared/scorecard/scorecard-score-line/scorecard-score-line.component';
 import { ScorecardTitleLineComponent } from '../../shared/scorecard/scorecard-title-line/scorecard-title-line.component';
+import {
+  computeHandicapStrokes,
+  computePlayingHandicap,
+  computeTeePar,
+} from '../../shared/handicap';
 
 @Component({
   selector: 'app-tournament-scorecard-create',
@@ -302,7 +306,7 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
     const r = { ...round, holes: round.holes.map((h) => ({ ...h })) };
     for (const hole of r.holes) {
       if (hole.handicap_strokes == null) {
-        hole.handicap_strokes = this.computeHandicapStrokes(
+        hole.handicap_strokes = computeHandicapStrokes(
           hole.stroke_index,
           r.golfer_playing_handicap,
         );
@@ -329,7 +333,7 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
     const tee = track.tees.find((t) => t.id == teeId);
     if (!tee) return null;
 
-    const playingHandicap = this.computePlayingHandicap(golfer, tee);
+    const playingHandicap = computePlayingHandicap(golfer, tee);
 
     const round: RoundData = {
       round_id: -1,
@@ -349,7 +353,7 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
       tee_gender: tee.gender,
       tee_rating: tee.rating,
       tee_slope: tee.slope,
-      tee_par: this.computeTeePar(tee),
+      tee_par: computeTeePar(tee),
       tee_color: tee.color,
       gross_score: 0,
       adjusted_gross_score: 0,
@@ -363,7 +367,7 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
         par: hole.par,
         yardage: hole.yardage,
         stroke_index: hole.stroke_index,
-        handicap_strokes: this.computeHandicapStrokes(hole.stroke_index, playingHandicap),
+        handicap_strokes: computeHandicapStrokes(hole.stroke_index, playingHandicap),
         gross_score: 0,
         adjusted_gross_score: 0,
         net_score: 0,
@@ -371,27 +375,6 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
     };
 
     return round;
-  }
-
-  private computePlayingHandicap(golfer: TournamentTeamGolfer, tee: Tee): number | undefined {
-    if (golfer.handicap_index === undefined) return undefined;
-    return Math.round(
-      golfer.handicap_index * (tee.slope / 113.0) + (tee.rating - this.computeTeePar(tee)),
-    );
-  }
-
-  private computeTeePar(tee: Tee): number {
-    return tee.holes.reduce((sum, hole) => sum + hole.par, 0);
-  }
-
-  private computeHandicapStrokes(strokeIndex: number, playingHandicap: number | undefined): number {
-    if (playingHandicap === undefined) return 0;
-    if (playingHandicap < 0) {
-      return -playingHandicap * 2 > 18 - strokeIndex ? -1 : 0;
-    }
-    return (
-      Math.floor((playingHandicap * 2) / 18) + ((playingHandicap * 2) % 18 >= strokeIndex ? 1 : 0)
-    );
   }
 
   onSubmit(): void {
@@ -612,7 +595,7 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
         par: holePar,
         yardage: hole.yardage,
         stroke_index: hole.stroke_index,
-        handicap_strokes: this.computeHandicapStrokes(hole.stroke_index, playingHandicap),
+        handicap_strokes: computeHandicapStrokes(hole.stroke_index, playingHandicap),
         gross_score: grossScore === 99 ? 0 : grossScore,
         adjusted_gross_score: 0,
         net_score: netScore >= 90 ? 0 : netScore,

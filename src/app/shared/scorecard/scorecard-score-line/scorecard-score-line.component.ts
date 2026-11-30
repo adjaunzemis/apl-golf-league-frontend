@@ -6,6 +6,7 @@ import { ScoreMode } from '../../score-mode.model';
 import { RouterLink } from '@angular/router';
 import { NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { computeHandicapStrokes } from '../../handicap';
 
 @Component({
   selector: 'app-scorecard-score-line',
@@ -35,7 +36,7 @@ export class ScorecardScoreLineComponent {
 
   onGolferHandicapChanged(): void {
     for (const hole of this.round.holes) {
-      hole.handicap_strokes = this.computeHandicapStrokes(
+      hole.handicap_strokes = computeHandicapStrokes(
         hole.stroke_index,
         this.round.golfer_playing_handicap,
       );
@@ -84,18 +85,5 @@ export class ScorecardScoreLineComponent {
 
   abs(num: number): number {
     return Math.abs(num);
-  }
-
-  private computeHandicapStrokes(strokeIndex: number, playingHandicap: number | undefined): number {
-    if (playingHandicap === undefined) {
-      return 0;
-    }
-    if (playingHandicap < 0) {
-      // plus-handicap
-      return -playingHandicap * 2 > 18 - strokeIndex ? -1 : 0;
-    }
-    return (
-      Math.floor((playingHandicap * 2) / 18) + ((playingHandicap * 2) % 18 >= strokeIndex ? 1 : 0)
-    );
   }
 }
