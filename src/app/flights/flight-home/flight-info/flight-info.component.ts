@@ -1,5 +1,5 @@
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DatePipe, LowerCasePipe } from '@angular/common';
 import { CardModule } from 'primeng/card';
 
 import { FlightInfo } from 'src/app/shared/flight.model';
@@ -9,7 +9,7 @@ import { FlightInfo } from 'src/app/shared/flight.model';
   templateUrl: './flight-info.component.html',
   styleUrl: './flight-info.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, CardModule],
+  imports: [DatePipe, LowerCasePipe, CardModule],
 })
 export class FlightInfoComponent {
   @Input({ required: true }) info!: FlightInfo;

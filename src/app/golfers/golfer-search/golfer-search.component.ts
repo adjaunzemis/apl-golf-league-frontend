@@ -6,7 +6,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { LowerCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -22,10 +22,10 @@ import { Golfer, GolferAffiliation } from '../../shared/golfer.model';
 @Component({
   selector: 'app-golfer-search',
   templateUrl: './golfer-search.component.html',
-  styleUrls: ['./golfer-search.component.css'],
+  styleUrl: './golfer-search.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    LowerCasePipe,
     FormsModule,
     CardModule,
     TableModule,

@@ -6,7 +6,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DecimalPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 
@@ -32,9 +32,9 @@ import {
 
 @Component({
   selector: 'app-qualifying-scores-create',
-  standalone: true,
   imports: [
-    CommonModule,
+    DecimalPipe,
+    DatePipe,
     FormsModule,
     CardModule,
     SelectModule,

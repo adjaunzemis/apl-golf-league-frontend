@@ -1,5 +1,5 @@
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DatePipe, LowerCasePipe } from '@angular/common';
 import { CardModule } from 'primeng/card';
 
 import { TournamentInfo } from 'src/app/shared/tournament.model';
@@ -9,7 +9,7 @@ import { TournamentInfo } from 'src/app/shared/tournament.model';
   templateUrl: './tournament-info.component.html',
   styleUrl: './tournament-info.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, CardModule],
+  imports: [DatePipe, LowerCasePipe, CardModule],
 })
 export class TournamentInfoComponent {
   @Input({ required: true }) info!: TournamentInfo;

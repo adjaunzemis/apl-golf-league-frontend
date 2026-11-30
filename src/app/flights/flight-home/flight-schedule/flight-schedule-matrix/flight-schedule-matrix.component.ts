@@ -1,5 +1,5 @@
 import { Component, OnInit, ChangeDetectionStrategy, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { NgClass } from '@angular/common';
 import { CardModule } from 'primeng/card';
 
 import { MatchSummary } from 'src/app/shared/match.model';
@@ -8,9 +8,9 @@ import { FlightInfo } from 'src/app/shared/flight.model';
 @Component({
   selector: 'app-flight-schedule-matrix',
   templateUrl: './flight-schedule-matrix.component.html',
-  styleUrls: ['./flight-schedule-matrix.component.css'],
+  styleUrl: './flight-schedule-matrix.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, CardModule],
+  imports: [NgClass, CardModule],
 })
 export class FlightScheduleMatrixComponent implements OnInit {
   readonly info = input.required<FlightInfo>();

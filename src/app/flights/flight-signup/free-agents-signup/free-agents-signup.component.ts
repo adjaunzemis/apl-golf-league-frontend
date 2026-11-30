@@ -10,7 +10,7 @@ import {
   output,
   ChangeDetectorRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { LowerCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
@@ -37,7 +37,7 @@ import { TournamentDivision, TournamentFreeAgentGolfer } from 'src/app/shared/to
   styleUrl: './free-agents-signup.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    LowerCasePipe,
     FormsModule,
     CardModule,
     InputGroupModule,

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { CommonModule } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { ButtonModule } from 'primeng/button';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
@@ -41,11 +41,10 @@ declare let paypal: any;
 @Component({
   selector: 'app-league-dues-payment',
   templateUrl: './league-dues-payment.component.html',
-  styleUrls: ['./league-dues-payment.component.css'],
-  standalone: true,
+  styleUrl: './league-dues-payment.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    DecimalPipe,
     ReactiveFormsModule,
     AutoCompleteModule,
     ButtonModule,

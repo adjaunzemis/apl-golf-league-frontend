@@ -6,7 +6,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DatePipe, NgClass } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { CardModule } from 'primeng/card';
@@ -40,7 +40,8 @@ import { FreeAgentsSignupComponent } from 'src/app/flights/flight-signup/free-ag
   styleUrl: './tournament-signup.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    DatePipe,
+    NgClass,
     RouterModule,
     ButtonModule,
     CardModule,

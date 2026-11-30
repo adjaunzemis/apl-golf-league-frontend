@@ -1,6 +1,6 @@
 import { Component, inject, Input, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
-import { CommonModule } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
 
@@ -9,9 +9,9 @@ import { FlightStandings, FlightStandingsTeam } from 'src/app/shared/flight.mode
 @Component({
   selector: 'app-flight-standings',
   templateUrl: './flight-standings.component.html',
-  styleUrls: ['./flight-standings.component.css'],
+  styleUrl: './flight-standings.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, CardModule, TableModule],
+  imports: [DecimalPipe, CardModule, TableModule],
 })
 export class FlightStandingsComponent {
   @Input({ required: true }) standings!: FlightStandings;

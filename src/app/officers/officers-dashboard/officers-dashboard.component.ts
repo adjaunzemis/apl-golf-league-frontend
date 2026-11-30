@@ -24,7 +24,7 @@ import { Season } from 'src/app/shared/season.model';
 @Component({
   selector: 'app-officers-dashboard',
   templateUrl: './officers-dashboard.component.html',
-  styleUrls: ['./officers-dashboard.component.css'],
+  styleUrl: './officers-dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterModule, CardModule, DataViewModule, ProgressSpinnerModule],
 })

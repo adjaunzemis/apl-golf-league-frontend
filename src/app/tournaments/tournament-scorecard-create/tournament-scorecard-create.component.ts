@@ -6,7 +6,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { SelectModule, SelectChangeEvent } from 'primeng/select';
@@ -41,10 +41,10 @@ import { ScorecardTitleLineComponent } from '../../shared/scorecard/scorecard-ti
 @Component({
   selector: 'app-tournament-scorecard-create',
   templateUrl: './tournament-scorecard-create.component.html',
-  styleUrls: ['./tournament-scorecard-create.component.css'],
+  styleUrl: './tournament-scorecard-create.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    DatePipe,
     FormsModule,
     ReactiveFormsModule,
     SelectModule,

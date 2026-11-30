@@ -7,7 +7,7 @@ import {
   output,
   ChangeDetectorRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { DatePickerModule } from 'primeng/datepicker';
@@ -33,9 +33,8 @@ export interface RoundEntryData {
 
 @Component({
   selector: 'app-qualifying-round-entry',
-  standalone: true,
   imports: [
-    CommonModule,
+    DecimalPipe,
     ReactiveFormsModule,
     DatePickerModule,
     InputTextModule,

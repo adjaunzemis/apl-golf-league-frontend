@@ -11,7 +11,7 @@ import {
   input,
   ChangeDetectorRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DatePipe, NgClass } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { CardModule } from 'primeng/card';
@@ -28,10 +28,11 @@ import { AuthService } from 'src/app/auth/auth.service';
 @Component({
   selector: 'app-tournaments-dashboard',
   templateUrl: './tournaments-dashboard.component.html',
-  styleUrls: ['./tournaments-dashboard.component.css'],
+  styleUrl: './tournaments-dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    DatePipe,
+    NgClass,
     RouterModule,
     CardModule,
     DataViewModule,

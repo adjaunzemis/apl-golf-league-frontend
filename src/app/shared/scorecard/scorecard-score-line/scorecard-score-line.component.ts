@@ -10,7 +10,7 @@ import { FormsModule } from '@angular/forms';
 @Component({
   selector: 'app-scorecard-score-line',
   templateUrl: './scorecard-score-line.component.html',
-  styleUrls: ['./scorecard-score-line.component.css'],
+  styleUrl: './scorecard-score-line.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, NgClass, FormsModule],
 })

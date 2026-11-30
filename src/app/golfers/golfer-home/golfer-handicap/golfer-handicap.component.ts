@@ -6,7 +6,7 @@ import {
   ChangeDetectionStrategy,
   input,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DatePipe, DecimalPipe, NgClass } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { ChartModule } from 'primeng/chart';
 import { TableModule } from 'primeng/table';
@@ -22,7 +22,7 @@ import { ScoringRecordRound } from 'src/app/shared/handicap.model';
   templateUrl: './golfer-handicap.component.html',
   styleUrl: './golfer-handicap.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, CardModule, TableModule, ChartModule, InitialsPipe],
+  imports: [DatePipe, DecimalPipe, NgClass, CardModule, TableModule, ChartModule, InitialsPipe],
 })
 export class GolferHandicapComponent implements OnInit, OnChanges {
   readonly golfer = input.required<GolferData>();

@@ -45,7 +45,7 @@ import { ProgressSpinner } from 'primeng/progressspinner';
 @Component({
   selector: 'app-flight-match-create',
   templateUrl: './flight-match-create.component.html',
-  styleUrls: ['./flight-match-create.component.css'],
+  styleUrl: './flight-match-create.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     Bind,

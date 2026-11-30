@@ -13,7 +13,6 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { FloatLabel } from 'primeng/floatlabel';
 import { PasswordModule } from 'primeng/password';
-import { CommonModule } from '@angular/common';
 
 import { AuthService } from '../auth.service';
 import { NotificationService } from 'src/app/notifications/notification.service';
@@ -21,7 +20,6 @@ import { NotificationService } from 'src/app/notifications/notification.service'
 @Component({
   selector: 'app-user-manage',
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     CardModule,
     ButtonModule,
@@ -31,7 +29,7 @@ import { NotificationService } from 'src/app/notifications/notification.service'
   ],
   templateUrl: './user-manage.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./user-manage.component.css'],
+  styleUrl: './user-manage.component.css',
 })
 export class UserManageComponent {
   private cdr = inject(ChangeDetectorRef);

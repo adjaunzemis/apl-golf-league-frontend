@@ -7,7 +7,7 @@ import { NgStyle } from '@angular/common';
 @Component({
   selector: 'app-scorecard-tee-info',
   templateUrl: './scorecard-tee-info.component.html',
-  styleUrls: ['./scorecard-tee-info.component.css'],
+  styleUrl: './scorecard-tee-info.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgStyle],
 })

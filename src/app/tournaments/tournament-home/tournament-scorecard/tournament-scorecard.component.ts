@@ -6,7 +6,7 @@ import {
   ChangeDetectionStrategy,
   input,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { TitleCasePipe } from '@angular/common';
 
 import { TournamentInfo } from '../../../shared/tournament.model';
 import { RoundData } from '../../../shared/round.model';
@@ -21,10 +21,10 @@ import { ScorecardTitleLineComponent } from '../../../shared/scorecard/scorecard
 @Component({
   selector: 'app-tournament-scorecard',
   templateUrl: './tournament-scorecard.component.html',
-  styleUrls: ['./tournament-scorecard.component.css'],
+  styleUrl: './tournament-scorecard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    TitleCasePipe,
     ScorecardHoleLineComponent,
     ScorecardTeeInfoComponent,
     ScorecardScoreLineComponent,

@@ -35,7 +35,7 @@ import { GolfersService } from 'src/app/golfers/golfers.service';
 @Component({
   selector: 'app-tournament-team-create',
   templateUrl: './tournament-team-create.component.html',
-  styleUrls: ['./tournament-team-create.component.css'],
+  styleUrl: './tournament-team-create.component.css',
   imports: [
     FormsModule,
     CardModule,

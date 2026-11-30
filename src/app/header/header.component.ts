@@ -33,7 +33,7 @@ import { Button } from 'primeng/button';
 @Component({
   selector: 'app-header',
   templateUrl: './header.component.html',
-  styleUrls: ['./header.component.css'],
+  styleUrl: './header.component.css',
   providers: [TeamCreateComponent, DialogService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Bind, Menubar, Image, RouterLink, Button],

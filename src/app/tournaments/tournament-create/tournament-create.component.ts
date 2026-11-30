@@ -8,7 +8,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -32,9 +32,7 @@ import { NotificationService } from '../../notifications/notification.service';
 
 @Component({
   selector: 'app-tournament-create',
-  standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     RouterModule,
     CardModule,
@@ -49,7 +47,7 @@ import { NotificationService } from '../../notifications/notification.service';
   ],
   templateUrl: './tournament-create.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./tournament-create.component.css'],
+  styleUrl: './tournament-create.component.css',
 })
 export class TournamentCreateComponent implements OnInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);
