@@ -8,6 +8,7 @@ import {
   ChangeDetectionStrategy,
   input,
   output,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -34,7 +35,7 @@ import { TournamentDivision, TournamentFreeAgentGolfer } from 'src/app/shared/to
   selector: 'app-free-agents-signup',
   templateUrl: './free-agents-signup.component.html',
   styleUrl: './free-agents-signup.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     FormsModule,
@@ -48,6 +49,7 @@ import { TournamentDivision, TournamentFreeAgentGolfer } from 'src/app/shared/to
   ],
 })
 export class FreeAgentsSignupComponent implements OnInit, OnChanges {
+  private cdr = inject(ChangeDetectorRef);
   readonly refreshTeamsForFlight = output<number>();
   readonly refreshTeamsForTournament = output<number>();
 
@@ -119,6 +121,7 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
 
       this.teamsService.addFlightFreeAgent(freeAgent).subscribe(
         () => {
+          this.cdr.markForCheck();
           const flightIdValue = flightId;
           console.log(
             `[FreeAgentsSignupComponent] Added free agent '${this.newGolfer?.name}' to flight id=${flightIdValue}`,
@@ -134,6 +137,7 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
           this.clearNewFreeAgent();
         },
         () => {
+          this.cdr.markForCheck();
           console.error(
             `[FreeAgentsSignupComponent] Unable to add free agent '${this.newGolfer?.name}' to flight id=${this.flightId()}`,
           );
@@ -148,6 +152,7 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
 
       this.teamsService.addTournamentFreeAgent(freeAgent).subscribe(
         () => {
+          this.cdr.markForCheck();
           const tournamentIdValue = tournamentId;
           console.log(
             `[FreeAgentsSignupComponent] Added free agent '${this.newGolfer?.name}' to tournament id=${tournamentIdValue}`,
@@ -163,6 +168,7 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
           this.clearNewFreeAgent();
         },
         () => {
+          this.cdr.markForCheck();
           console.error(
             `[FreeAgentsSignupComponent] Unable to add free agent '${this.newGolfer?.name}' to tournament id=${this.tournamentId()}`,
           );
@@ -184,6 +190,7 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
 
       this.teamsService.deleteFlightFreeAgent(freeAgent).subscribe(
         () => {
+          this.cdr.markForCheck();
           const flightIdValue = flightId;
           console.log(
             `[FreeAgentsSignupComponent] Deleted free agent '${golfer.name}' from flight id=${flightIdValue}`,
@@ -199,6 +206,7 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
           this.clearNewFreeAgent();
         },
         () => {
+          this.cdr.markForCheck();
           console.error(
             `[FreeAgentsSignupComponent] Unable to delete free agent '${golfer.name}' from flight id=${this.flightId()}`,
           );
@@ -213,6 +221,7 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
 
       this.teamsService.deleteTournamentFreeAgent(freeAgent).subscribe(
         () => {
+          this.cdr.markForCheck();
           const tournamentIdValue = tournamentId;
           console.log(
             `[FreeAgentsSignupComponent] Deleted free agent '${golfer.name}' from tournament id=${tournamentIdValue}`,
@@ -228,6 +237,7 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
           this.clearNewFreeAgent();
         },
         () => {
+          this.cdr.markForCheck();
           console.error(
             `[FreeAgentsSignupComponent] Unable to delete free agent '${golfer.name}' from tournament id=${this.tournamentId()}`,
           );

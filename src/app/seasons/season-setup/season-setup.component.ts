@@ -1,4 +1,10 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
@@ -23,7 +29,7 @@ import { Golfer } from '../../shared/golfer.model';
   selector: 'app-season-setup',
   templateUrl: './season-setup.component.html',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     FormsModule,
@@ -40,6 +46,7 @@ import { Golfer } from '../../shared/golfer.model';
   ],
 })
 export class SeasonSetupComponent implements OnInit {
+  private cdr = inject(ChangeDetectorRef);
   seasons: Season[] = [];
   newSeasonYear: number = new Date().getFullYear() + 1;
   loading = false;
@@ -73,6 +80,7 @@ export class SeasonSetupComponent implements OnInit {
     this.loading = true;
     this.seasonsService.getSeasons().subscribe({
       next: (seasons) => {
+        this.cdr.markForCheck();
         this.seasons = [...seasons].sort((a, b) => b.year - a.year);
         if (this.seasons.length > 0 && !this.selectedYearForOfficers) {
           const active = this.seasons.find((s) => s.is_active) || this.seasons[0];
@@ -82,6 +90,7 @@ export class SeasonSetupComponent implements OnInit {
         this.loading = false;
       },
       error: () => {
+        this.cdr.markForCheck();
         this.notificationService.showError('Error', 'Failed to load seasons');
         this.loading = false;
       },
@@ -91,6 +100,7 @@ export class SeasonSetupComponent implements OnInit {
   loadGolfers(): void {
     this.golfersService.getAllGolfers();
     this.golfersService.getAllGolfersUpdateListener().subscribe((golfers) => {
+      this.cdr.markForCheck();
       this.golfers = golfers;
     });
   }
@@ -100,10 +110,12 @@ export class SeasonSetupComponent implements OnInit {
     this.loading = true;
     this.officersService.getOfficersListObservable(this.selectedYearForOfficers).subscribe({
       next: (officers) => {
+        this.cdr.markForCheck();
         this.officers = officers;
         this.loading = false;
       },
       error: () => {
+        this.cdr.markForCheck();
         this.notificationService.showError('Error', 'Failed to load officers');
         this.loading = false;
       },
@@ -114,10 +126,12 @@ export class SeasonSetupComponent implements OnInit {
     if (!this.newSeasonYear) return;
     this.seasonsService.createSeason(this.newSeasonYear).subscribe({
       next: () => {
+        this.cdr.markForCheck();
         this.notificationService.showSuccess('Success', `Season ${this.newSeasonYear} created`);
         this.loadSeasons();
       },
       error: (err) => {
+        this.cdr.markForCheck();
         this.notificationService.showError('Error', err.error?.detail || 'Failed to create season');
       },
     });
@@ -126,10 +140,12 @@ export class SeasonSetupComponent implements OnInit {
   onSetActiveSeason(year: number): void {
     this.seasonsService.setActiveSeason(year).subscribe({
       next: () => {
+        this.cdr.markForCheck();
         this.notificationService.showSuccess('Success', `Season ${year} is now active`);
         this.loadSeasons();
       },
       error: () => {
+        this.cdr.markForCheck();
         this.notificationService.showError('Error', 'Failed to set active season');
       },
     });
@@ -169,11 +185,13 @@ export class SeasonSetupComponent implements OnInit {
     if (this.editingOfficer && this.editingOfficer.id) {
       this.officersService.updateOfficer(this.editingOfficer.id, this.newOfficer).subscribe({
         next: () => {
+          this.cdr.markForCheck();
           this.notificationService.showSuccess('Success', 'Officer updated');
           this.displayOfficerDialog = false;
           this.loadOfficers();
         },
         error: (err) => {
+          this.cdr.markForCheck();
           this.notificationService.showError(
             'Error',
             err.error?.detail || 'Failed to update officer',
@@ -183,11 +201,13 @@ export class SeasonSetupComponent implements OnInit {
     } else {
       this.officersService.createOfficer(this.newOfficer as Officer).subscribe({
         next: () => {
+          this.cdr.markForCheck();
           this.notificationService.showSuccess('Success', 'Officer created');
           this.displayOfficerDialog = false;
           this.loadOfficers();
         },
         error: (err) => {
+          this.cdr.markForCheck();
           this.notificationService.showError(
             'Error',
             err.error?.detail || 'Failed to create officer',

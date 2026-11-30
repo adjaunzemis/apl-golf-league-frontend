@@ -5,6 +5,7 @@ import {
   OnInit,
   ChangeDetectionStrategy,
   input,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CarouselModule } from 'primeng/carousel';
@@ -21,7 +22,7 @@ import { MatchScorecardComponent } from 'src/app/matches/match-scorecard/match-s
   selector: 'app-flight-schedule-weekly',
   templateUrl: './flight-schedule-weekly.component.html',
   styleUrl: './flight-schedule-weekly.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     CarouselModule,
@@ -31,6 +32,7 @@ import { MatchScorecardComponent } from 'src/app/matches/match-scorecard/match-s
   ],
 })
 export class FlightScheduleWeeklyComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   readonly info = input.required<FlightInfo>();
   readonly matches = input.required<MatchSummary[]>();
   readonly currentWeek = input.required<number>();
@@ -47,6 +49,7 @@ export class FlightScheduleWeeklyComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.matchSub = this.matchesService.getMatchUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.selectedMatchData = result;
     });
 

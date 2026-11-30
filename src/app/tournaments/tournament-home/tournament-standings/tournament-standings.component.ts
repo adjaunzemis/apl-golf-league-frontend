@@ -10,7 +10,7 @@ import { TournamentStandings, TournamentStandingsTeam } from 'src/app/shared/tou
   selector: 'app-tournament-standings',
   templateUrl: './tournament-standings.component.html',
   styleUrls: ['./tournament-standings.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, CardModule, TableModule, TabsModule],
 })
 export class TournamentStandingsComponent {

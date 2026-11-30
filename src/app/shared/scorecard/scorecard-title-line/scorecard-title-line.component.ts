@@ -16,7 +16,7 @@ import { NgClass } from '@angular/common';
   selector: 'app-scorecard-title-line',
   templateUrl: './scorecard-title-line.component.html',
   styleUrls: ['./scorecard-title-line.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgClass],
 })
 export class ScorecardTitleLineComponent implements OnInit, OnChanges {

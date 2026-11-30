@@ -10,7 +10,7 @@ import { Season } from 'src/app/shared/season.model';
   selector: 'app-golfer-info',
   templateUrl: './golfer-info.component.html',
   styleUrl: './golfer-info.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, FormsModule, CardModule],
 })
 export class GolferInfoComponent {

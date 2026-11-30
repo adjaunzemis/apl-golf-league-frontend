@@ -1,4 +1,11 @@
-import { Component, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -16,7 +23,7 @@ import { Golfer, GolferAffiliation } from '../../shared/golfer.model';
   selector: 'app-golfer-search',
   templateUrl: './golfer-search.component.html',
   styleUrls: ['./golfer-search.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     FormsModule,
@@ -28,6 +35,7 @@ import { Golfer, GolferAffiliation } from '../../shared/golfer.model';
   ],
 })
 export class GolferSearchComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   isLoading = true;
 
   golfers!: Golfer[];
@@ -47,6 +55,7 @@ export class GolferSearchComponent implements OnInit, OnDestroy {
     ];
 
     this.golfersSub = this.golfersService.getAllGolfersUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.golfers = [...result];
       this.isLoading = false;
     });

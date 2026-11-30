@@ -12,6 +12,7 @@ import {
   inject,
   ChangeDetectionStrategy,
   viewChild,
+  ChangeDetectorRef,
 } from '@angular/core';
 import {
   ReactiveFormsModule,
@@ -42,7 +43,7 @@ declare let paypal: any;
   templateUrl: './league-dues-payment.component.html',
   styleUrls: ['./league-dues-payment.component.css'],
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     ReactiveFormsModule,
@@ -53,6 +54,7 @@ declare let paypal: any;
   ],
 })
 export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   readonly paypalElement = viewChild.required<ElementRef>('paypal');
 
   public ref = inject(DynamicDialogRef);
@@ -87,6 +89,7 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.golfersSub = this.golfersService.getAllGolfersUpdateListener().subscribe((golfers) => {
+      this.cdr.markForCheck();
       this.golferOptions = golfers;
       this.golferNameOptions = [];
       for (const golfer of golfers) {
@@ -98,6 +101,7 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
     this.leagueDuesListSub = this.paymentsService
       .getLeagueDuesListUpdateListener()
       .subscribe((leagueDues) => {
+        this.cdr.markForCheck();
         for (const dues of leagueDues) {
           if (dues.type == 'Flight Dues') {
             this.leagueDuesFlight = dues.amount;
@@ -111,6 +115,7 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
     this.leagueDuesPaymentInfoListSub = this.paymentsService
       .getLeagueDuesPaymentInfoListUpdateListener()
       .subscribe((paymentInfoList) => {
+        this.cdr.markForCheck();
         this.leagueDuesPaymentInfoList = paymentInfoList;
 
         this.isLoadingLeagueDuesPaymentInfoList = false;
@@ -122,6 +127,7 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
     this.addNewGolferPaymentForm();
 
     this.seasonsSub = this.seasonsService.getActiveSeason().subscribe((result) => {
+      this.cdr.markForCheck();
       this.year = result.year;
 
       this.paymentsService.getLeagueDuesList(this.year);
@@ -233,6 +239,7 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
             };
 
             this.paymentsService.postLeagueDuesPaypalTransaction(transaction).subscribe(() => {
+              this.cdr.markForCheck();
               this.notificationService.showSuccess(
                 'Payment Success',
                 'Payment was successful!',

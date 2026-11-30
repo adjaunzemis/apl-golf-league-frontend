@@ -12,7 +12,7 @@ import { FlightTeam, FlightGolfer } from 'src/app/shared/flight.model';
   selector: 'app-flight-teams',
   templateUrl: './flight-teams.component.html',
   styleUrl: './flight-teams.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, CardModule, AccordionModule, TableModule, ButtonModule],
 })
 export class FlightTeamsComponent {

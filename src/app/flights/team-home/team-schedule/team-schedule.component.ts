@@ -10,7 +10,7 @@ import { FlightInfo } from 'src/app/shared/flight.model';
   selector: 'app-team-schedule',
   templateUrl: './team-schedule.component.html',
   styleUrl: './team-schedule.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CardModule, FlightScheduleWeeklyComponent],
 })
 export class TeamScheduleComponent implements OnInit {

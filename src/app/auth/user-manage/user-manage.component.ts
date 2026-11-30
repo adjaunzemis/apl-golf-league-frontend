@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import {
   FormGroup,
   ReactiveFormsModule,
@@ -30,10 +30,11 @@ import { NotificationService } from 'src/app/notifications/notification.service'
     PasswordModule,
   ],
   templateUrl: './user-manage.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./user-manage.component.css'],
 })
 export class UserManageComponent {
+  private cdr = inject(ChangeDetectorRef);
   private authService = inject(AuthService);
   private notificationService = inject(NotificationService);
 
@@ -69,10 +70,12 @@ export class UserManageComponent {
         .changePassword(usernameControl!, currentPasswordControl!, newPasswordControl!)
         .subscribe({
           next: () => {
+            this.cdr.markForCheck();
             this.notificationService.showSuccess('Success', 'Password changed successfully!', 5000);
             this.manageFormGroup.reset();
           },
           error: (err) => {
+            this.cdr.markForCheck();
             this.notificationService.showError(
               'Error',
               'Failed to change password: ' + (err.error?.detail || err.message),

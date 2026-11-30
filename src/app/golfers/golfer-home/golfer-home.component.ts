@@ -1,4 +1,11 @@
-import { Component, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  inject,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -29,7 +36,7 @@ import { GolferStatisticsComponent } from './golfer-statistics/golfer-statistics
   selector: 'app-golfer-home',
   templateUrl: './golfer-home.component.html',
   styleUrl: './golfer-home.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
     CardModule,
@@ -44,6 +51,7 @@ import { GolferStatisticsComponent } from './golfer-statistics/golfer-statistics
   ],
 })
 export class GolferHomeComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   isLoading = true;
 
   golferId: number;
@@ -86,6 +94,7 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
       this.seasonsService.getSeasons(),
       this.route.queryParams,
     ]).subscribe(([seasons, params]) => {
+      this.cdr.markForCheck();
       this.seasons = [...seasons];
 
       const newGolferId = params['id'] ? +params['id'] : null;
@@ -120,6 +129,7 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
     });
 
     this.golferSub = this.golfersService.getGolferUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.golfer = result;
       this.updateIsLoading();
     });
@@ -127,11 +137,13 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
     this.golferHandicapScoringRecordSub = this.golfersService
       .getGolferHandicapScoringRecordUpdateListener()
       .subscribe((result) => {
+        this.cdr.markForCheck();
         this.golferHandicapScoringRecord = [...result];
         this.updateIsLoading();
       });
 
     this.roundsSub = this.roundsService.getRoundUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       if (result.length > 0) {
         this.rounds = result;
       } else {
@@ -143,21 +155,25 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
     this.statisticsSub = this.golfersService
       .getGolferStatisticsUpdateListener()
       .subscribe((result) => {
+        this.cdr.markForCheck();
         this.statistics = result;
         this.updateIsLoading();
       });
 
     this.teamsSub = this.golfersService.getGolferTeamDataUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.teams = [...result];
       this.updateIsLoading();
     });
 
     this.flightInfoSub = this.flightsService.getListUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.flightInfo = [...result];
       this.updateIsLoading();
     });
 
     this.tournamentInfoSub = this.tournamentsService.getListUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.tournamentInfo = [...result];
       this.updateIsLoading();
     });

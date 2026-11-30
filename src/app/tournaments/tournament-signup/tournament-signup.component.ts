@@ -1,4 +1,11 @@
-import { Component, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  inject,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -31,7 +38,7 @@ import { FreeAgentsSignupComponent } from 'src/app/flights/flight-signup/free-ag
   selector: 'app-tournament-signup',
   templateUrl: './tournament-signup.component.html',
   styleUrl: './tournament-signup.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     RouterModule,
@@ -48,6 +55,7 @@ import { FreeAgentsSignupComponent } from 'src/app/flights/flight-signup/free-ag
   ],
 })
 export class TournamentSignupComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   isLoading = true;
 
   currentDate = new Date();
@@ -83,6 +91,7 @@ export class TournamentSignupComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.userSub = this.authService.user.subscribe((user) => {
+      this.cdr.markForCheck();
       this.isAuthenticated = !user ? false : true;
       if (this.isAuthenticated) {
         this.currentUser = user;
@@ -90,6 +99,7 @@ export class TournamentSignupComponent implements OnInit, OnDestroy {
     });
 
     this.golfersSub = this.golfersService.getAllGolfersUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.golfers = result.sort((a: Golfer, b: Golfer) => {
         if (a.name < b.name) {
           return -1;
@@ -103,25 +113,30 @@ export class TournamentSignupComponent implements OnInit, OnDestroy {
     this.golfersService.getAllGolfers();
 
     this.infoSub = this.tournamentsService.getListUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.tournaments = [...result];
       this.isLoading = false;
     });
 
     this.teamsSub = this.tournamentsService.getTeamsUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.selectedTournamentTeams = [...result];
     });
 
     this.freeAgentsSub = this.tournamentsService
       .getFreeAgentsUpdateListener()
       .subscribe((result) => {
+        this.cdr.markForCheck();
         this.selectedTournamentFreeAgents = [...result];
       });
 
     this.divisionsSub = this.tournamentsService.getDivisionsUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
       this.selectedTournamentDivisions = [...result];
     });
 
     this.activeSeasonSub = this.seasonsService.getActiveSeason().subscribe((result) => {
+      this.cdr.markForCheck();
       this.season = result;
       this.tournamentsService.getList(result.year);
     });

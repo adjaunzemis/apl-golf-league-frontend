@@ -11,7 +11,7 @@ import { TeamGolferData } from 'src/app/shared/golfer.model';
   selector: 'app-team-roster',
   templateUrl: './team-roster.component.html',
   styleUrl: './team-roster.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, RouterModule, CardModule, TableModule],
 })
 export class TeamRosterComponent implements OnInit {

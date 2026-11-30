@@ -11,7 +11,7 @@ import { FormsModule } from '@angular/forms';
   selector: 'app-scorecard-score-line',
   templateUrl: './scorecard-score-line.component.html',
   styleUrls: ['./scorecard-score-line.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, NgClass, FormsModule],
 })
 export class ScorecardScoreLineComponent {

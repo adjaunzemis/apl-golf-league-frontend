@@ -8,7 +8,7 @@ import { FlightInfo } from 'src/app/shared/flight.model';
   selector: 'app-flight-info',
   templateUrl: './flight-info.component.html',
   styleUrl: './flight-info.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, CardModule],
 })
 export class FlightInfoComponent {

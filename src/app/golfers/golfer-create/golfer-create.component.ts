@@ -11,7 +11,7 @@ import { SelectModule } from 'primeng/select';
 @Component({
   templateUrl: './golfer-create.component.html',
   styleUrls: ['./golfer-create.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, ButtonModule, InputTextModule, FloatLabel, SelectModule],
 })
 export class GolferCreateComponent {

@@ -1,4 +1,11 @@
-import { Component, OnDestroy, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
@@ -39,10 +46,11 @@ import { Season } from '../../shared/season.model';
     TagModule,
   ],
   templateUrl: './league-dues-payments-list.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./league-dues-payments-list.component.css'],
 })
 export class LeagueDuesPaymentsListComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   private paymentsService = inject(PaymentsService);
   private seasonsService = inject(SeasonsService);
   private messageService = inject(MessageService);
@@ -74,8 +82,10 @@ export class LeagueDuesPaymentsListComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.isLoading = true;
     this.seasonsService.getSeasons().subscribe((seasons) => {
+      this.cdr.markForCheck();
       this.seasons = seasons.sort((a, b) => b.year - a.year);
       this.seasonsService.getActiveSeason().subscribe((activeSeason) => {
+        this.cdr.markForCheck();
         this.selectedSeason = activeSeason;
         this.fetchPayments();
       });
@@ -84,6 +94,7 @@ export class LeagueDuesPaymentsListComponent implements OnInit, OnDestroy {
     this.paymentsSub = this.paymentsService
       .getLeagueDuesPaymentDataListUpdateListener()
       .subscribe((payments) => {
+        this.cdr.markForCheck();
         this.payments = payments;
         this.isLoading = false;
       });
@@ -115,6 +126,7 @@ export class LeagueDuesPaymentsListComponent implements OnInit, OnDestroy {
   onRowEditSave(payment: LeagueDuesPaymentData): void {
     this.paymentsService.updateLeagueDuesPayment(payment).subscribe({
       next: () => {
+        this.cdr.markForCheck();
         delete this.clonedPayments[payment.id];
         this.messageService.add({
           severity: 'success',
@@ -123,6 +135,7 @@ export class LeagueDuesPaymentsListComponent implements OnInit, OnDestroy {
         });
       },
       error: () => {
+        this.cdr.markForCheck();
         this.onRowEditCancel(
           payment,
           this.payments.findIndex((p) => p.id === payment.id),

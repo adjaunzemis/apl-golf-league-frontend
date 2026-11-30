@@ -10,7 +10,7 @@ import { TabsModule } from 'primeng/tabs';
   selector: 'app-rules-dashboard',
   templateUrl: './rules-dashboard.component.html',
   styleUrl: './rules-dashboard.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterModule, AccordionModule, CardModule, TabsModule],
 })
 export class RulesDashboardComponent {}

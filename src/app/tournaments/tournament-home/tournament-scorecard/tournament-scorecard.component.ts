@@ -22,7 +22,7 @@ import { ScorecardTitleLineComponent } from '../../../shared/scorecard/scorecard
   selector: 'app-tournament-scorecard',
   templateUrl: './tournament-scorecard.component.html',
   styleUrls: ['./tournament-scorecard.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     ScorecardHoleLineComponent,

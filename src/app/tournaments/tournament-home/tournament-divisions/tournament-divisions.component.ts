@@ -9,7 +9,7 @@ import { TournamentDivision } from 'src/app/shared/tournament.model';
   selector: 'app-tournament-divisions',
   templateUrl: './tournament-divisions.component.html',
   styleUrl: './tournament-divisions.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, CardModule, TableModule],
 })
 export class TournamentDivisionsComponent {

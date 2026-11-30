@@ -8,7 +8,7 @@ import { NgStyle } from '@angular/common';
   selector: 'app-scorecard-tee-info',
   templateUrl: './scorecard-tee-info.component.html',
   styleUrls: ['./scorecard-tee-info.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgStyle],
 })
 export class ScorecardTeeInfoComponent implements OnInit, OnChanges {

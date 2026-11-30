@@ -1,4 +1,11 @@
-import { Component, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  inject,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -19,7 +26,7 @@ import { Season } from '../shared/season.model';
   selector: 'app-league-home',
   templateUrl: './league-home.component.html',
   styleUrls: ['./league-home.component.css'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
     CardModule,
@@ -33,6 +40,7 @@ import { Season } from '../shared/season.model';
   ],
 })
 export class LeagueHomeComponent implements OnInit, OnDestroy {
+  private cdr = inject(ChangeDetectorRef);
   seasons: Season[];
   private seasonsSub: Subscription;
   private activeSeasonSub: Subscription;
@@ -46,12 +54,15 @@ export class LeagueHomeComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.seasonsSub = this.seasonsService.getSeasons().subscribe((result) => {
+      this.cdr.markForCheck();
       this.seasons = [...result];
     });
 
     this.route.queryParams.subscribe((params) => {
+      this.cdr.markForCheck();
       if (!params['year']) {
         this.activeSeasonSub = this.seasonsService.getActiveSeason().subscribe((result) => {
+          this.cdr.markForCheck();
           if (!this.selectedSeason || this.selectedSeason.year !== result.year) {
             this.selectedSeason = result;
             this.updateUrl();
@@ -61,6 +72,7 @@ export class LeagueHomeComponent implements OnInit, OnDestroy {
         const year = +params['year'];
         if (!this.selectedSeason || this.selectedSeason.year !== year) {
           this.specificSeasonSub = this.seasonsService.getSeason(year).subscribe((result) => {
+            this.cdr.markForCheck();
             this.selectedSeason = result;
           });
         }
