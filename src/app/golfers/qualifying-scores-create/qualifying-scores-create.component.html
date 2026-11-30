@@ -32,8 +32,7 @@
         <div class="p-4 bg-gray-50 dark:bg-zinc-700 border border-blue-200 rounded-md">
           <p>
             <strong>{{ selectedGolfer.name }}</strong> already has a handicap index of
-            <strong>{{ selectedGolfer.handicap_index | number: '1.1-1' }}</strong
-            >.
+            <strong>{{ selectedGolfer.handicap_index | number: '1.1-1' }}</strong>.
           </p>
           @if (selectedGolfer.handicap_index_updated) {
             <p class="text-sm mt-1">
