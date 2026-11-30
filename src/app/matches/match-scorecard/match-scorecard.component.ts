@@ -9,16 +9,26 @@ import {
 
 import { MatchData } from '../../shared/match.model';
 import { RoundData } from '../../shared/round.model';
-import { ScorecardModule } from 'src/app/shared/scorecard/scorecard.module';
+
 import { MatchScorecardScoreLineComponent } from './match-scorecard-score-line/match-scorecard-score-line.component';
 import { ScoreMode } from 'src/app/shared/score-mode.model';
+import { ScorecardHoleLineComponent } from '../../shared/scorecard/scorecard-hole-line/scorecard-hole-line.component';
+import { ScorecardTeeInfoComponent } from '../../shared/scorecard/scorecard-tee-info/scorecard-tee-info.component';
+import { ScorecardScoreLineComponent } from '../../shared/scorecard/scorecard-score-line/scorecard-score-line.component';
+import { ScorecardTitleLineComponent } from '../../shared/scorecard/scorecard-title-line/scorecard-title-line.component';
 
 @Component({
   selector: 'app-match-scorecard',
   templateUrl: './match-scorecard.component.html',
   styleUrls: ['./match-scorecard.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ScorecardModule, MatchScorecardScoreLineComponent],
+  imports: [
+    ScorecardHoleLineComponent,
+    ScorecardTeeInfoComponent,
+    ScorecardScoreLineComponent,
+    ScorecardTitleLineComponent,
+    MatchScorecardScoreLineComponent,
+  ],
 })
 export class MatchScorecardComponent implements OnInit, OnChanges {
   @Input() match: MatchData;

@@ -1,0 +1,35 @@
+import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { providePrimeNG } from 'primeng/config';
+import Aura from '@primeuix/themes/aura';
+
+import { environment } from 'src/environments/environment';
+import { routes } from './app.routes';
+import { authInterceptor } from './auth/auth.interceptor';
+import { errorInterceptor } from './shared/error/error-interceptor';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideZoneChangeDetection(),
+    provideRouter(routes),
+    provideHttpClient(withXhr(), withInterceptors([authInterceptor, errorInterceptor])),
+    providePrimeNG({
+      license: environment.primeuiLicense,
+      theme: {
+        preset: Aura,
+        options: {
+          prefix: 'p',
+          darkModeSelector: '.dark',
+          cssLayer: {
+            name: 'primeng',
+            order: 'tailwind-base, primeng, tailwind-utilities',
+          },
+        },
+      },
+      ripple: true,
+    }),
+    MessageService,
+  ],
+};

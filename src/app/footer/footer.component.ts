@@ -9,7 +9,6 @@ import { APIService } from 'src/app/api/api.service';
   templateUrl: './footer.component.html',
   styleUrls: ['./footer.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
 })
 export class FooterComponent implements OnInit, OnDestroy {
   private apiService = inject(APIService);

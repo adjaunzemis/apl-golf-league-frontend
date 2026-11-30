@@ -11,15 +11,25 @@ import { CommonModule } from '@angular/common';
 import { TournamentInfo } from '../../../shared/tournament.model';
 import { RoundData } from '../../../shared/round.model';
 import { HoleResultData } from '../../../shared/hole-result.model';
-import { ScorecardModule } from '../../../shared/scorecard/scorecard.module';
+
 import { ScoreMode } from '../../../shared/score-mode.model';
+import { ScorecardHoleLineComponent } from '../../../shared/scorecard/scorecard-hole-line/scorecard-hole-line.component';
+import { ScorecardTeeInfoComponent } from '../../../shared/scorecard/scorecard-tee-info/scorecard-tee-info.component';
+import { ScorecardScoreLineComponent } from '../../../shared/scorecard/scorecard-score-line/scorecard-score-line.component';
+import { ScorecardTitleLineComponent } from '../../../shared/scorecard/scorecard-title-line/scorecard-title-line.component';
 
 @Component({
   selector: 'app-tournament-scorecard',
   templateUrl: './tournament-scorecard.component.html',
   styleUrls: ['./tournament-scorecard.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, ScorecardModule],
+  imports: [
+    CommonModule,
+    ScorecardHoleLineComponent,
+    ScorecardTeeInfoComponent,
+    ScorecardScoreLineComponent,
+    ScorecardTitleLineComponent,
+  ],
 })
 export class TournamentScorecardComponent implements OnInit, OnChanges {
   @Input() info: TournamentInfo;

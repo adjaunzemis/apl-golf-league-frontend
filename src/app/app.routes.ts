@@ -1,5 +1,4 @@
-import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
+import { Routes } from '@angular/router';
 
 import { authGuard } from './auth/auth.guard';
 import { LeagueHomeComponent } from './league-home/league-home.component';
@@ -22,10 +21,9 @@ import { LeagueDuesPaymentsListComponent } from './payments/league-dues-payments
 import { TournamentEntryFeePaymentsListComponent } from './payments/tournament-entry-fee-payments-list/tournament-entry-fee-payments-list.component';
 import { UserManageComponent } from './auth/user-manage/user-manage.component';
 import { QualifyingScoresCreateComponent } from './golfers/qualifying-scores-create/qualifying-scores-create.component';
-
 import { TournamentScorecardCreateComponent } from './tournaments/tournament-scorecard-create/tournament-scorecard-create.component';
 
-const routes: Routes = [
+export const routes: Routes = [
   { path: 'auth/login', component: LoginComponent },
   { path: 'maintenance', component: MaintenanceComponent },
   {
@@ -107,9 +105,3 @@ const routes: Routes = [
   },
   { path: '**', redirectTo: '' },
 ];
-@NgModule({
-  imports: [RouterModule.forRoot(routes)],
-  exports: [RouterModule],
-  providers: [],
-})
-export class AppRoutingModule {}

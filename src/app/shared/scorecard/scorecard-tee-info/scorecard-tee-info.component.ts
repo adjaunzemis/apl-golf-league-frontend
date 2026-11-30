@@ -2,13 +2,14 @@ import { Component, Input, OnChanges, OnInit, ChangeDetectionStrategy } from '@a
 
 import { HoleResultData } from '../../hole-result.model';
 import { Hole } from '../../hole.model';
+import { NgStyle } from '@angular/common';
 
 @Component({
   selector: 'app-scorecard-tee-info',
   templateUrl: './scorecard-tee-info.component.html',
   styleUrls: ['./scorecard-tee-info.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  imports: [NgStyle],
 })
 export class ScorecardTeeInfoComponent implements OnInit, OnChanges {
   @Input() showDetails = false;

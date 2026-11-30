@@ -3,13 +3,16 @@ import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from 
 import { HoleResultData } from '../../hole-result.model';
 import { RoundData } from '../../round.model';
 import { ScoreMode } from '../../score-mode.model';
+import { RouterLink } from '@angular/router';
+import { NgClass } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-scorecard-score-line',
   templateUrl: './scorecard-score-line.component.html',
   styleUrls: ['./scorecard-score-line.component.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+  imports: [RouterLink, NgClass, FormsModule],
 })
 export class ScorecardScoreLineComponent {
   @Input() round: RoundData;
