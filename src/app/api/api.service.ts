@@ -1,6 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { Observable, Subject } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
 
 import { APIInfo } from './../shared/api.model';
 import { environment } from './../../environments/environment';
@@ -11,17 +10,11 @@ import { environment } from './../../environments/environment';
 export class APIService {
   private http = inject(HttpClient);
 
-  private info: APIInfo;
-  private infoUpdated = new Subject<APIInfo>();
+  private readonly _info = signal<APIInfo | null>(null);
+  /** API info (title, version); null until `getInfo()` has loaded it. */
+  readonly info = this._info.asReadonly();
 
   getInfo(): void {
-    this.http.get<APIInfo>(environment.apiUrl).subscribe((result) => {
-      this.info = result;
-      this.infoUpdated.next(this.info);
-    });
-  }
-
-  getInfoUpdateListener(): Observable<APIInfo> {
-    return this.infoUpdated.asObservable();
+    this.http.get<APIInfo>(environment.apiUrl).subscribe((result) => this._info.set(result));
   }
 }

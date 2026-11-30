@@ -1,7 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 
 import { APIService } from './api.service';
-import { expectLoadEmits, setupServiceTest } from '../testing/service-testing';
+import { api, setupServiceTest } from '../testing/service-testing';
 
 describe('APIService', () => {
   let service: APIService;
@@ -10,16 +10,12 @@ describe('APIService', () => {
   beforeEach(() => ({ service, http } = setupServiceTest(APIService)));
   afterEach(() => http.verify());
 
-  it('getInfo: GET the API root and emit its info', () =>
-    expectLoadEmits(
-      service,
-      http,
-      {
-        name: 'getInfo',
-        load: (s) => s.getInfo(),
-        listener: (s) => s.getInfoUpdateListener(),
-        url: '',
-      },
-      { title: 'APL Golf API', version: '1.2.3' },
-    ));
+  it('getInfo: GET the API root and expose it via info()', () => {
+    expect(service.info()).toBeNull();
+    service.getInfo();
+    const req = http.expectOne(api(''));
+    expect(req.request.method).toBe('GET');
+    req.flush({ title: 'APL Golf API', version: '1.2.3' });
+    expect(service.info()).toEqual({ title: 'APL Golf API', version: '1.2.3' });
+  });
 });
