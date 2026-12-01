@@ -1,0 +1,182 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Subject, of, throwError } from 'rxjs';
+
+import { SeasonSetupComponent } from './season-setup.component';
+import { SeasonsService } from '../seasons.service';
+import { OfficersService } from '../../officers/officers.service';
+import { GolfersService } from '../../golfers/golfers.service';
+import { NotificationService } from '../../notifications/notification.service';
+import { Season } from '../../shared/season.model';
+import { Committee, Officer } from '../../shared/officer.model';
+import { Golfer, GolferAffiliation } from '../../shared/golfer.model';
+import {
+  apiError,
+  mockNotificationService,
+  stubResizeObserver,
+} from 'src/app/testing/component-testing';
+
+describe('SeasonSetupComponent', () => {
+  let fixture: ComponentFixture<SeasonSetupComponent>;
+  let component: SeasonSetupComponent;
+  let seasonsService: Record<
+    'getSeasons' | 'createSeason' | 'setActiveSeason',
+    ReturnType<typeof vi.fn>
+  >;
+  let officersService: Record<
+    'getOfficersListObservable' | 'createOfficer' | 'updateOfficer',
+    ReturnType<typeof vi.fn>
+  >;
+  let golfers$: Subject<Golfer[]>;
+  let notifications: ReturnType<typeof mockNotificationService>;
+
+  const seasons = [
+    { year: 2025, is_active: false },
+    { year: 2027, is_active: false },
+    { year: 2026, is_active: true },
+  ] as Season[];
+  const alice: Golfer = {
+    id: 1,
+    name: 'Alice',
+    affiliation: GolferAffiliation.APL_EMPLOYEE,
+    email: 'alice@example.com',
+    phone: '555-0001',
+  };
+
+  beforeAll(() => stubResizeObserver());
+
+  beforeEach(() => {
+    seasonsService = {
+      getSeasons: vi.fn(() => of(seasons)),
+      createSeason: vi.fn(() => of({ year: 2028 })),
+      setActiveSeason: vi.fn(() => of({ year: 2027 })),
+    };
+    officersService = {
+      getOfficersListObservable: vi.fn(() => of([])),
+      createOfficer: vi.fn(() => of({})),
+      updateOfficer: vi.fn(() => of({})),
+    };
+    golfers$ = new Subject();
+    notifications = mockNotificationService();
+
+    TestBed.configureTestingModule({
+      imports: [SeasonSetupComponent],
+      providers: [
+        { provide: SeasonsService, useValue: seasonsService },
+        { provide: OfficersService, useValue: officersService },
+        {
+          provide: GolfersService,
+          useValue: { getAllGolfers: vi.fn(), getAllGolfersUpdateListener: () => golfers$ },
+        },
+        { provide: NotificationService, useValue: notifications },
+      ],
+    });
+    fixture = TestBed.createComponent(SeasonSetupComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    golfers$.next([alice]);
+  });
+
+  describe('seasons', () => {
+    it('lists seasons newest first and shows officers for the active one', () => {
+      expect(component.seasons.map((s) => s.year)).toEqual([2027, 2026, 2025]);
+      expect(component.selectedYearForOfficers).toBe(2026);
+      expect(officersService.getOfficersListObservable).toHaveBeenCalledWith(2026);
+      expect(component.loading).toBe(false);
+    });
+
+    it('defaults the new season to next year', () => {
+      expect(component.newSeasonYear).toBe(new Date().getFullYear() + 1);
+    });
+
+    it('creates a season and reloads the list', () => {
+      component.newSeasonYear = 2028;
+      component.onCreateSeason();
+      expect(seasonsService.createSeason).toHaveBeenCalledWith(2028);
+      expect(notifications.showSuccess).toHaveBeenCalledWith('Success', 'Season 2028 created');
+      expect(seasonsService.getSeasons).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not create a season without a year', () => {
+      component.newSeasonYear = 0;
+      component.onCreateSeason();
+      expect(seasonsService.createSeason).not.toHaveBeenCalled();
+    });
+
+    it('shows the API reason when a season cannot be created', () => {
+      seasonsService.createSeason.mockReturnValue(throwError(() => apiError('Season exists')));
+      component.onCreateSeason();
+      expect(notifications.showError).toHaveBeenCalledWith('Error', 'Season exists');
+    });
+
+    it('activates a season', () => {
+      component.onSetActiveSeason(2027);
+      expect(seasonsService.setActiveSeason).toHaveBeenCalledWith(2027);
+      expect(notifications.showSuccess).toHaveBeenCalledWith(
+        'Success',
+        'Season 2027 is now active',
+      );
+    });
+  });
+
+  describe('officers', () => {
+    it('opens a blank officer for the selected year on the league committee', () => {
+      component.showAddOfficerDialog();
+      expect(component.displayOfficerDialog).toBe(true);
+      expect(component.editingOfficer).toBeNull();
+      expect(component.newOfficer).toEqual({ year: 2026, committee: Committee.LEAGUE });
+    });
+
+    it.each<[Partial<Officer>, string]>([
+      [{ name: 'Sam' }, 'no role'],
+      [{ role: 'President' }, 'no name or golfer'],
+    ])('rejects an officer with %j (%s)', (officer) => {
+      component.showAddOfficerDialog();
+      Object.assign(component.newOfficer, officer);
+      component.onSaveOfficer();
+      expect(notifications.showError).toHaveBeenCalledWith(
+        'Error',
+        'Please fill in required fields',
+      );
+      expect(officersService.createOfficer).not.toHaveBeenCalled();
+    });
+
+    it("fills a linked golfer's contact details and creates the officer", () => {
+      component.showAddOfficerDialog();
+      Object.assign(component.newOfficer, { role: 'President', golfer_id: 1 });
+
+      component.onSaveOfficer();
+
+      expect(officersService.createOfficer).toHaveBeenCalledWith({
+        year: 2026,
+        committee: Committee.LEAGUE,
+        role: 'President',
+        golfer_id: 1,
+        name: 'Alice',
+        email: 'alice@example.com',
+        phone: '555-0001',
+      });
+      expect(component.displayOfficerDialog).toBe(false);
+    });
+
+    it('updates an existing officer', () => {
+      const officer = { id: 9, year: 2026, role: 'Treasurer', name: 'Sam' } as Officer;
+      component.showEditOfficerDialog(officer);
+      component.newOfficer.role = 'Secretary';
+      component.onSaveOfficer();
+      expect(officersService.updateOfficer).toHaveBeenCalledWith(
+        9,
+        expect.objectContaining({ role: 'Secretary', name: 'Sam' }),
+      );
+      expect(officer.role).toBe('Treasurer'); // edits a copy until saved
+    });
+
+    it('keeps the dialog open when saving fails', () => {
+      officersService.createOfficer.mockReturnValue(throwError(() => apiError('Duplicate role')));
+      component.showAddOfficerDialog();
+      Object.assign(component.newOfficer, { role: 'President', name: 'Sam' });
+      component.onSaveOfficer();
+      expect(notifications.showError).toHaveBeenCalledWith('Error', 'Duplicate role');
+      expect(component.displayOfficerDialog).toBe(true);
+    });
+  });
+});
