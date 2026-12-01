@@ -5,6 +5,8 @@ import {
   inject,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  computed,
+  signal,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -40,7 +42,7 @@ import { ScorecardTitleLineComponent } from '../../shared/scorecard/scorecard-ti
 import { ScorecardHoleLineComponent } from '../../shared/scorecard/scorecard-hole-line/scorecard-hole-line.component';
 import { ScorecardTeeInfoComponent } from '../../shared/scorecard/scorecard-tee-info/scorecard-tee-info.component';
 import { ScorecardScoreLineComponent } from '../../shared/scorecard/scorecard-score-line/scorecard-score-line.component';
-import { ProgressSpinner } from 'primeng/progressspinner';
+import { Skeleton } from 'primeng/skeleton';
 import {
   computeHandicapStrokes,
   computePlayingHandicap,
@@ -65,7 +67,7 @@ import {
     ScorecardHoleLineComponent,
     ScorecardTeeInfoComponent,
     ScorecardScoreLineComponent,
-    ProgressSpinner,
+    Skeleton,
     SlicePipe,
     DecimalPipe,
   ],
@@ -78,7 +80,18 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
   private seasonsService = inject(SeasonsService);
   private route = inject(ActivatedRoute);
 
-  isLoading = true;
+  // One flag per request, so each part of the form waits only for its own data (#278)
+  readonly loadingFlights = signal(true);
+  readonly loadingCourses = signal(true);
+  readonly loadingFlight = signal(false);
+  readonly loadingCourse = signal(false);
+  readonly loadingAny = computed(
+    () =>
+      this.loadingFlights() ||
+      this.loadingCourses() ||
+      this.loadingFlight() ||
+      this.loadingCourse(),
+  );
   isSubmittingRounds = false;
 
   private currentYear: number;
@@ -155,6 +168,12 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
         }
         return 0;
       });
+      this.loadingCourses.set(false);
+
+      // The flight's data may have arrived first, before its home course could be matched
+      if (this.selectedFlight && !this.selectedCourseInfo) {
+        this.selectFlightHomeCourse();
+      }
     });
 
     this.courseDataSub = this.coursesService
@@ -165,7 +184,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
           `[FlightMatchCreateComponent] Received data for course: ${result.name} (${result.year})`,
         );
         this.selectedCourse = result;
-        this.isLoading = false;
+        this.loadingCourse.set(false);
         for (const track of result.tracks) {
           if (track.name.toLowerCase() === 'front') {
             this.selectedTrack = track;
@@ -178,7 +197,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
       this.cdr.markForCheck();
       console.log(`[FlightMatchCreateComponent] Received current flights list`);
       this.flightOptions = result;
-      this.isLoading = false;
+      this.loadingFlights.set(false);
       if (this.flightId) {
         for (const flightInfo of this.flightOptions) {
           if (flightInfo.id == this.flightId) {
@@ -229,17 +248,9 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
         `[FlightMatchCreateComponent] Received data for flight: ${result.name} (${result.year})`,
       );
       this.selectedFlight = result;
-      this.isLoading = false;
+      this.loadingFlight.set(false);
 
-      if (result.course !== null && result.course !== undefined) {
-        for (const courseInfo of this.courseOptions) {
-          if (courseInfo.name.toLowerCase() === result.course.toLowerCase()) {
-            this.selectedCourseInfo = courseInfo;
-            this.loadCourseData();
-            break;
-          }
-        }
-      }
+      this.selectFlightHomeCourse();
 
       if (this.selectedFlight.teams) {
         for (const team of this.selectedFlight.teams) {
@@ -290,7 +301,19 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
   }
 
   private getCourseOptions(): void {
+    this.loadingCourses.set(true);
     this.coursesService.getCourses();
+  }
+
+  /** Selects the selected flight's home course, if the course list has it, and loads its data. */
+  private selectFlightHomeCourse(): void {
+    const homeCourse = this.selectedFlight?.course?.toLowerCase();
+    if (!homeCourse) return;
+    const courseInfo = this.courseOptions.find((c) => c.name.toLowerCase() === homeCourse);
+    if (courseInfo) {
+      this.selectedCourseInfo = courseInfo;
+      this.loadCourseData();
+    }
   }
 
   onSelectedCourseChanged(selection: SelectChangeEvent): void {
@@ -303,7 +326,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     console.log(
       `[FlightMatchCreateComponent] Selected course: ${this.selectedCourseInfo.name} (${this.selectedCourseInfo.year})`,
     );
-    this.isLoading = true;
+    this.loadingCourse.set(true);
     this.coursesService.getCourse(this.selectedCourseInfo.id);
   }
 
@@ -328,7 +351,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
   }
 
   private getFlightOptions(): void {
-    this.isLoading = true;
+    this.loadingFlights.set(true);
     this.flightsService.getList(this.currentYear);
   }
 
@@ -342,7 +365,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     console.log(
       `[FlightMatchCreateComponent] Selected flight: ${this.selectedFlightInfo.name} (${this.selectedFlightInfo.year})`,
     );
-    this.isLoading = true;
+    this.loadingFlight.set(true);
     this.flightsService.getData(this.selectedFlightInfo.id);
   }
 
@@ -511,6 +534,9 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
   }
 
   checkValidSelections(): boolean {
+    if (this.loadingAny()) {
+      return false;
+    }
     if (
       this.selectedCourse &&
       this.selectedTrack &&
@@ -883,11 +909,19 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
       rounds: rounds,
     };
     this.isSubmittingRounds = true;
-    this.matchesService.postMatchRounds(matchInput).subscribe(() => {
-      this.cdr.markForCheck();
-      this.isSubmittingRounds = false;
-      // Reload form data after successful submission
-      this.loadFlightData();
+    this.matchesService.postMatchRounds(matchInput).subscribe({
+      next: () => {
+        this.cdr.markForCheck();
+        this.isSubmittingRounds = false;
+        // Reload form data after successful submission
+        this.loadFlightData();
+      },
+      // The error interceptor has shown the message. Show the scorecard again, with the scores
+      // still entered, so the user can fix them and post again.
+      error: () => {
+        this.cdr.markForCheck();
+        this.isSubmittingRounds = false;
+      },
     });
   }
 

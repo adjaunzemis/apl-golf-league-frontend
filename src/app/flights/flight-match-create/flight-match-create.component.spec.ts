@@ -1,0 +1,136 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { Subject, of } from 'rxjs';
+
+import { FlightMatchCreateComponent } from './flight-match-create.component';
+import { FlightsService } from '../flights.service';
+import { CoursesService } from '../../courses/courses.service';
+import { MatchesService } from '../../matches/matches.service';
+import { SeasonsService } from 'src/app/seasons/seasons.service';
+import { FlightData, FlightGolfer, FlightInfo } from '../../shared/flight.model';
+import { Course } from '../../shared/course.model';
+
+describe('FlightMatchCreateComponent loading states', () => {
+  let fixture: ComponentFixture<FlightMatchCreateComponent>;
+  let component: FlightMatchCreateComponent;
+  let el: HTMLElement;
+
+  let flights$: Subject<FlightInfo[]>;
+  let flightData$: Subject<FlightData>;
+  let courses$: Subject<{ courses: Course[]; courseCount: number }>;
+  let course$: Subject<Course>;
+  let flightsService: Record<string, ReturnType<typeof vi.fn>>;
+  let coursesService: Record<string, ReturnType<typeof vi.fn>>;
+
+  const flightInfo = { id: 3, name: 'Monday', year: 2027 } as FlightInfo;
+  const homeCourse = { id: 11, name: 'Diamond Ridge', year: 2027, tracks: [] } as unknown as Course;
+  const flightData = {
+    id: 3,
+    name: 'Monday',
+    year: 2027,
+    course: 'Diamond Ridge',
+    start_date: new Date('2027-05-03T00:00:00'),
+    weeks: 2,
+    teams: [],
+    matches: [],
+  } as unknown as FlightData;
+
+  beforeEach(() => {
+    flights$ = new Subject();
+    flightData$ = new Subject();
+    courses$ = new Subject();
+    course$ = new Subject();
+    flightsService = {
+      getListUpdateListener: vi.fn(() => flights$),
+      getDataUpdateListener: vi.fn(() => flightData$),
+      getSubstitutesUpdateListener: vi.fn(() => new Subject<FlightGolfer[]>()),
+      getList: vi.fn(),
+      getData: vi.fn(),
+      getSubstitutes: vi.fn(),
+    };
+    coursesService = {
+      getCoursesUpdateListener: vi.fn(() => courses$),
+      getSelectedCourseUpdateListener: vi.fn(() => course$),
+      getCourses: vi.fn(),
+      getCourse: vi.fn(),
+    };
+
+    TestBed.configureTestingModule({
+      imports: [FlightMatchCreateComponent],
+      providers: [
+        { provide: FlightsService, useValue: flightsService },
+        { provide: CoursesService, useValue: coursesService },
+        { provide: MatchesService, useValue: { postMatchRounds: vi.fn() } },
+        { provide: SeasonsService, useValue: { getActiveSeason: () => of({ year: 2027 }) } },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({}) } },
+        },
+      ],
+    });
+    fixture = TestBed.createComponent(FlightMatchCreateComponent);
+    component = fixture.componentInstance;
+    el = fixture.nativeElement;
+    fixture.detectChanges();
+  });
+
+  const chooseFlight = () => {
+    component.selectedFlightInfo = flightInfo;
+    component.onSelectedFlightChanged({ value: flightInfo } as never);
+    fixture.detectChanges();
+  };
+
+  it('shows the form, not a page spinner, while the flight and course lists load', () => {
+    expect(component.loadingFlights()).toBe(true);
+    expect(component.loadingCourses()).toBe(true);
+    expect(el.textContent).toContain('Match Scorecard');
+    expect(el.querySelector('p-progress-spinner')).toBeNull();
+  });
+
+  it('tracks each list separately, so one arriving early does not end the other', () => {
+    flights$.next([flightInfo]);
+    fixture.detectChanges();
+
+    expect(component.loadingFlights()).toBe(false);
+    expect(component.loadingCourses()).toBe(true);
+    expect(component.loadingAny()).toBe(true);
+    expect(component.checkValidSelections()).toBe(false);
+
+    courses$.next({ courses: [homeCourse], courseCount: 1 });
+    expect(component.loadingAny()).toBe(false);
+  });
+
+  it('keeps the form visible, with skeleton team rows, while a chosen flight loads', () => {
+    courses$.next({ courses: [homeCourse], courseCount: 1 });
+    flights$.next([flightInfo]);
+    chooseFlight();
+
+    expect(flightsService['getData']).toHaveBeenCalledWith(3);
+    expect(component.loadingFlight()).toBe(true);
+    expect(el.textContent).toContain('Match Scorecard');
+    expect(el.querySelector('[aria-label="Loading team 1"]')).not.toBeNull();
+
+    flightData$.next(flightData);
+    fixture.detectChanges();
+
+    expect(component.loadingFlight()).toBe(false);
+    expect(el.querySelector('[aria-label="Loading team 1"]')).toBeNull();
+    expect(el.textContent).toContain('Team 1');
+  });
+
+  it("selects the flight's home course once the course list arrives, even if the flight came first", () => {
+    flights$.next([flightInfo]);
+    chooseFlight();
+    flightData$.next(flightData);
+    expect(coursesService['getCourse']).not.toHaveBeenCalled();
+
+    courses$.next({ courses: [homeCourse], courseCount: 1 });
+
+    expect(component.selectedCourseInfo).toBe(homeCourse);
+    expect(coursesService['getCourse']).toHaveBeenCalledWith(11);
+    expect(component.loadingCourse()).toBe(true);
+
+    course$.next(homeCourse);
+    expect(component.loadingCourse()).toBe(false);
+  });
+});
