@@ -110,7 +110,14 @@
     </div>
   }
 
-  <div class="mt-6 flex items-center justify-between">
+  @if (recordingPayment()) {
+    <div class="mt-6 flex items-center gap-2" role="status">
+      <i class="pi pi-spin pi-spinner"></i>
+      <span>Recording your payment&hellip;</span>
+    </div>
+  }
+  <!-- Hidden (not removed) while recording, so the payer can't start a second payment -->
+  <div class="mt-6 flex items-center justify-between" [class.hidden]="recordingPayment()">
     <div #paypal class="flex-grow"></div>
     <p-button
       label="Cancel"

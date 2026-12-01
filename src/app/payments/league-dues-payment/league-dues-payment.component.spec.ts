@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Subject, of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 
 import { LeagueDuesPaymentComponent } from './league-dues-payment.component';
@@ -9,7 +9,7 @@ import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { NotificationService } from 'src/app/notifications/notification.service';
 import { Golfer, GolferAffiliation } from '../../shared/golfer.model';
 import { LeagueDues, LeagueDuesPaymentInfo } from '../../shared/payment.model';
-import { mockNotificationService } from 'src/app/testing/component-testing';
+import { apiError, mockNotificationService } from 'src/app/testing/component-testing';
 import {
   approveActions,
   clickActions,
@@ -200,6 +200,42 @@ describe('LeagueDuesPaymentComponent', () => {
       });
       expect(notifications.showSuccess).toHaveBeenCalled();
       expect(dialogRef.close).toHaveBeenCalledWith(true);
+    });
+
+    it('stays open, showing that it is recording, until the save finishes', async () => {
+      const save$ = new Subject<object>();
+      paymentsService['postLeagueDuesPaypalTransaction'].mockReturnValue(save$);
+      fillRow(0, 'Alice', 'Flight Dues');
+
+      await paypal.config().onApprove({}, approveActions({}));
+      expect(component.recordingPayment()).toBe(true);
+      expect(dialogRef.close).not.toHaveBeenCalled();
+      expect(notifications.showSuccess).not.toHaveBeenCalled();
+
+      save$.next({});
+      save$.complete();
+      expect(component.recordingPayment()).toBe(false);
+      expect(notifications.showSuccess).toHaveBeenCalled();
+      expect(dialogRef.close).toHaveBeenCalledWith(true);
+    });
+
+    it('reports a payment that was charged but not recorded, with the PayPal order id', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      paymentsService['postLeagueDuesPaypalTransaction'].mockReturnValue(
+        throwError(() => apiError('db down', 500)),
+      );
+      fillRow(0, 'Alice', 'Flight Dues');
+
+      await paypal.config().onApprove({}, approveActions({ id: 'PAYPAL-42' }));
+
+      expect(notifications.showSuccess).not.toHaveBeenCalled();
+      expect(notifications.showError).toHaveBeenCalledWith(
+        'Payment Not Recorded',
+        expect.stringContaining('PAYPAL-42'),
+        30000,
+      );
+      expect(component.recordingPayment()).toBe(false);
+      expect(dialogRef.close).toHaveBeenCalledWith(false);
     });
 
     it('does not record a payment PayPal did not complete', async () => {
