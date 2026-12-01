@@ -91,16 +91,74 @@ jobs:
           indicators: true
           output: both
 
+      # CodeCoverageSummary writes code-coverage-results.md (not -summary.md).
       - name: Add Coverage PR Comment
         uses: marocchino/sticky-pull-request-comment@v3
-        if: github.event_name == 'pull_request' && hashFiles('code-coverage-summary.md') != ''
+        if: github.event_name == 'pull_request' && hashFiles('code-coverage-results.md') != ''
         with:
           header: code-coverage
-          path: ./code-coverage-summary.md
+          path: ./code-coverage-results.md
           recreate: true
+
+      - name: Add Coverage to Job Summary
+        run: cat code-coverage-results.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload HTML Coverage Artifact
         uses: actions/upload-artifact@v7
         with:
           name: code-coverage-report
           path: coverage/apl-golf-league/
+
+      - name: Upload Coverage Summary
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-summary
+          path: coverage/apl-golf-league/coverage-summary.json
+
+  # Publishes a shields.io endpoint file to the orphan `badges` branch, which the
+  # README coverage badge reads. Only main pushes update it; PRs never write.
+  coverage-badge:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download Coverage Summary
+        uses: actions/download-artifact@v8
+        with:
+          name: coverage-summary
+          path: ${{ runner.temp }}/coverage
+
+      - name: Write Badge JSON
+        run: |
+          node -e '
+            const fs = require("fs");
+            const pct = JSON.parse(fs.readFileSync(process.argv[1])).total.lines.pct;
+            const color = pct >= 80 ? "brightgreen" : pct >= 60 ? "green" : pct >= 40 ? "yellow" : pct >= 20 ? "orange" : "red";
+            const badge = { schemaVersion: 1, label: "coverage", message: `${pct.toFixed(1)}%`, color };
+            fs.writeFileSync(process.argv[2], JSON.stringify(badge) + "\n");
+            console.log(badge);
+          ' "$RUNNER_TEMP/coverage/coverage-summary.json" "$RUNNER_TEMP/coverage.json"
+
+      - name: Push to badges Branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth=1 origin badges; then
+            git switch -c badges FETCH_HEAD
+          else
+            git switch --orphan badges
+          fi
+          git rm -rf --quiet --ignore-unmatch .
+          cp "$RUNNER_TEMP/coverage.json" coverage.json
+          git add coverage.json
+          if git diff --cached --quiet; then
+            echo "Coverage unchanged."
+          else
+            git commit -m "Update coverage badge for ${GITHUB_SHA::7}"
+            git push origin badges
+          fi

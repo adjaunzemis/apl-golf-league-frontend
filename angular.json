@@ -119,7 +119,9 @@
           "options": {
             "tsConfig": "tsconfig.spec.json",
             "reporters": ["default"],
-            "coverageReporters": ["html", "text-summary", "lcovonly", "cobertura"],
+            "coverageReporters": ["html", "text-summary", "lcovonly", "cobertura", "json-summary"],
+            "coverageInclude": ["src/app/**/*.ts"],
+            "coverageExclude": ["src/app/**/*.spec.ts", "src/app/testing/**"],
             "buildTarget": ":build:testing",
             "runner": "vitest"
           }
