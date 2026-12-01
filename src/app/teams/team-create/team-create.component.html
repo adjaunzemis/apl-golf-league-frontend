@@ -97,8 +97,18 @@
     </p-table>
   }
 
+  @if (validationErrors.length > 0 && (teamName || teamGolfers.length > 0)) {
+    <ul class="px-4 pt-2 text-sm text-red-600" data-testid="team-errors">
+      @for (error of validationErrors; track error) {
+        <li>{{ error }}</li>
+      }
+    </ul>
+  }
+
   <p-inputgroup class="flex items-center justify-center py-4">
-    <p-button class="font-semibold" (click)="submitTeam()">Submit</p-button>
+    <p-button class="font-semibold" [disabled]="validationErrors.length > 0" (click)="submitTeam()">
+      Submit
+    </p-button>
     <p-button class="font-semibold" (click)="clear()">Clear</p-button>
   </p-inputgroup>
 </p-card>

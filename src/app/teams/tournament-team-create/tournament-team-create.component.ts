@@ -29,6 +29,7 @@ import {
 } from 'src/app/shared/tournament.model';
 import { TeamsService } from '../teams.service';
 import { TeamCreate, TeamGolferCreate } from 'src/app/shared/team.model';
+import { validateTeam } from '../team-validation';
 import { GolferCreateComponent } from 'src/app/golfers/golfer-create/golfer-create.component';
 import { GolfersService } from 'src/app/golfers/golfers.service';
 
@@ -126,6 +127,14 @@ export class TournamentTeamCreateComponent implements OnInit, OnChanges {
     if (!this.newGolfer || !this.newGolferDivision || this.newGolferRole === undefined) {
       return;
     }
+    const newGolferId = this.newGolfer.id;
+    if (this.teamGolfers.some((g) => g.golfer_id === newGolferId)) {
+      this.notificationService.showWarning(
+        'Golfer Already Added',
+        `'${this.newGolfer.name}' is already on this team.`,
+      );
+      return;
+    }
 
     this.teamGolfers.push({
       golfer_id: this.newGolfer.id,
@@ -143,7 +152,16 @@ export class TournamentTeamCreateComponent implements OnInit, OnChanges {
     );
   }
 
+  /** Messages for the rules the team currently breaks (mirrors the API); empty when valid. */
+  get validationErrors(): string[] {
+    return validateTeam(this.teamName, this.teamGolfers);
+  }
+
   submitTeam(): void {
+    if (this.validationErrors.length > 0) {
+      return;
+    }
+
     const golfers: TeamGolferCreate[] = [];
     for (const teamGolfer of this.teamGolfers) {
       golfers.push({
@@ -156,7 +174,7 @@ export class TournamentTeamCreateComponent implements OnInit, OnChanges {
 
     const teamData: TeamCreate = {
       tournament_id: this.tournamentId(),
-      name: this.teamName,
+      name: this.teamName.trim(),
       golfers: golfers,
     };
     if (this.teamId) {
