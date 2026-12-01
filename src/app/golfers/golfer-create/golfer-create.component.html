@@ -2,18 +2,24 @@
   <span class="text-2xl font-semibold">Register Golfer</span>
 
   <div class="flex flex-col flex-2 w-full items-center p-4 gap-4" [formGroup]="newGolferFormGroup">
-    <p-floatlabel variant="on">
-      <input
-        pInputText
-        id="name"
-        formControlName="nameControl"
-        required
-        minlength="3"
-        maxlength="25"
-        pattern="[a-zA-Z0-9\s\-']+"
-      />
-      <label for="name">Name</label>
-    </p-floatlabel>
+    <div>
+      <p-floatlabel variant="on">
+        <input pInputText id="name" formControlName="nameControl" />
+        <label for="name">Name</label>
+      </p-floatlabel>
+      @let name = newGolferFormGroup.controls.nameControl;
+      @if (name.touched && name.invalid) {
+        <small class="block text-red-500 mt-1">
+          @if (name.hasError('required')) {
+            Name is required.
+          } @else if (name.hasError('pattern')) {
+            Letters, numbers, spaces, hyphens and apostrophes only.
+          } @else {
+            Name must be 3–25 characters.
+          }
+        </small>
+      }
+    </div>
 
     <p-floatlabel variant="on">
       <p-select
@@ -25,10 +31,18 @@
       <label for="affiliation">Affiliation</label>
     </p-floatlabel>
 
-    <p-floatlabel variant="on">
-      <input pInputText id="email" formControlName="emailControl" required />
-      <label for="email">Email</label>
-    </p-floatlabel>
+    <div>
+      <p-floatlabel variant="on">
+        <input pInputText id="email" formControlName="emailControl" />
+        <label for="email">Email</label>
+      </p-floatlabel>
+      @let email = newGolferFormGroup.controls.emailControl;
+      @if (email.touched && email.invalid) {
+        <small class="block text-red-500 mt-1">
+          {{ email.hasError('required') ? 'Email is required.' : 'Enter a valid email address.' }}
+        </small>
+      }
+    </div>
 
     <p-floatlabel variant="on">
       <input pInputText id="phone" formControlName="phoneControl" autocomplete="off" />
@@ -37,7 +51,9 @@
   </div>
 
   <div class="flex flex-row justify-around">
-    <p-button class="font-semibold" (click)="onSubmit()">Submit</p-button>
+    <p-button class="font-semibold" [disabled]="newGolferFormGroup.invalid" (click)="onSubmit()">
+      Submit
+    </p-button>
     <p-button class="font-semibold" (click)="onCancel()">Cancel</p-button>
   </div>
 </div>

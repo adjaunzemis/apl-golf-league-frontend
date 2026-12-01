@@ -16,7 +16,12 @@ import { SelectModule } from 'primeng/select';
 })
 export class GolferCreateComponent {
   newGolferFormGroup = new FormGroup({
-    nameControl: new FormControl('', Validators.required),
+    nameControl: new FormControl('', [
+      Validators.required,
+      Validators.minLength(3),
+      Validators.maxLength(25),
+      Validators.pattern(/^[a-zA-Z0-9\s\-']+$/),
+    ]),
     affiliationControl: new FormControl(GolferAffiliation.APL_EMPLOYEE, Validators.required),
     emailControl: new FormControl('', [Validators.required, Validators.email]),
     phoneControl: new FormControl(''),

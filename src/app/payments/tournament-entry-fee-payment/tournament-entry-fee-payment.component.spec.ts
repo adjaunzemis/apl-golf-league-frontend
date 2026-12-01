@@ -1,0 +1,211 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Subject, of } from 'rxjs';
+import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
+
+import { TournamentEntryFeePaymentComponent } from './tournament-entry-fee-payment.component';
+import { PaymentsService } from '../payments.service';
+import { GolfersService } from '../../golfers/golfers.service';
+import { SeasonsService } from 'src/app/seasons/seasons.service';
+import { TournamentsService } from 'src/app/tournaments/tournaments.service';
+import { NotificationService } from 'src/app/notifications/notification.service';
+import { Golfer, GolferAffiliation } from '../../shared/golfer.model';
+import { TournamentEntryFeePaymentInfo } from '../../shared/payment.model';
+import { TournamentInfo } from 'src/app/shared/tournament.model';
+import { mockNotificationService } from 'src/app/testing/component-testing';
+import {
+  approveActions,
+  clickActions,
+  createOrderActions,
+  installFakePayPal,
+} from 'src/app/testing/paypal-testing';
+
+describe('TournamentEntryFeePaymentComponent', () => {
+  let fixture: ComponentFixture<TournamentEntryFeePaymentComponent>;
+  let component: TournamentEntryFeePaymentComponent;
+  let paypal: ReturnType<typeof installFakePayPal>;
+  let golfers$: Subject<Golfer[]>;
+  let tournaments$: Subject<TournamentInfo[]>;
+  let paymentInfo$: Subject<TournamentEntryFeePaymentInfo[]>;
+  let paymentsService: Record<string, ReturnType<typeof vi.fn>>;
+  let tournamentsService: Record<string, ReturnType<typeof vi.fn>>;
+  let dialogRef: { close: ReturnType<typeof vi.fn> };
+  let notifications: ReturnType<typeof mockNotificationService>;
+
+  const scramble = {
+    id: 8,
+    name: 'Spring Scramble',
+    members_entry_fee: 40,
+    non_members_entry_fee: 60,
+  } as TournamentInfo;
+
+  beforeEach(() => {
+    paypal = installFakePayPal();
+    golfers$ = new Subject();
+    tournaments$ = new Subject();
+    paymentInfo$ = new Subject();
+    paymentsService = {
+      getTournamentEntryFeePaymentInfoListUpdateListener: vi.fn(() => paymentInfo$),
+      getTournamentEntryFeePaymentInfoList: vi.fn(),
+      postTournamentEntryFeePaypalTransaction: vi.fn(() => of({})),
+    };
+    tournamentsService = {
+      getListUpdateListener: vi.fn(() => tournaments$),
+      getList: vi.fn(),
+    };
+    dialogRef = { close: vi.fn() };
+    notifications = mockNotificationService();
+
+    TestBed.configureTestingModule({
+      imports: [TournamentEntryFeePaymentComponent],
+      providers: [
+        { provide: PaymentsService, useValue: paymentsService },
+        { provide: TournamentsService, useValue: tournamentsService },
+        {
+          provide: GolfersService,
+          useValue: { getAllGolfersUpdateListener: () => golfers$, getAllGolfers: vi.fn() },
+        },
+        { provide: SeasonsService, useValue: { getActiveSeason: () => of({ year: 2027 }) } },
+        { provide: NotificationService, useValue: notifications },
+        { provide: DynamicDialogRef, useValue: dialogRef },
+        { provide: DynamicDialogConfig, useValue: {} },
+      ],
+    });
+    fixture = TestBed.createComponent(TournamentEntryFeePaymentComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    golfers$.next([
+      { id: 1, name: 'Alice', affiliation: GolferAffiliation.APL_EMPLOYEE },
+      { id: 2, name: 'Bob', affiliation: GolferAffiliation.NON_APL_EMPLOYEE },
+    ]);
+    tournaments$.next([scramble]);
+  });
+
+  afterEach(() => paypal.uninstall());
+
+  const row = (i: number) => component.getGolferPaymentsArray().at(i);
+  const chooseTournament = () =>
+    component.tournamentPaymentForm.controls.tournament.setValue(scramble);
+
+  it("loads the active season's tournaments", () => {
+    expect(tournamentsService['getList']).toHaveBeenCalledWith(2027);
+    expect(component.tournaments).toEqual([scramble]);
+    expect(component.isLoadingTournaments).toBe(false);
+  });
+
+  it('loads existing entry-fee records when a tournament is chosen', () => {
+    chooseTournament();
+    expect(component.selectedTournament).toBe(scramble);
+    expect(paymentsService['getTournamentEntryFeePaymentInfoList']).toHaveBeenCalledWith(8);
+    expect(component.isLoadingPaymentInfoList).toBe(true);
+    paymentInfo$.next([]);
+    expect(component.isLoadingPaymentInfoList).toBe(false);
+  });
+
+  describe('form', () => {
+    it('requires a tournament', () => {
+      row(0).controls.golfer.setValue('Alice');
+      expect(component.tournamentPaymentForm.controls.tournament.hasError('required')).toBe(true);
+      expect(component.tournamentPaymentForm.valid).toBe(false);
+    });
+
+    it('defaults each golfer to the member fee, which is one of the offered types', () => {
+      expect(row(0).value.type).toBe('Member Fee');
+      expect(component.typeOptions).toContain(row(0).value.type);
+    });
+
+    it('only accepts registered golfer names', () => {
+      chooseTournament();
+      row(0).controls.golfer.setValue('Nobody');
+      expect(row(0).controls.golfer.hasError('golferNameInvalid')).toBe(true);
+      row(0).controls.golfer.setValue('Bob');
+      expect(component.tournamentPaymentForm.valid).toBe(true);
+    });
+
+    it('totals member and non-member fees for the chosen tournament', () => {
+      expect(component.getPaymentTotalAmount()).toBe(0); // no tournament yet
+      chooseTournament();
+      row(0).setValue({ golfer: 'Alice', type: 'Member Fee' });
+      component.addNewGolferPaymentForm();
+      row(1).setValue({ golfer: 'Bob', type: 'Non-Member Fee' });
+      expect(component.getPaymentTotalAmount()).toBe(100);
+    });
+
+    it('charges the member fee for a row left on its default type', () => {
+      chooseTournament();
+      row(0).controls.golfer.setValue('Alice');
+      expect(component.getPaymentTotalAmount()).toBe(40);
+    });
+  });
+
+  describe('PayPal buttons', () => {
+    it('refuses to start a payment while the form is incomplete', async () => {
+      const actions = clickActions();
+      await paypal.config().onClick!({}, actions);
+      expect(actions.reject).toHaveBeenCalled();
+    });
+
+    it('creates the order for the entry-fee total', async () => {
+      chooseTournament();
+      row(0).controls.golfer.setValue('Alice');
+      const actions = createOrderActions();
+      await paypal.config().createOrder({}, actions);
+      expect(actions.order.create).toHaveBeenCalledWith({
+        purchase_units: [
+          {
+            description: 'APL Tournament Entry Fee (Spring Scramble), 1 golfer',
+            amount: { currency_code: 'USD', value: 40 },
+          },
+        ],
+      });
+    });
+
+    it('records an approved payment for the tournament and closes', async () => {
+      chooseTournament();
+      paymentInfo$.next([
+        {
+          id: 500,
+          golfer_id: 1,
+          golfer_name: 'Alice',
+          year: 2027,
+          tournament_id: 8,
+          type: 'Member Fee',
+          amount_due: 40,
+          amount_paid: 0,
+          is_paid: false,
+        },
+      ]);
+      row(0).controls.golfer.setValue('Alice');
+      component.addNewGolferPaymentForm();
+      row(1).setValue({ golfer: 'Bob', type: 'Non-Member Fee' });
+
+      await paypal.config().onApprove(
+        {},
+        approveActions({
+          purchase_units: [
+            { description: 'fees', amount: { currency_code: 'USD', value: '100.00' } },
+          ],
+        }),
+      );
+
+      expect(paymentsService['postTournamentEntryFeePaypalTransaction']).toHaveBeenCalledWith(
+        expect.objectContaining({
+          year: 2027,
+          tournament_id: 8,
+          amount: 100,
+          items: [
+            { id: 500, golfer_id: 1, type: 'Member Fee' },
+            { golfer_id: 2, type: 'Non-Member Fee' },
+          ],
+        }),
+      );
+      expect(dialogRef.close).toHaveBeenCalledWith(true);
+    });
+
+    it('does not record a payment PayPal did not complete', async () => {
+      await paypal.config().onApprove({}, approveActions({ status: 'VOIDED' }));
+      expect(paymentsService['postTournamentEntryFeePaypalTransaction']).not.toHaveBeenCalled();
+      expect(dialogRef.close).not.toHaveBeenCalled();
+    });
+  });
+});
