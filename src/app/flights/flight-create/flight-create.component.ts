@@ -10,6 +10,11 @@ import {
 } from '@angular/core';
 
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  SIGNUP_WINDOW_ORDER,
+  dateOrderWarnings,
+  signupWindowValidator,
+} from 'src/app/shared/date-validation';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { CardModule } from 'primeng/card';
@@ -105,22 +110,25 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
 
   private initForm() {
     const currentYear = new Date().getFullYear();
-    this.flightForm = this.fb.group({
-      name: ['', Validators.required],
-      year: [currentYear, [Validators.required, Validators.min(2000)]],
-      course_id: [null, Validators.required],
-      logo_url: ['apl_golf_logo.png', Validators.required],
-      secretary: ['', Validators.required],
-      secretary_email: ['', [Validators.required, Validators.email]],
-      secretary_phone: [''],
-      signup_start_date: [null, Validators.required],
-      signup_stop_date: [null, Validators.required],
-      start_date: [null, Validators.required],
-      weeks: [18, [Validators.required, Validators.min(1)]],
-      tee_times: [''],
-      locked: [false],
-      divisions: this.fb.array([]),
-    });
+    this.flightForm = this.fb.group(
+      {
+        name: ['', Validators.required],
+        year: [currentYear, [Validators.required, Validators.min(2000)]],
+        course_id: [null, Validators.required],
+        logo_url: ['apl_golf_logo.png', Validators.required],
+        secretary: ['', Validators.required],
+        secretary_email: ['', [Validators.required, Validators.email]],
+        secretary_phone: [''],
+        signup_start_date: [null, Validators.required],
+        signup_stop_date: [null, Validators.required],
+        start_date: [null, Validators.required],
+        weeks: [18, [Validators.required, Validators.min(1)]],
+        tee_times: [''],
+        locked: [false],
+        divisions: this.fb.array([]),
+      },
+      { validators: signupWindowValidator },
+    );
 
     // Watch course changes to load tees
     this.subscriptions.add(
@@ -205,6 +213,19 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
     return this.flightForm.get('divisions') as FormArray;
   }
 
+  /** True once either sign-up date has been touched and the start is after the stop. */
+  showSignupWindowError(): boolean {
+    const touched =
+      this.flightForm.get('signup_start_date')?.touched ||
+      this.flightForm.get('signup_stop_date')?.touched;
+    return !!touched && this.flightForm.hasError(SIGNUP_WINDOW_ORDER);
+  }
+
+  /** Unusual but allowed dates, shown as warnings (they don't block saving). */
+  dateWarnings(): string[] {
+    return dateOrderWarnings(this.flightForm.getRawValue(), 'start_date');
+  }
+
   addDivision() {
     const division = this.fb.group({
       id: [null],
@@ -284,7 +305,12 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
   onSubmit() {
     if (this.flightForm.invalid) {
       this.flightForm.markAllAsTouched();
-      this.notificationService.showWarning('Invalid Form', 'Please check all required fields.');
+      this.notificationService.showWarning(
+        'Invalid Form',
+        this.flightForm.hasError(SIGNUP_WINDOW_ORDER)
+          ? 'Signup start date must be on or before the signup stop date.'
+          : 'Please check all required fields.',
+      );
       return;
     }
 
