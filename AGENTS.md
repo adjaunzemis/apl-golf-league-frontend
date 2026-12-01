@@ -65,6 +65,21 @@ Defines architecture, UI patterns, and expectations for the Angular frontend.
 
 ---
 
+## ⏳ Loading States
+
+- Render the page layout immediately; never gate a whole page on a single `isLoading`
+- Each section tracks its own state (loading / loaded / empty / error) and fills in when its own data arrives
+- Use `undefined` for "not loaded yet" and `[]` for "loaded, empty"; never start a list at `[]` before it loads
+- First load: show a skeleton the same size as the content, inside the real card (title visible, body is the skeleton)
+  - Shared presets in `src/app/shared/skeleton/`: `app-table-skeleton`, `app-card-list-skeleton`, `app-stat-block-skeleton`; use `p-skeleton` directly for one-off shapes
+- Refresh (content already showing): keep the content and use a subtle indicator (`p-table [loading]` overlay, `p-select [loading]`)
+- Actions (save, submit, post): keep the button's `[loading]` spinner
+- Forms: never blank the form while a dependency loads; skeleton or disable only the dependent part, and disable submit until its data has loaded
+- Errors: show a short message inside the failed section, not a blank page or a skeleton that never resolves
+- Accessibility: loading sections set `aria-busy="true"` and a label naming what's loading (the presets do this)
+
+---
+
 ## ⚠️ Validation Rules
 
 - Mirror backend validation rules; when a backend rule changes, update the frontend copy to match
