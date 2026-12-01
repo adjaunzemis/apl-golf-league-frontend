@@ -10,7 +10,7 @@
           <label for="name" class="font-semibold">Tournament Name</label>
           <input pInputText id="name" formControlName="name" placeholder="e.g. Spring Classic" />
           @if (tournamentForm.get('name')?.touched && tournamentForm.get('name')?.invalid) {
-            <p-message severity="error" text="Name is required" />
+            <p-message severity="error">Name is required</p-message>
           }
         </div>
 
@@ -19,7 +19,7 @@
           <label for="year" class="font-semibold">Year</label>
           <p-inputnumber id="year" formControlName="year" [useGrouping]="false" />
           @if (tournamentForm.get('year')?.touched && tournamentForm.get('year')?.invalid) {
-            <p-message severity="error" text="Year is required" />
+            <p-message severity="error">Year is required</p-message>
           }
         </div>
 
@@ -38,7 +38,7 @@
           @if (
             tournamentForm.get('course_id')?.touched && tournamentForm.get('course_id')?.invalid
           ) {
-            <p-message severity="error" text="Course is required" />
+            <p-message severity="error">Course is required</p-message>
           }
         </div>
 
@@ -54,7 +54,10 @@
             appendTo="body"
           />
           @if (tournamentForm.get('date')?.touched && tournamentForm.get('date')?.invalid) {
-            <p-message severity="error" text="Tournament date is required" />
+            <p-message severity="error">Tournament date is required</p-message>
+          }
+          @for (warning of dateWarnings(); track warning) {
+            <p-message severity="warn">{{ warning }}</p-message>
           }
         </div>
       </div>
@@ -75,7 +78,7 @@
             tournamentForm.get('signup_start_date')?.touched &&
             tournamentForm.get('signup_start_date')?.invalid
           ) {
-            <p-message severity="error" text="Signup start date is required" />
+            <p-message severity="error">Signup start date is required</p-message>
           }
         </div>
 
@@ -94,7 +97,12 @@
             tournamentForm.get('signup_stop_date')?.touched &&
             tournamentForm.get('signup_stop_date')?.invalid
           ) {
-            <p-message severity="error" text="Signup stop date is required" />
+            <p-message severity="error">Signup stop date is required</p-message>
+          }
+          @if (showSignupWindowError()) {
+            <p-message severity="error"
+              >Signup stop date must be on or after the signup start date</p-message
+            >
           }
         </div>
       </div>
@@ -139,7 +147,7 @@
           @if (
             tournamentForm.get('secretary')?.touched && tournamentForm.get('secretary')?.invalid
           ) {
-            <p-message severity="error" text="Secretary name is required" />
+            <p-message severity="error">Secretary name is required</p-message>
           }
         </div>
 
@@ -151,7 +159,7 @@
             tournamentForm.get('secretary_email')?.touched &&
             tournamentForm.get('secretary_email')?.invalid
           ) {
-            <p-message severity="error" text="Valid email is required" />
+            <p-message severity="error">Valid email is required</p-message>
           }
         </div>
 
@@ -280,7 +288,7 @@
                     placeholder="e.g. Championship"
                   />
                   @if (division.get('name')?.touched && division.get('name')?.invalid) {
-                    <p-message severity="error" text="Division name is required" />
+                    <p-message severity="error">Division name is required</p-message>
                   }
                 </div>
 
@@ -296,7 +304,7 @@
                     class="w-full"
                   />
                   @if (division.get('gender')?.touched && division.get('gender')?.invalid) {
-                    <p-message severity="error" text="Gender is required" />
+                    <p-message severity="error">Gender is required</p-message>
                   }
                 </div>
 
@@ -315,7 +323,7 @@
                     division.get('primary_tee_id')?.touched &&
                     division.get('primary_tee_id')?.invalid
                   ) {
-                    <p-message severity="error" text="Primary tee is required" />
+                    <p-message severity="error">Primary tee is required</p-message>
                   }
                 </div>
 
@@ -334,7 +342,7 @@
                     division.get('secondary_tee_id')?.touched &&
                     division.get('secondary_tee_id')?.invalid
                   ) {
-                    <p-message severity="error" text="Secondary tee is required" />
+                    <p-message severity="error">Secondary tee is required</p-message>
                   }
                 </div>
               </div>

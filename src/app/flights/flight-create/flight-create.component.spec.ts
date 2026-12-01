@@ -199,6 +199,53 @@ describe('FlightCreateComponent', () => {
       expect(component.flightForm.get('name')!.touched).toBe(true);
     });
 
+    describe('date order', () => {
+      it('blocks saving when sign-up starts after it stops, and says why', () => {
+        fillValidForm();
+        component.flightForm.patchValue({ signup_start_date: new Date('2027-04-02T12:00:00Z') });
+        expect(component.flightForm.hasError('signupWindowOrder')).toBe(true);
+
+        component.onSubmit();
+        fixture.detectChanges();
+
+        expect(notifications.showWarning).toHaveBeenCalledWith(
+          'Invalid Form',
+          'Signup start date must be on or before the signup stop date.',
+        );
+        expect(flightsService.createFlight).not.toHaveBeenCalled();
+        expect(fixture.nativeElement.textContent).toContain(
+          'Signup stop date must be on or after the signup start date',
+        );
+      });
+
+      it('warns, but still saves, when sign-up stays open after play starts', () => {
+        fillValidForm();
+        component.flightForm.patchValue({
+          year: 2027,
+          signup_stop_date: new Date('2027-04-20T12:00:00Z'),
+        });
+        fixture.detectChanges();
+
+        expect(component.dateWarnings()).toEqual(['Sign-up stays open after play starts.']);
+        expect(fixture.nativeElement.textContent).toContain(
+          'Sign-up stays open after play starts.',
+        );
+        expect(component.flightForm.valid).toBe(true);
+
+        component.onSubmit();
+        expect(flightsService.createFlight).toHaveBeenCalled();
+      });
+
+      it("warns when the league starts in a different year from the flight's year", () => {
+        fillValidForm();
+        component.flightForm.patchValue({ year: 2026 });
+        expect(component.dateWarnings()).toEqual([
+          'Play starts in 2027, but the year is set to 2026.',
+        ]);
+        expect(component.flightForm.valid).toBe(true);
+      });
+    });
+
     it('creates the flight and opens it', () => {
       fillValidForm();
       expect(component.flightForm.valid).toBe(true);

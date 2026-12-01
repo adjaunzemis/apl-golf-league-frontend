@@ -10,6 +10,11 @@ import {
 } from '@angular/core';
 
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  SIGNUP_WINDOW_ORDER,
+  dateOrderWarnings,
+  signupWindowValidator,
+} from 'src/app/shared/date-validation';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { CardModule } from 'primeng/card';
@@ -107,29 +112,32 @@ export class TournamentCreateComponent implements OnInit, OnDestroy {
 
   private initForm() {
     const currentYear = new Date().getFullYear();
-    this.tournamentForm = this.fb.group({
-      name: ['', Validators.required],
-      year: [currentYear, [Validators.required, Validators.min(2000)]],
-      course_id: [null, Validators.required],
-      logo_url: ['apl_golf_logo.png', Validators.required],
-      secretary: ['', Validators.required],
-      secretary_email: ['', [Validators.required, Validators.email]],
-      signup_start_date: [null, Validators.required],
-      signup_stop_date: [null, Validators.required],
-      date: [null, Validators.required],
-      members_entry_fee: [0, [Validators.required, Validators.min(0)]],
-      non_members_entry_fee: [0, [Validators.required, Validators.min(0)]],
-      bestball: [0, [Validators.required, Validators.min(0), Validators.max(4)]],
-      shotgun: [false],
-      strokeplay: [false],
-      scramble: [false],
-      shamble: [false],
-      individual: [false],
-      ryder_cup: [false],
-      chachacha: [false],
-      locked: [false],
-      divisions: this.fb.array([]),
-    });
+    this.tournamentForm = this.fb.group(
+      {
+        name: ['', Validators.required],
+        year: [currentYear, [Validators.required, Validators.min(2000)]],
+        course_id: [null, Validators.required],
+        logo_url: ['apl_golf_logo.png', Validators.required],
+        secretary: ['', Validators.required],
+        secretary_email: ['', [Validators.required, Validators.email]],
+        signup_start_date: [null, Validators.required],
+        signup_stop_date: [null, Validators.required],
+        date: [null, Validators.required],
+        members_entry_fee: [0, [Validators.required, Validators.min(0)]],
+        non_members_entry_fee: [0, [Validators.required, Validators.min(0)]],
+        bestball: [0, [Validators.required, Validators.min(0), Validators.max(4)]],
+        shotgun: [false],
+        strokeplay: [false],
+        scramble: [false],
+        shamble: [false],
+        individual: [false],
+        ryder_cup: [false],
+        chachacha: [false],
+        locked: [false],
+        divisions: this.fb.array([]),
+      },
+      { validators: signupWindowValidator },
+    );
 
     // Watch course changes to load tees
     this.subscriptions.add(
@@ -215,6 +223,19 @@ export class TournamentCreateComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** True once either sign-up date has been touched and the start is after the stop. */
+  showSignupWindowError(): boolean {
+    const touched =
+      this.tournamentForm.get('signup_start_date')?.touched ||
+      this.tournamentForm.get('signup_stop_date')?.touched;
+    return !!touched && this.tournamentForm.hasError(SIGNUP_WINDOW_ORDER);
+  }
+
+  /** Unusual but allowed dates, shown as warnings (they don't block saving). */
+  dateWarnings(): string[] {
+    return dateOrderWarnings(this.tournamentForm.getRawValue(), 'date');
+  }
+
   get divisions() {
     return this.tournamentForm.get('divisions') as FormArray;
   }
@@ -297,7 +318,12 @@ export class TournamentCreateComponent implements OnInit, OnDestroy {
   onSubmit() {
     if (this.tournamentForm.invalid) {
       this.tournamentForm.markAllAsTouched();
-      this.notificationService.showWarning('Invalid Form', 'Please check all required fields.');
+      this.notificationService.showWarning(
+        'Invalid Form',
+        this.tournamentForm.hasError(SIGNUP_WINDOW_ORDER)
+          ? 'Signup start date must be on or before the signup stop date.'
+          : 'Please check all required fields.',
+      );
       return;
     }
 

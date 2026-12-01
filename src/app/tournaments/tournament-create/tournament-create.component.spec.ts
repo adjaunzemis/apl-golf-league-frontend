@@ -128,6 +128,45 @@ describe('TournamentCreateComponent', () => {
       expect(tournamentsService.createTournament).not.toHaveBeenCalled();
     });
 
+    describe('date order', () => {
+      it('blocks saving when sign-up starts after it stops, and says why', () => {
+        fillValidForm();
+        component.tournamentForm.patchValue({
+          signup_start_date: new Date('2027-04-02T12:00:00Z'),
+        });
+        expect(component.tournamentForm.hasError('signupWindowOrder')).toBe(true);
+
+        component.onSubmit();
+        fixture.detectChanges();
+
+        expect(notifications.showWarning).toHaveBeenCalledWith(
+          'Invalid Form',
+          'Signup start date must be on or before the signup stop date.',
+        );
+        expect(tournamentsService.createTournament).not.toHaveBeenCalled();
+        expect(fixture.nativeElement.textContent).toContain(
+          'Signup stop date must be on or after the signup start date',
+        );
+      });
+
+      it('warns, but still saves, when sign-up stays open after the tournament date', () => {
+        fillValidForm();
+        component.tournamentForm.patchValue({
+          year: 2027,
+          signup_stop_date: new Date('2027-04-20T12:00:00Z'),
+        });
+        fixture.detectChanges();
+
+        expect(component.dateWarnings()).toEqual(['Sign-up stays open after play starts.']);
+        expect(fixture.nativeElement.textContent).toContain(
+          'Sign-up stays open after play starts.',
+        );
+
+        component.onSubmit();
+        expect(tournamentsService.createTournament).toHaveBeenCalled();
+      });
+    });
+
     it('creates the tournament with its format flags and opens it', () => {
       fillValidForm();
       component.onSubmit();
