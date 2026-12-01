@@ -297,7 +297,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
   addNewGolferPaymentForm(): void {
     const newGolferPaymentForm: GolferPaymentForm = this.formBuilder.group({
       golfer: ['', [Validators.required, this.checkGolferName.bind(this)]],
-      type: ['Member', [Validators.required]],
+      type: ['Member Fee', [Validators.required]],
     });
 
     this.getGolferPaymentsArray().push(newGolferPaymentForm);
