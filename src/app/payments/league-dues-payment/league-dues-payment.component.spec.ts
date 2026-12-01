@@ -118,6 +118,23 @@ describe('LeagueDuesPaymentComponent', () => {
       expect(row(0).controls.type.hasError('required')).toBe(true);
     });
 
+    it('rejects the same golfer on two rows, even with different dues types', async () => {
+      fillRow(0, 'Alice', 'Flight Dues');
+      component.addNewGolferPaymentForm();
+      fillRow(1, 'Alice', 'Tournament-Only Dues');
+
+      expect(component.golferPaymentsForm.valid).toBe(false);
+      expect(component.isDuplicateRow(0)).toBe(false);
+      expect(component.isDuplicateRow(1)).toBe(true);
+
+      const actions = clickActions();
+      await paypal.config().onClick!({}, actions);
+      expect(actions.reject).toHaveBeenCalled();
+
+      fillRow(1, 'Bob', 'Tournament-Only Dues');
+      expect(component.golferPaymentsForm.valid).toBe(true);
+    });
+
     it('adds and removes golfer rows', () => {
       component.addNewGolferPaymentForm();
       expect(component.getGolferPaymentsArray().length).toBe(2);
