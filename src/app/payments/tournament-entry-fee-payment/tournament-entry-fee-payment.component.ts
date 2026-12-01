@@ -39,6 +39,7 @@ import { GolfersService } from '../../golfers/golfers.service';
 import { Golfer } from '../../shared/golfer.model';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { PayPalNamespace } from '../paypal.model';
+import { isDuplicateGolferRow, uniqueGolfersValidator } from '../payment-validation';
 import { TournamentsService } from 'src/app/tournaments/tournaments.service';
 import { TournamentInfo } from 'src/app/shared/tournament.model';
 
@@ -93,7 +94,9 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
 
   tournamentPaymentForm = this.formBuilder.group({
     tournament: new FormControl<TournamentInfo | null>(null, [Validators.required]),
-    golferPayments: this.formBuilder.array<GolferPaymentForm>([]),
+    golferPayments: this.formBuilder.array<GolferPaymentForm>([], {
+      validators: uniqueGolfersValidator,
+    }),
   });
 
   typeOptions = ['Member Fee', 'Non-Member Fee'];
@@ -310,6 +313,11 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
 
   getGolferPaymentsArray(): FormArray<GolferPaymentForm> {
     return this.tournamentPaymentForm.controls.golferPayments;
+  }
+
+  /** True if row `idx` repeats a golfer from an earlier row. */
+  isDuplicateRow(idx: number): boolean {
+    return isDuplicateGolferRow(this.getGolferPaymentsArray(), idx);
   }
 
   addNewGolferPaymentForm(): void {

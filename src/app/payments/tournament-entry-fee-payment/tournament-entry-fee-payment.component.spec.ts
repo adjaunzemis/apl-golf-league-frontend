@@ -122,6 +122,23 @@ describe('TournamentEntryFeePaymentComponent', () => {
       expect(component.tournamentPaymentForm.valid).toBe(true);
     });
 
+    it('rejects the same golfer on two rows', async () => {
+      chooseTournament();
+      row(0).controls.golfer.setValue('Alice');
+      component.addNewGolferPaymentForm();
+      row(1).setValue({ golfer: 'Alice', type: 'Non-Member Fee' });
+
+      expect(component.tournamentPaymentForm.valid).toBe(false);
+      expect(component.isDuplicateRow(1)).toBe(true);
+
+      const actions = clickActions();
+      await paypal.config().onClick!({}, actions);
+      expect(actions.reject).toHaveBeenCalled();
+
+      component.removeNewGolferPaymentForm(1);
+      expect(component.tournamentPaymentForm.valid).toBe(true);
+    });
+
     it('totals member and non-member fees for the chosen tournament', () => {
       expect(component.getPaymentTotalAmount()).toBe(0); // no tournament yet
       chooseTournament();

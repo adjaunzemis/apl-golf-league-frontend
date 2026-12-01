@@ -55,6 +55,9 @@
                 ) {
                   <small class="text-red-500"> Golfer name is not valid </small>
                 }
+                @if (isDuplicateRow(idx)) {
+                  <small class="text-red-500"> This golfer is already on another row </small>
+                }
               </div>
 
               <div class="flex flex-col gap-1">
