@@ -12,6 +12,7 @@ import {
   ChangeDetectionStrategy,
   viewChild,
   ChangeDetectorRef,
+  signal,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -25,7 +26,7 @@ import {
 } from '@angular/forms';
 import { AutoCompleteCompleteEvent } from 'primeng/autocomplete';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
-import { Subscription } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
 
 import { NotificationService } from 'src/app/notifications/notification.service';
 import { PaymentsService } from '../payments.service';
@@ -95,6 +96,9 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
 
   isLoadingLeagueDuesList = true;
   isLoadingLeagueDuesPaymentInfoList = true;
+
+  /** True while an approved PayPal payment is being saved to our database. */
+  readonly recordingPayment = signal(false);
 
   ngOnInit(): void {
     this.golfersSub = this.golfersService.getAllGolfersUpdateListener().subscribe((golfers) => {
@@ -240,25 +244,24 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
               payer_email: payerEmail,
             };
 
-            this.paymentsService.postLeagueDuesPaypalTransaction(transaction).subscribe(() => {
-              this.cdr.markForCheck();
-              this.notificationService.showSuccess(
-                'Payment Success',
-                'Payment was successful!',
-                5000,
-              );
-            });
+            this.recordingPayment.set(true);
+            this.paymentsService
+              .postLeagueDuesPaypalTransaction(transaction)
+              .pipe(finalize(() => this.recordingPayment.set(false)))
+              .subscribe({
+                next: () => {
+                  this.notificationService.showSuccess(
+                    'Payment Success',
+                    'Payment was successful!',
+                    5000,
+                  );
+                  this.ref.close(true); // true to indicate payment was successful
+                },
+                error: (err: unknown) => this.reportUnrecordedPayment(order.id, err),
+              });
           } catch (err) {
-            this.notificationService.showError(
-              'Payment Error',
-              'ERROR: Payment was successful, but not recorded in our database - please contact treasurer or webmaster!',
-              10000,
-            );
-            console.log(err);
+            this.reportUnrecordedPayment(order.id, err);
           }
-
-          // Close dialog box
-          this.ref.close(true); // true to indicate payment was successful
         },
         onCancel: () => {
           this.notificationService.showWarning('Payment Cancelled', 'Payment cancelled!', 5000);
@@ -280,6 +283,21 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
     this.leagueDuesListSub.unsubscribe();
     this.leagueDuesPaymentInfoListSub.unsubscribe();
     this.seasonsSub.unsubscribe();
+  }
+
+  /**
+   * PayPal has charged the payer, but we couldn't record it. Tell them, with the PayPal order id so
+   * the treasurer can match it up, and close the dialog (false = not recorded) so the PayPal
+   * buttons can't be used to pay a second time.
+   */
+  private reportUnrecordedPayment(orderId: string, err: unknown): void {
+    this.notificationService.showError(
+      'Payment Not Recorded',
+      `Your payment went through PayPal, but we couldn't record it. Please contact the treasurer or webmaster with PayPal order ID ${orderId}.`,
+      30000,
+    );
+    console.error(err);
+    this.ref.close(false);
   }
 
   private getPaymentDescription(): string {
