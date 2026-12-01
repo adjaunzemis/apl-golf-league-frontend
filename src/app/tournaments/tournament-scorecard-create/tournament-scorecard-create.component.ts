@@ -5,6 +5,8 @@ import {
   inject,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  computed,
+  signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -13,7 +15,7 @@ import { SelectModule, SelectChangeEvent } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { TagModule } from 'primeng/tag';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { SkeletonModule } from 'primeng/skeleton';
 import { MessageService } from 'primeng/api';
 
 import { TournamentsService } from '../tournaments.service';
@@ -55,7 +57,7 @@ import {
     ButtonModule,
     CardModule,
     TagModule,
-    ProgressSpinnerModule,
+    SkeletonModule,
     ScorecardHoleLineComponent,
     ScorecardTeeInfoComponent,
     ScorecardScoreLineComponent,
@@ -69,7 +71,13 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
   private coursesService = inject(CoursesService);
   private messageService = inject(MessageService);
 
-  isLoading = false;
+  // One flag per request, so each part of the form waits only for its own data (#278)
+  readonly loadingTournaments = signal(true);
+  readonly loadingTournament = signal(false);
+  readonly loadingCourse = signal(false);
+  readonly loadingAny = computed(
+    () => this.loadingTournaments() || this.loadingTournament() || this.loadingCourse(),
+  );
   isSubmitting = false;
   isReadOnly = false;
 
@@ -103,8 +111,6 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.isLoading = true;
-
     this.subscriptions.add(
       this.seasonsService.getSeasons().subscribe((seasons) => {
         this.cdr.markForCheck();
@@ -124,7 +130,7 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
       this.tournamentsService.getListUpdateListener().subscribe((list) => {
         this.cdr.markForCheck();
         this.tournaments = list;
-        this.isLoading = false;
+        this.loadingTournaments.set(false);
       }),
     );
 
@@ -132,7 +138,9 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
       this.tournamentsService.getTournamentUpdateListener().subscribe((data) => {
         this.cdr.markForCheck();
         this.selectedTournamentData = data;
+        this.loadingTournament.set(false);
         if (data.course_id) {
+          this.loadingCourse.set(true);
           this.coursesService.getCourse(data.course_id);
         }
 
@@ -153,7 +161,6 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
             rounds: ttd.rounds,
           }));
         }
-        this.isLoading = false;
         if (this.selectedTeam) {
           // Refresh selection if it was already selected
           const updatedTeam = this.teams.find((t) => t.team_id === this.selectedTeam?.team_id);
@@ -169,7 +176,7 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
       this.coursesService.getSelectedCourseUpdateListener().subscribe((course) => {
         this.cdr.markForCheck();
         this.course = course;
-        this.isLoading = false;
+        this.loadingCourse.set(false);
         if (this.selectedTeam) {
           this.initializeRounds();
         }
@@ -185,7 +192,7 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
     this.selectedSeason = event.value;
     this.clearTournamentSelection();
     if (this.selectedSeason) {
-      this.isLoading = true;
+      this.loadingTournaments.set(true);
       this.tournamentsService.getList(this.selectedSeason.year);
     } else {
       this.tournaments = [];
@@ -194,9 +201,10 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
 
   onTournamentChange(event: SelectChangeEvent): void {
     this.selectedTournamentInfo = event.value;
+    this.course = null; // so rounds are never built from the previous tournament's course
     this.clearTeamSelection();
     if (this.selectedTournamentInfo) {
-      this.isLoading = true;
+      this.loadingTournament.set(true);
       this.tournamentsService.getTournament(this.selectedTournamentInfo.id);
     }
   }
@@ -214,6 +222,7 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
   private clearTournamentSelection(): void {
     this.selectedTournamentInfo = null;
     this.selectedTournamentData = null;
+    this.course = null; // so rounds are never built from the previous tournament's course
     this.clearTeamSelection();
   }
 

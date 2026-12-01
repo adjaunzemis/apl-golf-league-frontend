@@ -13,7 +13,7 @@ import { ScorecardTitleLineComponent } from '../../shared/scorecard/scorecard-ti
 import { ScorecardHoleLineComponent } from '../../shared/scorecard/scorecard-hole-line/scorecard-hole-line.component';
 import { ScorecardTeeInfoComponent } from '../../shared/scorecard/scorecard-tee-info/scorecard-tee-info.component';
 import { ScorecardScoreLineComponent } from '../../shared/scorecard/scorecard-score-line/scorecard-score-line.component';
-import { ProgressSpinner } from 'primeng/progressspinner';
+import { Skeleton } from 'primeng/skeleton';
 
 @Component({
   selector: 'app-flight-match-scorecard',
@@ -33,7 +33,7 @@ import { ProgressSpinner } from 'primeng/progressspinner';
     ScorecardHoleLineComponent,
     ScorecardTeeInfoComponent,
     ScorecardScoreLineComponent,
-    ProgressSpinner,
+    Skeleton,
     SlicePipe,
     DecimalPipe,
   ],
