@@ -71,6 +71,14 @@ export const routes: Routes = [
         canActivate: [authGuard],
       },
       {
+        path: 'match-scorecard',
+        loadComponent: () =>
+          import('./matches/match-scorecard-entry/match-scorecard-entry.component').then(
+            (m) => m.MatchScorecardEntryComponent,
+          ),
+        canActivate: [authGuard],
+      },
+      {
         path: 'dues-payments',
         loadComponent: () =>
           import('./payments/league-dues-payments-list/league-dues-payments-list.component').then(
