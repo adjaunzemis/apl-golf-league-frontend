@@ -1,29 +1,42 @@
 <p-card>
   <div class="flex flex-col justify-center px-16 pt-4 pb-6">
-    <div class="flex flex-col justify-stretch items-center w-full">
-      <div class="text-xl font-semibold pb-2">{{ golfer.name }}</div>
-      <div class="font-medium text-sm">
-        {{ golfer.affiliation }}
+    @if (golfer(); as golfer) {
+      <div class="flex flex-col justify-stretch items-center w-full">
+        <div class="text-xl font-semibold pb-2">{{ golfer.name }}</div>
+        <div class="font-medium text-sm">
+          {{ golfer.affiliation }}
+        </div>
+        <!-- TODO: Re-enable when historical data is added -->
+        <!-- <div class="font-medium text-sm" *ngIf="golfer.member_since">
+        Member Since: {{ golfer.member_since }}
+      </div> -->
       </div>
-      <!-- TODO: Re-enable when historical data is added -->
-      <!-- <div class="font-medium text-sm" *ngIf="golfer.member_since">
-      Member Since: {{ golfer.member_since }}
-    </div> -->
-    </div>
 
-    <div class="flex flex-col justify-stretch items-center w-full pt-6">
-      <div class="text-sm font-medium">
-        @if (golfer.email !== null) {
-          <div>
-            @if (golfer.email) {
-              <a class="p-button contactButton" href="mailto:{{ golfer.email | lowercase }}">
-                <span class="text-sm pi pi-send"></span>
-                <span class="pl-2">Contact</span>
-              </a>
-            }
-          </div>
-        }
+      <div class="flex flex-col justify-stretch items-center w-full pt-6">
+        <div class="text-sm font-medium">
+          @if (golfer.email !== null) {
+            <div>
+              @if (golfer.email) {
+                <a class="p-button contactButton" href="mailto:{{ golfer.email | lowercase }}">
+                  <span class="text-sm pi pi-send"></span>
+                  <span class="pl-2">Contact</span>
+                </a>
+              }
+            </div>
+          }
+        </div>
       </div>
-    </div>
+    } @else {
+      <div
+        class="flex flex-col items-center gap-2 w-full"
+        role="status"
+        aria-busy="true"
+        aria-label="Loading golfer"
+      >
+        <p-skeleton width="70%" height="1.5rem" />
+        <p-skeleton width="50%" height="1rem" />
+        <p-skeleton class="mt-6" width="7rem" height="2.25rem" />
+      </div>
+    }
   </div>
 </p-card>

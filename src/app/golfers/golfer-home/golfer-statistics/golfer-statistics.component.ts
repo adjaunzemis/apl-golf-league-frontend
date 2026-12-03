@@ -1,28 +1,26 @@
 import { DecimalPipe } from '@angular/common';
-import {
-  Component,
-  Input,
-  OnChanges,
-  OnInit,
-  SimpleChanges,
-  ChangeDetectionStrategy,
-} from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, input } from '@angular/core';
 import { CardModule } from 'primeng/card';
 import { ChartModule } from 'primeng/chart';
+import { SkeletonModule } from 'primeng/skeleton';
 
 import { GolferStatistics } from 'src/app/shared/golfer.model';
+import { range } from 'src/app/shared/skeleton/skeleton-utils';
 
 @Component({
   selector: 'app-golfer-statistics',
   templateUrl: './golfer-statistics.component.html',
   styleUrl: './golfer-statistics.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, CardModule, ChartModule],
+  imports: [DecimalPipe, CardModule, ChartModule, SkeletonModule],
 })
-export class GolferStatisticsComponent implements OnInit, OnChanges {
-  @Input({ required: true }) statistics!: GolferStatistics;
+export class GolferStatisticsComponent {
+  /** `undefined` while loading. */
+  readonly statistics = input<GolferStatistics>();
 
-  chartData: StatisticsChartData | undefined;
+  readonly chartData = computed(() => this.buildChartData(this.statistics()));
+  /** Placeholder tiles while loading, matching the rows of numbers: 2, 2, then 6 scoring counts. */
+  protected readonly skeletonTileRows = [2, 2, 6].map((n) => range(n));
   chartOptions = {
     scales: {
       r: {
@@ -33,18 +31,8 @@ export class GolferStatisticsComponent implements OnInit, OnChanges {
     },
   };
 
-  ngOnInit(): void {
-    this.chartData = this.updateChartData();
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['statistics']) {
-      this.chartData = this.updateChartData();
-    }
-  }
-
-  updateChartData(): StatisticsChartData | undefined {
-    if (!this.statistics || this.statistics.num_rounds == 0) {
+  private buildChartData(statistics?: GolferStatistics): StatisticsChartData | undefined {
+    if (!statistics || statistics.num_rounds == 0) {
       return undefined;
     }
 
@@ -59,9 +47,9 @@ export class GolferStatisticsComponent implements OnInit, OnChanges {
           pointHoverBackgroundColor: 'black',
           pointHoverBorderColor: '#1D73B8',
           data: [
-            this.statistics.gross_scoring.avg_par_4_score - 4,
-            this.statistics.gross_scoring.avg_par_5_score - 5,
-            this.statistics.gross_scoring.avg_par_3_score - 3,
+            statistics.gross_scoring.avg_par_4_score - 4,
+            statistics.gross_scoring.avg_par_5_score - 5,
+            statistics.gross_scoring.avg_par_3_score - 3,
           ],
         },
         {
@@ -72,9 +60,9 @@ export class GolferStatisticsComponent implements OnInit, OnChanges {
           pointHoverBackgroundColor: 'black',
           pointHoverBorderColor: '#FFAE42',
           data: [
-            this.statistics.net_scoring.avg_par_4_score - 4,
-            this.statistics.net_scoring.avg_par_5_score - 5,
-            this.statistics.net_scoring.avg_par_3_score - 3,
+            statistics.net_scoring.avg_par_4_score - 4,
+            statistics.net_scoring.avg_par_5_score - 5,
+            statistics.net_scoring.avg_par_3_score - 3,
           ],
         },
       ],

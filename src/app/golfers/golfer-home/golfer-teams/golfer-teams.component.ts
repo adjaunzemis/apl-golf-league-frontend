@@ -1,44 +1,54 @@
-import { Component, OnInit, ChangeDetectionStrategy, input } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { CardModule } from 'primeng/card';
 import { DataViewModule } from 'primeng/dataview';
+import { SkeletonModule } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
 
 import { TeamGolferData } from 'src/app/shared/golfer.model';
 import { TournamentInfo } from 'src/app/shared/tournament.model';
 import { FlightInfo } from 'src/app/shared/flight.model';
+import { CardListSkeletonComponent } from 'src/app/shared/skeleton/card-list-skeleton.component';
 
 @Component({
   selector: 'app-golfer-teams',
   templateUrl: './golfer-teams.component.html',
   styleUrl: './golfer-teams.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, FormsModule, RouterModule, CardModule, DataViewModule, TagModule],
+  imports: [
+    NgClass,
+    FormsModule,
+    RouterModule,
+    CardModule,
+    DataViewModule,
+    SkeletonModule,
+    TagModule,
+    CardListSkeletonComponent,
+  ],
 })
-export class GolferTeamsComponent implements OnInit {
-  readonly teams = input.required<TeamGolferData[]>();
-  readonly flightInfo = input.required<FlightInfo[]>();
-  readonly tournamentInfo = input.required<TournamentInfo[]>();
+export class GolferTeamsComponent {
+  /** `undefined` while loading. */
+  readonly teams = input<TeamGolferData[]>();
+  /** Flight and tournament lists, used only for team logos; `undefined` while loading. */
+  readonly flightInfo = input<FlightInfo[]>();
+  readonly tournamentInfo = input<TournamentInfo[]>();
 
-  flightTeams: TeamGolferData[];
-  tournamentTeams: TeamGolferData[];
-
-  ngOnInit(): void {
-    this.flightTeams = this.teams().filter((team) => team.flight_name);
-    this.tournamentTeams = this.teams().filter((team) => team.tournament_name);
+  /** Whether the logo for this team can be shown yet. */
+  logoLoaded(team: TeamGolferData): boolean {
+    return team.tournament_id ? !!this.tournamentInfo() : !!this.flightInfo();
   }
 
   getLogoUrl(team: TeamGolferData): string {
     if (team.flight_id) {
-      const flightInfo = this.flightInfo().find((info) => info.id === team.flight_id);
+      const flightInfo = this.flightInfo()?.find((info) => info.id === team.flight_id);
       if (flightInfo && flightInfo.logo_url) {
         return flightInfo.logo_url;
       }
     }
     if (team.tournament_id) {
-      const tournamentInfo = this.tournamentInfo().find((info) => info.id === team.tournament_id);
+      const tournamentInfo = this.tournamentInfo()?.find((info) => info.id === team.tournament_id);
       if (tournamentInfo && tournamentInfo.logo_url) {
         return tournamentInfo.logo_url;
       }
