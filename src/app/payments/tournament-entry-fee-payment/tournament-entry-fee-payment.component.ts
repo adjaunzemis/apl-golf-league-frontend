@@ -1,7 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { ButtonModule } from 'primeng/button';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import {
   Component,
@@ -55,14 +54,7 @@ type GolferPaymentForm = FormGroup<{
   templateUrl: './tournament-entry-fee-payment.component.html',
   styleUrl: './tournament-entry-fee-payment.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    DecimalPipe,
-    ReactiveFormsModule,
-    AutoCompleteModule,
-    ButtonModule,
-    ProgressSpinnerModule,
-    SelectModule,
-  ],
+  imports: [DecimalPipe, ReactiveFormsModule, AutoCompleteModule, ButtonModule, SelectModule],
 })
 export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);
@@ -152,6 +144,15 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
     paypal
       .Buttons({
         onClick: (_data, actions) => {
+          // The tournament's payment records are needed to record the payment against them
+          if (this.isLoadingTournaments || this.isLoadingPaymentInfoList) {
+            this.notificationService.showError(
+              'Payment Error',
+              'Still loading payment details, please try again in a moment.',
+              5000,
+            );
+            return actions.reject();
+          }
           if (!this.tournamentPaymentForm.valid) {
             this.notificationService.showError(
               'Payment Error',

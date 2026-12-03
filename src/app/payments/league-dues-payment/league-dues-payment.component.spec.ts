@@ -1,3 +1,4 @@
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
@@ -157,12 +158,42 @@ describe('LeagueDuesPaymentComponent', () => {
     });
   });
 
+  it('shows a placeholder row, not a spinner, until the dues records load', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    fixture.detectChanges();
+    expect(el.querySelector('[aria-label="Loading dues"]')).toBeNull();
+    expect(el.querySelector('form')).not.toBeNull();
+
+    component.isLoadingLeagueDuesPaymentInfoList = true;
+    fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+
+    expect(el.querySelector('p-progressspinner')).toBeNull();
+    expect(el.querySelector('[aria-busy="true"][aria-label="Loading dues"]')).not.toBeNull();
+    expect(el.querySelector('form')).toBeNull();
+    expect(el.textContent).toContain('Cancel');
+  });
+
   describe('PayPal buttons', () => {
     it('refuses to start a payment while the form is incomplete', async () => {
       const actions = clickActions();
       await paypal.config().onClick!({}, actions);
       expect(actions.reject).toHaveBeenCalled();
       expect(notifications.showError).toHaveBeenCalled();
+    });
+
+    it('refuses to start a payment until the dues records have loaded', async () => {
+      fillRow(0, 'Alice', 'Flight Dues');
+      component.isLoadingLeagueDuesPaymentInfoList = true;
+
+      const actions = clickActions();
+      await paypal.config().onClick!({}, actions);
+      expect(actions.reject).toHaveBeenCalled();
+      expect(notifications.showError).toHaveBeenCalledWith(
+        'Payment Error',
+        expect.stringContaining('Still loading'),
+        5000,
+      );
     });
 
     it('lets a complete form through to PayPal', async () => {

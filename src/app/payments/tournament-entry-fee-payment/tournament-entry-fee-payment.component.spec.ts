@@ -1,3 +1,4 @@
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
@@ -93,6 +94,17 @@ describe('TournamentEntryFeePaymentComponent', () => {
     expect(component.isLoadingTournaments).toBe(false);
   });
 
+  it('shows the tournament picker and Cancel while the tournaments load', () => {
+    component.isLoadingTournaments = true;
+    fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('p-progressspinner')).toBeNull();
+    expect(el.querySelector('p-select#tournament')).not.toBeNull();
+    expect(el.textContent).toContain('Cancel');
+  });
+
   it('loads existing entry-fee records when a tournament is chosen', () => {
     chooseTournament();
     expect(component.selectedTournament).toBe(scramble);
@@ -124,6 +136,7 @@ describe('TournamentEntryFeePaymentComponent', () => {
 
     it('rejects the same golfer on two rows', async () => {
       chooseTournament();
+      paymentInfo$.next([]);
       row(0).controls.golfer.setValue('Alice');
       component.addNewGolferPaymentForm();
       row(1).setValue({ golfer: 'Alice', type: 'Non-Member Fee' });
@@ -156,6 +169,26 @@ describe('TournamentEntryFeePaymentComponent', () => {
   });
 
   describe('PayPal buttons', () => {
+    it("refuses to start a payment until the tournament's payment records load", async () => {
+      chooseTournament();
+      row(0).controls.golfer.setValue('Alice');
+      expect(component.tournamentPaymentForm.valid).toBe(true);
+
+      const actions = clickActions();
+      await paypal.config().onClick!({}, actions);
+      expect(actions.reject).toHaveBeenCalled();
+      expect(notifications.showError).toHaveBeenCalledWith(
+        'Payment Error',
+        expect.stringContaining('Still loading'),
+        5000,
+      );
+
+      paymentInfo$.next([]);
+      const retry = clickActions();
+      await paypal.config().onClick!({}, retry);
+      expect(retry.resolve).toHaveBeenCalled();
+    });
+
     it('refuses to start a payment while the form is incomplete', async () => {
       const actions = clickActions();
       await paypal.config().onClick!({}, actions);

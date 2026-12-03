@@ -1,7 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { ButtonModule } from 'primeng/button';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { SkeletonModule } from 'primeng/skeleton';
 import { SelectModule } from 'primeng/select';
 import {
   Component,
@@ -58,7 +58,7 @@ type GolferPaymentForm = FormGroup<{
     ReactiveFormsModule,
     AutoCompleteModule,
     ButtonModule,
-    ProgressSpinnerModule,
+    SkeletonModule,
     SelectModule,
   ],
 })
@@ -99,6 +99,11 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
 
   isLoadingLeagueDuesList = true;
   isLoadingLeagueDuesPaymentInfoList = true;
+
+  /** Until both lists load, the form shows placeholders and payment is blocked. */
+  isLoading(): boolean {
+    return this.isLoadingLeagueDuesList || this.isLoadingLeagueDuesPaymentInfoList;
+  }
 
   /** True while an approved PayPal payment is being saved to our database. */
   readonly recordingPayment = signal(false);
@@ -151,6 +156,15 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
     paypal
       .Buttons({
         onClick: (_data, actions) => {
+          // The dues and payment records are needed to price and record the payment
+          if (this.isLoading()) {
+            this.notificationService.showError(
+              'Payment Error',
+              'Still loading dues details, please try again in a moment.',
+              5000,
+            );
+            return actions.reject();
+          }
           if (!this.golferPaymentsForm.valid) {
             this.notificationService.showError(
               'Payment Error',
