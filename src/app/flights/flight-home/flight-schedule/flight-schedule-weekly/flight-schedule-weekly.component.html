@@ -76,14 +76,8 @@
           }
         </div>
       } @else {
-        <div class="flex flex-col items-center w-full p-10">
-          <p-progress-spinner
-            strokeWidth="4"
-            fill="transparent"
-            animationDuration="2s"
-            [style]="{ width: '100px', height: '100px' }"
-          />
-        </div>
+        <!-- Scorecard-shaped placeholder: hole numbers, par/handicap and a row per golfer -->
+        <app-table-skeleton class="py-2" [rows]="6" [cols]="12" label="Loading scorecard" />
       }
     </div>
   }
