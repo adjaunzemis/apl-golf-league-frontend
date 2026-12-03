@@ -10,7 +10,7 @@ import {
 import { RouterModule } from '@angular/router';
 import { CardModule } from 'primeng/card';
 import { DataViewModule } from 'primeng/dataview';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { SkeletonModule } from 'primeng/skeleton';
 
 import { OfficersService } from '../officers.service';
 import { Committee } from '../../shared/officer.model';
@@ -21,7 +21,7 @@ import { Season } from 'src/app/shared/season.model';
   templateUrl: './officers-dashboard.component.html',
   styleUrl: './officers-dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterModule, CardModule, DataViewModule, ProgressSpinnerModule],
+  imports: [RouterModule, CardModule, DataViewModule, SkeletonModule],
 })
 export class OfficersDashboardComponent implements OnChanges {
   private officersService = inject(OfficersService);
