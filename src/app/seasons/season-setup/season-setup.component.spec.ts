@@ -179,4 +179,30 @@ describe('SeasonSetupComponent', () => {
       expect(component.displayOfficerDialog).toBe(true);
     });
   });
+
+  // PrimeNG 22 ignores legacy pTemplate="..." templates, which left these tables blank (#287)
+  describe('rendering', () => {
+    it('renders a row for each season in the seasons table', () => {
+      fixture.detectChanges();
+      const seasonsTable = (fixture.nativeElement as HTMLElement).querySelector('p-table')!;
+      const rows = Array.from(seasonsTable.querySelectorAll('tbody tr'));
+      expect(rows.map((r) => r.querySelector('td')?.textContent?.trim())).toEqual([
+        '2027',
+        '2026',
+        '2025',
+      ]);
+    });
+
+    it("renders the officer dialog's Cancel and Save buttons", async () => {
+      component.showAddOfficerDialog();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const buttons = Array.from(document.body.querySelectorAll('button')).map((b) =>
+        b.textContent?.trim(),
+      );
+      expect(buttons).toContain('Cancel');
+      expect(buttons).toContain('Save');
+    });
+  });
 });

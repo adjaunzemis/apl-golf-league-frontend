@@ -59,7 +59,7 @@
       styleClass="p-datatable-sm"
       [globalFilterFields]="['golfer_name', 'type', 'status', 'method', 'comment']"
     >
-      <ng-template pTemplate="caption">
+      <ng-template #caption>
         <div class="flex justify-start">
           <p-iconfield iconPosition="right">
             <input
@@ -72,7 +72,7 @@
           </p-iconfield>
         </div>
       </ng-template>
-      <ng-template pTemplate="header">
+      <ng-template #header>
         <tr>
           <th pSortableColumn="golfer_name">
             <div class="flex items-center">
@@ -98,13 +98,13 @@
           <th style="width: 8rem"></th>
         </tr>
       </ng-template>
-      <ng-template pTemplate="body" let-payment let-editing="editing" let-ri="rowIndex">
+      <ng-template #body let-payment let-editing="editing" let-ri="rowIndex">
         <tr [pEditableRow]="payment">
           <td>{{ payment.golfer_name }}</td>
           <td>{{ payment.type }}</td>
           <td>
             <p-celleditor>
-              <ng-template pTemplate="input">
+              <ng-template #input>
                 <p-inputnumber
                   [(ngModel)]="payment.amount_due"
                   mode="currency"
@@ -113,14 +113,14 @@
                   [minFractionDigits]="2"
                 />
               </ng-template>
-              <ng-template pTemplate="output">
+              <ng-template #output>
                 {{ payment.amount_due | currency }}
               </ng-template>
             </p-celleditor>
           </td>
           <td>
             <p-celleditor>
-              <ng-template pTemplate="input">
+              <ng-template #input>
                 <p-inputnumber
                   [(ngModel)]="payment.amount_paid"
                   mode="currency"
@@ -129,14 +129,14 @@
                   [minFractionDigits]="2"
                 />
               </ng-template>
-              <ng-template pTemplate="output">
+              <ng-template #output>
                 {{ payment.amount_paid | currency }}
               </ng-template>
             </p-celleditor>
           </td>
           <td>
             <p-celleditor>
-              <ng-template pTemplate="input">
+              <ng-template #input>
                 <p-select
                   [options]="statusOptions"
                   [(ngModel)]="payment.is_paid"
@@ -145,7 +145,7 @@
                   appendTo="body"
                 />
               </ng-template>
-              <ng-template pTemplate="output">
+              <ng-template #output>
                 @if (payment.is_paid) {
                   <p-tag value="Paid" severity="success" />
                 } @else {
@@ -156,7 +156,7 @@
           </td>
           <td>
             <p-celleditor>
-              <ng-template pTemplate="input">
+              <ng-template #input>
                 <p-select
                   [options]="methodOptions"
                   [(ngModel)]="payment.method"
@@ -165,7 +165,7 @@
                   appendTo="body"
                 />
               </ng-template>
-              <ng-template pTemplate="output">
+              <ng-template #output>
                 @if (payment.method) {
                   <p-tag [value]="payment.method" [severity]="getMethodSeverity(payment.method)" />
                 }
@@ -174,10 +174,10 @@
           </td>
           <td>
             <p-celleditor>
-              <ng-template pTemplate="input">
+              <ng-template #input>
                 <input pInputText type="text" [(ngModel)]="payment.comment" class="w-full" />
               </ng-template>
-              <ng-template pTemplate="output">
+              <ng-template #output>
                 {{ payment.comment }}
               </ng-template>
             </p-celleditor>
@@ -224,7 +224,7 @@
           </td>
         </tr>
       </ng-template>
-      <ng-template pTemplate="emptymessage">
+      <ng-template #emptymessage>
         <tr>
           <td colspan="8" class="text-center p-4">No payments found for the selected season.</td>
         </tr>

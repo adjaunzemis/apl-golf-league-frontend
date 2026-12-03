@@ -31,14 +31,14 @@
 
             <!-- Seasons List -->
             <p-table [value]="seasons" [loading]="loading" responsiveLayout="scroll">
-              <ng-template pTemplate="header">
+              <ng-template #header>
                 <tr>
                   <th>Year</th>
                   <th>Status</th>
                   <th>Action</th>
                 </tr>
               </ng-template>
-              <ng-template pTemplate="body" let-season>
+              <ng-template #body let-season>
                 <tr>
                   <td>{{ season.year }}</td>
                   <td>
@@ -88,7 +88,7 @@
             </div>
 
             <p-table [value]="officers" [loading]="loading" responsiveLayout="scroll">
-              <ng-template pTemplate="header">
+              <ng-template #header>
                 <tr>
                   <th>Name</th>
                   <th>Committee</th>
@@ -97,7 +97,7 @@
                   <th>Action</th>
                 </tr>
               </ng-template>
-              <ng-template pTemplate="body" let-officer>
+              <ng-template #body let-officer>
                 <tr>
                   <td>{{ officer.name }}</td>
                   <td>
@@ -129,14 +129,14 @@
               League Dues entries for the selected season (UI Stub)
             </p>
             <p-table [value]="leagueDues" responsiveLayout="scroll">
-              <ng-template pTemplate="header">
+              <ng-template #header>
                 <tr>
                   <th>Dues Type</th>
                   <th>Amount</th>
                   <th>Action</th>
                 </tr>
               </ng-template>
-              <ng-template pTemplate="body" let-due>
+              <ng-template #body let-due>
                 <tr>
                   <td>{{ due.type }}</td>
                   <td>{{ due.amount | currency }}</td>
@@ -211,7 +211,7 @@
     </div>
   </div>
 
-  <ng-template pTemplate="footer">
+  <ng-template #footer>
     <p-button
       label="Cancel"
       icon="pi pi-times"
