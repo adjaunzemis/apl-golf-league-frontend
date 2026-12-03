@@ -55,7 +55,14 @@ describe.each([
     TestBed.configureTestingModule({
       imports: [component],
       providers: [
-        { provide: PaymentsService, useValue: { [listener]: () => payments$ } },
+        {
+          provide: PaymentsService,
+          useValue: {
+            [listener]: () => payments$,
+            getLeagueDuesPaymentDataList: vi.fn(),
+            getTournamentEntryFeePaymentDataList: vi.fn(),
+          },
+        },
         {
           provide: SeasonsService,
           useValue: { getSeasons: () => of([season]), getActiveSeason: () => of(season) },
