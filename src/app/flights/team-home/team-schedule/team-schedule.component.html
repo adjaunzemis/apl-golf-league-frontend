@@ -3,10 +3,16 @@
     <span class="text-2xl font-semibold">Schedule</span>
   </div>
 
-  <app-flight-schedule-weekly
-    [info]="flightInfo()"
-    [matches]="matches()"
-    [currentWeek]="currentWeek"
-    [numMatchesVisible]="2"
-  />
+  @if (schedule(); as schedule) {
+    <app-flight-schedule-weekly
+      [info]="schedule.info"
+      [matches]="schedule.matches"
+      [currentWeek]="currentWeek()"
+      [numMatchesVisible]="2"
+    />
+  } @else {
+    <div class="px-4 pb-4 pt-2">
+      <app-table-skeleton [rows]="2" [cols]="3" label="Loading schedule" />
+    </div>
+  }
 </p-card>

@@ -1,12 +1,13 @@
-import { Component, OnInit, ChangeDetectionStrategy, input } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, input, viewChild } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { CardModule } from 'primeng/card';
-import { TableModule } from 'primeng/table';
+import { Table, TableModule } from 'primeng/table';
 import { ToggleButtonChangeEvent, ToggleButtonModule } from 'primeng/togglebutton';
 import { SelectModule } from 'primeng/select';
 import { InputTextModule } from 'primeng/inputtext';
 
 import { RoundData } from 'src/app/shared/round.model';
+import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
 
 @Component({
   selector: 'app-team-rounds',
@@ -21,21 +22,26 @@ import { RoundData } from 'src/app/shared/round.model';
     ToggleButtonModule,
     SelectModule,
     InputTextModule,
+    TableSkeletonComponent,
   ],
 })
-export class TeamRoundsComponent implements OnInit {
-  readonly rounds = input.required<RoundData[]>();
+export class TeamRoundsComponent {
+  /** `undefined` while loading. */
+  readonly rounds = input<RoundData[]>();
+  private readonly table = viewChild(Table);
 
-  golferNames!: string[];
+  /** Golfers to filter by, plus a blank option. */
+  readonly golferNames = computed(() => [
+    ...new Set((this.rounds() ?? []).map((round) => round.golfer_name)),
+    '',
+  ]);
 
   scoringMode = 'gross';
   labelScoringModeGross = 'Scoring Mode: Gross';
   labelScoringModeNet = 'Scoring Mode: Net';
 
-  ngOnInit(): void {
-    const roundGolferNames = this.rounds().map((round) => round.golfer_name);
-    this.golferNames = [...new Set(roundGolferNames)];
-    this.golferNames.push('');
+  filterByGolfer(golferName: string | null): void {
+    this.table()?.filterGlobal(golferName, 'contains');
   }
 
   onChangeScoringMode(event: ToggleButtonChangeEvent): void {
