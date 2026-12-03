@@ -7,11 +7,28 @@ import { placeholderWidth, range } from './skeleton-utils';
  * Placeholder for a table while it loads for the first time. For a refresh (rows already showing),
  * keep the rows and use the table's `[loading]` overlay instead.
  *
+ * For a `p-table`, put it in the `#emptymessage` template with `[header]="false"`, so the table's
+ * real caption, search box and column headers stay on screen above the placeholder rows:
+ *
  * ```html
- * @if (loading() && !rows().length) {
- *   <app-table-skeleton [rows]="5" [cols]="4" label="Loading payments" />
- * }
+ * <p-table [value]="rows" [loading]="loading && rows.length > 0">
+ *   ...
+ *   <ng-template #emptymessage>
+ *     <tr>
+ *       <td colspan="4">
+ *         @if (loading) {
+ *           <app-table-skeleton [rows]="5" [cols]="4" [header]="false" label="Loading payments" />
+ *         } @else {
+ *           <div class="text-center p-4">No payments found.</div>
+ *         }
+ *       </td>
+ *     </tr>
+ *   </ng-template>
+ * </p-table>
  * ```
+ *
+ * For a table inside a card whose data hasn't loaded at all, render it in place of the table
+ * (with its own header row) until the data arrives.
  */
 @Component({
   selector: 'app-table-skeleton',

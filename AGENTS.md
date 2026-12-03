@@ -72,6 +72,7 @@ Defines architecture, UI patterns, and expectations for the Angular frontend.
 - Use `undefined` for "not loaded yet" and `[]` for "loaded, empty"; never start a list at `[]` before it loads
 - First load: show a skeleton the same size as the content, inside the real card (title visible, body is the skeleton)
   - Shared presets in `src/app/shared/skeleton/`: `app-table-skeleton`, `app-card-list-skeleton`, `app-stat-block-skeleton`; use `p-skeleton` directly for one-off shapes
+  - Tables: skeleton rows in the `p-table`'s `#emptymessage` template, and `[loading]` only once rows exist (`[loading]="loading && rows.length > 0"`), so the caption and column headers stay real (see `table-skeleton.component.ts`)
 - Refresh (content already showing): keep the content and use a subtle indicator (`p-table [loading]` overlay, `p-select [loading]`)
 - Actions (save, submit, post): keep the button's `[loading]` spinner
 - Forms: never blank the form while a dependency loads; skeleton or disable only the dependent part, and disable submit until its data has loaded
