@@ -9,7 +9,6 @@ import {
 
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
 
 import { FlightInfoComponent } from './flight-info/flight-info.component';
 import { FlightDivisionsComponent } from './flight-divisions/flight-divisions.component';
@@ -34,7 +33,6 @@ import { FlightStatisticsComponent } from './flight-statistics/flight-statistics
   styleUrl: './flight-home.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ProgressSpinnerModule,
     FlightInfoComponent,
     FlightDivisionsComponent,
     FlightStandingsComponent,
@@ -68,16 +66,12 @@ export class FlightHomeComponent implements OnInit, OnDestroy {
     this.infoSub = this.flightsService.getInfoUpdateListener().subscribe((result) => {
       this.cdr.markForCheck();
       this.info = result;
-      if (this.info.name.toLowerCase().includes('playoff')) {
-        // TODO: Add playoff bracket component
-      } else {
-        this.standingsSub = this.flightsService
-          .getStandingsUpdateListener()
-          .subscribe((standingsResult) => {
-            this.cdr.markForCheck();
-            this.standings = standingsResult;
-          });
-      }
+    });
+    // Playoff flights hide standings (TODO: add a playoff bracket component). Subscribe up front
+    // anyway, so standings that arrive before the info aren't missed.
+    this.standingsSub = this.flightsService.getStandingsUpdateListener().subscribe((result) => {
+      this.cdr.markForCheck();
+      this.standings = result;
     });
     this.divisionsSub = this.flightsService.getDivisionsUpdateListener().subscribe((result) => {
       this.cdr.markForCheck();
@@ -106,6 +100,15 @@ export class FlightHomeComponent implements OnInit, OnDestroy {
         console.log('[FlightHomeComponent] Processing route with query parameter: id=' + params.id);
         const flightId = params.id;
 
+        // Back to "not loaded" so each section shows its skeleton until its own data arrives.
+        this.info = undefined;
+        this.divisions = undefined;
+        this.teams = undefined;
+        this.substitutes = undefined;
+        this.standings = undefined;
+        this.statistics = undefined;
+        this.matches = undefined;
+
         this.flightsService.getInfo(flightId);
         this.flightsService.getDivisions(flightId);
         this.flightsService.getTeams(flightId);
@@ -125,5 +128,10 @@ export class FlightHomeComponent implements OnInit, OnDestroy {
     this.standingsSub.unsubscribe();
     this.statisticsSub.unsubscribe();
     this.matchesSub.unsubscribe();
+  }
+
+  /** Playoff flights have no standings table. Unknown (false) until the info loads. */
+  isPlayoff(): boolean {
+    return !!this.info?.name.toLowerCase().includes('playoff');
   }
 }

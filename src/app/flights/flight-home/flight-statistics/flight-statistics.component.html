@@ -8,7 +8,7 @@
       <p-togglebutton
         class="font-semibold"
         [onLabel]="labelFilterLowMatchCountDisabled"
-        [offLabel]="labelFilterLowMatchCountEnabled"
+        [offLabel]="labelFilterLowMatchCountEnabled()"
         (onChange)="onChangeFilterLowMatchCount($event)"
       />
     }
@@ -30,203 +30,209 @@
     />
   </div>
 
-  <p-tabs class="pt-2" value="0">
-    <p-tablist>
-      <p-tab class="px-8 py-2" value="0">General</p-tab>
-      <p-tab class="px-8 py-2" value="1">Scoring</p-tab>
-      <p-tab class="px-8 py-2" value="2">By Hole Type</p-tab>
-    </p-tablist>
+  @if (displayStatistics(); as rows) {
+    <p-tabs class="pt-2" value="0">
+      <p-tablist>
+        <p-tab class="px-8 py-2" value="0">General</p-tab>
+        <p-tab class="px-8 py-2" value="1">Scoring</p-tab>
+        <p-tab class="px-8 py-2" value="2">By Hole Type</p-tab>
+      </p-tablist>
 
-    <p-tabpanels>
-      <p-tabpanel value="0">
-        <p-table
-          #dt
-          [value]="displayStatistics"
-          dataKey="golfer_id"
-          sortField="avg_points_won"
-          [sortOrder]="-1"
-          stripedRows
-          selectionMode="single"
-          [paginator]="pagination()"
-          [rows]="10"
-        >
-          <ng-template #header>
-            <tr>
-              <th rowspan="2" class="align-bottom w-50" pSortableColumn="golfer_name">
-                Name <p-sorticon field="golfer_name" />
-              </th>
-              <th rowspan="2" class="align-bottom" pSortableColumn="num_matches">
-                Matches <p-sorticon field="num_matches" />
-              </th>
-              <th rowspan="2" pSortableColumn="points_won">
-                <div>Total Points</div>
-                <div>Won <p-sorticon field="points_won" /></div>
-              </th>
-              <th rowspan="2" pSortableColumn="avg_points_won">
-                <div>Avg. Points</div>
-                <div>Won <p-sorticon field="avg_points_won" /></div>
-              </th>
-              <th rowspan="2" pSortableColumn="avg_score">
-                <div>Avg. {{ scoringMode | titlecase }}</div>
-                <div>Score <p-sorticon field="avg_score" /></div>
-              </th>
-              <th rowspan="2" pSortableColumn="avg_score_to_par">
-                <div>Avg. {{ scoringMode | titlecase }}</div>
-                <div>Score To Par <p-sorticon field="avg_score_to_par" /></div>
-              </th>
-            </tr>
-          </ng-template>
-          <ng-template #body let-golfer>
-            <tr [pSelectableRow]="golfer">
-              <td>{{ golfer.golfer_name }}</td>
-              <td>{{ golfer.num_matches }}</td>
-              <td>{{ golfer.points_won | number: '1.1-1' }}</td>
-              <td>{{ golfer.avg_points_won | number: '1.2-2' }}</td>
-              <td>{{ golfer.avg_score | number: '1.2-2' }}</td>
-              <td>
-                {{ golfer.avg_score_to_par >= 0 ? '+' : ''
-                }}{{ golfer.avg_score_to_par | number: '1.2-2' }}
-              </td>
-            </tr>
-          </ng-template>
-        </p-table>
-      </p-tabpanel>
+      <p-tabpanels>
+        <p-tabpanel value="0">
+          <p-table
+            #dt
+            [value]="rows"
+            dataKey="golfer_id"
+            sortField="avg_points_won"
+            [sortOrder]="-1"
+            stripedRows
+            selectionMode="single"
+            [paginator]="pagination()"
+            [rows]="10"
+          >
+            <ng-template #header>
+              <tr>
+                <th rowspan="2" class="align-bottom w-50" pSortableColumn="golfer_name">
+                  Name <p-sorticon field="golfer_name" />
+                </th>
+                <th rowspan="2" class="align-bottom" pSortableColumn="num_matches">
+                  Matches <p-sorticon field="num_matches" />
+                </th>
+                <th rowspan="2" pSortableColumn="points_won">
+                  <div>Total Points</div>
+                  <div>Won <p-sorticon field="points_won" /></div>
+                </th>
+                <th rowspan="2" pSortableColumn="avg_points_won">
+                  <div>Avg. Points</div>
+                  <div>Won <p-sorticon field="avg_points_won" /></div>
+                </th>
+                <th rowspan="2" pSortableColumn="avg_score">
+                  <div>Avg. {{ scoringMode() | titlecase }}</div>
+                  <div>Score <p-sorticon field="avg_score" /></div>
+                </th>
+                <th rowspan="2" pSortableColumn="avg_score_to_par">
+                  <div>Avg. {{ scoringMode() | titlecase }}</div>
+                  <div>Score To Par <p-sorticon field="avg_score_to_par" /></div>
+                </th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-golfer>
+              <tr [pSelectableRow]="golfer">
+                <td>{{ golfer.golfer_name }}</td>
+                <td>{{ golfer.num_matches }}</td>
+                <td>{{ golfer.points_won | number: '1.1-1' }}</td>
+                <td>{{ golfer.avg_points_won | number: '1.2-2' }}</td>
+                <td>{{ golfer.avg_score | number: '1.2-2' }}</td>
+                <td>
+                  {{ golfer.avg_score_to_par >= 0 ? '+' : ''
+                  }}{{ golfer.avg_score_to_par | number: '1.2-2' }}
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </p-tabpanel>
 
-      <p-tabpanel value="1">
-        <p-table
-          #dt
-          [value]="displayStatistics"
-          dataKey="golfer_id"
-          stripedRows
-          selectionMode="single"
-          [paginator]="true"
-          [rows]="10"
-        >
-          <ng-template #header>
-            <tr>
-              <th rowspan="2" class="align-bottom w-50" pSortableColumn="golfer_name">
-                Name <p-sorticon field="golfer_name" />
-              </th>
-              <th rowspan="2" class="align-bottom" pSortableColumn="num_holes">
-                Holes <p-sorticon field="num_holes" />
-              </th>
-              <th rowspan="2" class="align-bottom" pSortableColumn="num_aces">
-                Aces <p-sorticon field="num_aces" />
-              </th>
-              <th rowspan="2" pSortableColumn="num_albatrosses">
-                <div>Double</div>
-                <div>Eagles <p-sorticon field="num_albatrosses" /></div>
-              </th>
-              <th rowspan="2" class="align-bottom" pSortableColumn="num_eagles">
-                Eagles <p-sorticon field="num_eagles" />
-              </th>
-              <th rowspan="2" class="align-bottom" pSortableColumn="num_birdies">
-                Birdies <p-sorticon field="num_birdies" />
-              </th>
-              <th rowspan="2" class="align-bottom" pSortableColumn="num_pars">
-                Pars <p-sorticon field="num_pars" />
-              </th>
-              <th rowspan="2" class="align-bottom" pSortableColumn="num_bogeys">
-                Bogeys <p-sorticon field="num_bogeys" />
-              </th>
-              <th rowspan="2" pSortableColumn="num_double_bogeys">
-                <div>Double</div>
-                <div>Bogeys <p-sorticon field="num_double_bogeys" /></div>
-              </th>
-              <th rowspan="2" class="align-bottom" pSortableColumn="num_others">
-                Others <p-sorticon field="num_others" />
-              </th>
-            </tr>
-          </ng-template>
-          <ng-template #body let-golfer>
-            <tr [pSelectableRow]="golfer">
-              <td>{{ golfer.golfer_name }}</td>
-              <td>{{ golfer.num_holes }}</td>
-              <td>{{ golfer.num_aces }}</td>
-              <td>{{ golfer.num_albatrosses }}</td>
-              <td>{{ golfer.num_eagles }}</td>
-              <td>{{ golfer.num_birdies }}</td>
-              <td>{{ golfer.num_pars }}</td>
-              <td>{{ golfer.num_bogeys }}</td>
-              <td>{{ golfer.num_double_bogeys }}</td>
-              <td>{{ golfer.num_others }}</td>
-            </tr>
-          </ng-template>
-        </p-table>
-      </p-tabpanel>
+        <p-tabpanel value="1">
+          <p-table
+            #dt
+            [value]="rows"
+            dataKey="golfer_id"
+            stripedRows
+            selectionMode="single"
+            [paginator]="true"
+            [rows]="10"
+          >
+            <ng-template #header>
+              <tr>
+                <th rowspan="2" class="align-bottom w-50" pSortableColumn="golfer_name">
+                  Name <p-sorticon field="golfer_name" />
+                </th>
+                <th rowspan="2" class="align-bottom" pSortableColumn="num_holes">
+                  Holes <p-sorticon field="num_holes" />
+                </th>
+                <th rowspan="2" class="align-bottom" pSortableColumn="num_aces">
+                  Aces <p-sorticon field="num_aces" />
+                </th>
+                <th rowspan="2" pSortableColumn="num_albatrosses">
+                  <div>Double</div>
+                  <div>Eagles <p-sorticon field="num_albatrosses" /></div>
+                </th>
+                <th rowspan="2" class="align-bottom" pSortableColumn="num_eagles">
+                  Eagles <p-sorticon field="num_eagles" />
+                </th>
+                <th rowspan="2" class="align-bottom" pSortableColumn="num_birdies">
+                  Birdies <p-sorticon field="num_birdies" />
+                </th>
+                <th rowspan="2" class="align-bottom" pSortableColumn="num_pars">
+                  Pars <p-sorticon field="num_pars" />
+                </th>
+                <th rowspan="2" class="align-bottom" pSortableColumn="num_bogeys">
+                  Bogeys <p-sorticon field="num_bogeys" />
+                </th>
+                <th rowspan="2" pSortableColumn="num_double_bogeys">
+                  <div>Double</div>
+                  <div>Bogeys <p-sorticon field="num_double_bogeys" /></div>
+                </th>
+                <th rowspan="2" class="align-bottom" pSortableColumn="num_others">
+                  Others <p-sorticon field="num_others" />
+                </th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-golfer>
+              <tr [pSelectableRow]="golfer">
+                <td>{{ golfer.golfer_name }}</td>
+                <td>{{ golfer.num_holes }}</td>
+                <td>{{ golfer.num_aces }}</td>
+                <td>{{ golfer.num_albatrosses }}</td>
+                <td>{{ golfer.num_eagles }}</td>
+                <td>{{ golfer.num_birdies }}</td>
+                <td>{{ golfer.num_pars }}</td>
+                <td>{{ golfer.num_bogeys }}</td>
+                <td>{{ golfer.num_double_bogeys }}</td>
+                <td>{{ golfer.num_others }}</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </p-tabpanel>
 
-      <p-tabpanel value="2">
-        <p-table
-          #dt
-          [value]="displayStatistics"
-          dataKey="golfer_id"
-          stripedRows
-          selectionMode="single"
-          [paginator]="true"
-          [rows]="10"
-        >
-          <ng-template #header>
-            <tr>
-              <th rowspan="2" class="align-bottom w-50" pSortableColumn="golfer_name">
-                Name <p-sorticon field="golfer_name" />
-              </th>
-              <th rowspan="2" pSortableColumn="num_par_3_holes">
-                <div>Par 3</div>
-                <div>Holes <p-sorticon field="num_par_3_holes" /></div>
-              </th>
-              <th rowspan="2" pSortableColumn="avg_par_3_score">
-                <div>Par 3 Avg.</div>
-                <div>
-                  {{ scoringMode | titlecase }} Score <p-sorticon field="avg_par_3_score" />
-                </div>
-              </th>
-              <th rowspan="2" pSortableColumn="num_par_4_holes">
-                <div>Par 4</div>
-                <div>Holes <p-sorticon field="num_par_4_holes" /></div>
-              </th>
-              <th rowspan="2" pSortableColumn="avg_par_4_score">
-                <div>Par 4 Avg.</div>
-                <div>
-                  {{ scoringMode | titlecase }} Score <p-sorticon field="avg_par_4_score" />
-                </div>
-              </th>
-              <th rowspan="2" pSortableColumn="num_par_5_holes">
-                <div>Par 5</div>
-                <div>Holes <p-sorticon field="num_par_5_holes" /></div>
-              </th>
-              <th rowspan="2" pSortableColumn="avg_par_5_score">
-                <div>Par 5 Avg.</div>
-                <div>
-                  {{ scoringMode | titlecase }} Score <p-sorticon field="avg_par_5_score" />
-                </div>
-              </th>
-            </tr>
-          </ng-template>
-          <ng-template #body let-golfer>
-            <tr [pSelectableRow]="golfer">
-              <td>{{ golfer.golfer_name }}</td>
-              <td>{{ golfer.num_par_3_holes }}</td>
-              <td>
-                {{ golfer.avg_par_3_score | number: '1.2-2' }} ({{
-                  golfer.avg_par_3_score >= 3 ? '+' : ''
-                }}{{ golfer.avg_par_3_score - 3 | number: '1.2-2' }})
-              </td>
-              <td>{{ golfer.num_par_4_holes }}</td>
-              <td>
-                {{ golfer.avg_par_4_score | number: '1.2-2' }} ({{
-                  golfer.avg_par_4_score >= 4 ? '+' : ''
-                }}{{ golfer.avg_par_4_score - 4 | number: '1.2-2' }})
-              </td>
-              <td>{{ golfer.num_par_5_holes }}</td>
-              <td>
-                {{ golfer.avg_par_5_score | number: '1.2-2' }} ({{
-                  golfer.avg_par_5_score >= 5 ? '+' : ''
-                }}{{ golfer.avg_par_5_score - 5 | number: '1.2-2' }})
-              </td>
-            </tr>
-          </ng-template>
-        </p-table>
-      </p-tabpanel>
-    </p-tabpanels>
-  </p-tabs>
+        <p-tabpanel value="2">
+          <p-table
+            #dt
+            [value]="rows"
+            dataKey="golfer_id"
+            stripedRows
+            selectionMode="single"
+            [paginator]="true"
+            [rows]="10"
+          >
+            <ng-template #header>
+              <tr>
+                <th rowspan="2" class="align-bottom w-50" pSortableColumn="golfer_name">
+                  Name <p-sorticon field="golfer_name" />
+                </th>
+                <th rowspan="2" pSortableColumn="num_par_3_holes">
+                  <div>Par 3</div>
+                  <div>Holes <p-sorticon field="num_par_3_holes" /></div>
+                </th>
+                <th rowspan="2" pSortableColumn="avg_par_3_score">
+                  <div>Par 3 Avg.</div>
+                  <div>
+                    {{ scoringMode() | titlecase }} Score <p-sorticon field="avg_par_3_score" />
+                  </div>
+                </th>
+                <th rowspan="2" pSortableColumn="num_par_4_holes">
+                  <div>Par 4</div>
+                  <div>Holes <p-sorticon field="num_par_4_holes" /></div>
+                </th>
+                <th rowspan="2" pSortableColumn="avg_par_4_score">
+                  <div>Par 4 Avg.</div>
+                  <div>
+                    {{ scoringMode() | titlecase }} Score <p-sorticon field="avg_par_4_score" />
+                  </div>
+                </th>
+                <th rowspan="2" pSortableColumn="num_par_5_holes">
+                  <div>Par 5</div>
+                  <div>Holes <p-sorticon field="num_par_5_holes" /></div>
+                </th>
+                <th rowspan="2" pSortableColumn="avg_par_5_score">
+                  <div>Par 5 Avg.</div>
+                  <div>
+                    {{ scoringMode() | titlecase }} Score <p-sorticon field="avg_par_5_score" />
+                  </div>
+                </th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-golfer>
+              <tr [pSelectableRow]="golfer">
+                <td>{{ golfer.golfer_name }}</td>
+                <td>{{ golfer.num_par_3_holes }}</td>
+                <td>
+                  {{ golfer.avg_par_3_score | number: '1.2-2' }} ({{
+                    golfer.avg_par_3_score >= 3 ? '+' : ''
+                  }}{{ golfer.avg_par_3_score - 3 | number: '1.2-2' }})
+                </td>
+                <td>{{ golfer.num_par_4_holes }}</td>
+                <td>
+                  {{ golfer.avg_par_4_score | number: '1.2-2' }} ({{
+                    golfer.avg_par_4_score >= 4 ? '+' : ''
+                  }}{{ golfer.avg_par_4_score - 4 | number: '1.2-2' }})
+                </td>
+                <td>{{ golfer.num_par_5_holes }}</td>
+                <td>
+                  {{ golfer.avg_par_5_score | number: '1.2-2' }} ({{
+                    golfer.avg_par_5_score >= 5 ? '+' : ''
+                  }}{{ golfer.avg_par_5_score - 5 | number: '1.2-2' }})
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
+  } @else {
+    <div class="px-4 pb-4 pt-2">
+      <app-table-skeleton [rows]="6" [cols]="8" label="Loading statistics" />
+    </div>
+  }
 </p-card>

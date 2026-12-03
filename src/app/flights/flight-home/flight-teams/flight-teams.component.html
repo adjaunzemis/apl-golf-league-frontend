@@ -2,7 +2,7 @@
   <div class="flex flex-row px-4 py-4">
     <span class="text-2xl font-semibold">Teams</span>
     <div class="mx-auto"></div>
-    @if (showFlightEmailButton()) {
+    @if (showFlightEmailButton() && teams()) {
       <a class="p-button hidden md:block" href="mailto:{{ getFlightEmailList() }}">
         <span class="text-sm pi pi-send pr-2"></span>
         <span>Flight</span>
@@ -10,97 +10,107 @@
     }
   </div>
 
-  <p-accordion
-    [multiple]="teamMultiSelect()"
-    (onOpen)="onTeamSelected($event)"
-    (onClose)="onTeamDeselected()"
-  >
-    @if (substitutes.length > 0) {
-      <p-accordion-panel [value]="-1">
-        <p-accordion-header class="font-semibold px-4 py-2">Substitutes</p-accordion-header>
-        <p-accordion-content>
-          <div class="flex flex-col items-end w-full py-1">
-            <a class="p-button contactButton" href="mailto:{{ getSubstitutesEmailList() }}">
-              <span class="text-sm pi pi-send"></span>
-            </a>
-          </div>
-          <p-table
-            [value]="substitutes"
-            stripedRows
-            selectionMode="single"
-            dataKey="golfer_id"
-            [(selection)]="selectedGolfer"
-            (onRowSelect)="onGolferSelected()"
-          >
-            <ng-template #header>
-              <tr>
-                <th>Golfer</th>
-                <th>Role</th>
-                <th>Division</th>
-                <th>Hcp</th>
-              </tr>
-            </ng-template>
-            <ng-template #body let-golfer>
-              <tr [pSelectableRow]="golfer">
-                <td class="font-semibold">{{ golfer.name }}</td>
-                <td>{{ golfer.role }}</td>
-                <td>{{ golfer.division }}</td>
-                <td>
-                  {{ golfer.handicap_index ? (golfer.handicap_index | number: '1.1-1') : '--' }}
-                </td>
-              </tr>
-            </ng-template>
-          </p-table>
-        </p-accordion-content>
-      </p-accordion-panel>
-    }
-    @for (team of teams(); track team; let idx = $index) {
-      <p-accordion-panel [value]="idx">
-        <p-accordion-header class="font-semibold px-4 py-2">
-          <span>{{ team.name }}</span>
-        </p-accordion-header>
-        <p-accordion-content>
-          @if (linkTeamHome || showTeamEmailButton) {
-            <div class="flex flex-row justify-end w-full py-1">
-              @if (linkTeamHome) {
-                <p-button icon="pi pi-home" class="text-sm" (onClick)="onTeamHomeSelected(team)" />
-              }
-              @if (showTeamEmailButton) {
-                <a class="p-button contactButton" href="mailto:{{ getTeamEmailList(team) }}">
-                  <span class="text-sm pi pi-send"></span>
-                </a>
-              }
+  @if (teams(); as teams) {
+    <p-accordion
+      [multiple]="teamMultiSelect()"
+      (onOpen)="onTeamSelected($event)"
+      (onClose)="onTeamDeselected()"
+    >
+      @if (substitutes.length > 0) {
+        <p-accordion-panel [value]="-1">
+          <p-accordion-header class="font-semibold px-4 py-2">Substitutes</p-accordion-header>
+          <p-accordion-content>
+            <div class="flex flex-col items-end w-full py-1">
+              <a class="p-button contactButton" href="mailto:{{ getSubstitutesEmailList() }}">
+                <span class="text-sm pi pi-send"></span>
+              </a>
             </div>
-          }
-          <p-table
-            [value]="team.golfers"
-            stripedRows
-            selectionMode="single"
-            dataKey="golfer_id"
-            [(selection)]="selectedGolfer"
-            (onRowSelect)="onGolferSelected()"
-          >
-            <ng-template #header>
-              <tr>
-                <th>Golfer</th>
-                <th>Role</th>
-                <th>Division</th>
-                <th>Hcp</th>
-              </tr>
-            </ng-template>
-            <ng-template #body let-golfer>
-              <tr [pSelectableRow]="golfer">
-                <td class="font-semibold">{{ golfer.name }}</td>
-                <td>{{ golfer.role }}</td>
-                <td>{{ golfer.division }}</td>
-                <td>
-                  {{ golfer.handicap_index ? (golfer.handicap_index | number: '1.1-1') : '--' }}
-                </td>
-              </tr>
-            </ng-template>
-          </p-table>
-        </p-accordion-content>
-      </p-accordion-panel>
-    }
-  </p-accordion>
+            <p-table
+              [value]="substitutes"
+              stripedRows
+              selectionMode="single"
+              dataKey="golfer_id"
+              [(selection)]="selectedGolfer"
+              (onRowSelect)="onGolferSelected()"
+            >
+              <ng-template #header>
+                <tr>
+                  <th>Golfer</th>
+                  <th>Role</th>
+                  <th>Division</th>
+                  <th>Hcp</th>
+                </tr>
+              </ng-template>
+              <ng-template #body let-golfer>
+                <tr [pSelectableRow]="golfer">
+                  <td class="font-semibold">{{ golfer.name }}</td>
+                  <td>{{ golfer.role }}</td>
+                  <td>{{ golfer.division }}</td>
+                  <td>
+                    {{ golfer.handicap_index ? (golfer.handicap_index | number: '1.1-1') : '--' }}
+                  </td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </p-accordion-content>
+        </p-accordion-panel>
+      }
+      @for (team of teams; track team; let idx = $index) {
+        <p-accordion-panel [value]="idx">
+          <p-accordion-header class="font-semibold px-4 py-2">
+            <span>{{ team.name }}</span>
+          </p-accordion-header>
+          <p-accordion-content>
+            @if (linkTeamHome || showTeamEmailButton) {
+              <div class="flex flex-row justify-end w-full py-1">
+                @if (linkTeamHome) {
+                  <p-button
+                    icon="pi pi-home"
+                    class="text-sm"
+                    (onClick)="onTeamHomeSelected(team)"
+                  />
+                }
+                @if (showTeamEmailButton) {
+                  <a class="p-button contactButton" href="mailto:{{ getTeamEmailList(team) }}">
+                    <span class="text-sm pi pi-send"></span>
+                  </a>
+                }
+              </div>
+            }
+            <p-table
+              [value]="team.golfers"
+              stripedRows
+              selectionMode="single"
+              dataKey="golfer_id"
+              [(selection)]="selectedGolfer"
+              (onRowSelect)="onGolferSelected()"
+            >
+              <ng-template #header>
+                <tr>
+                  <th>Golfer</th>
+                  <th>Role</th>
+                  <th>Division</th>
+                  <th>Hcp</th>
+                </tr>
+              </ng-template>
+              <ng-template #body let-golfer>
+                <tr [pSelectableRow]="golfer">
+                  <td class="font-semibold">{{ golfer.name }}</td>
+                  <td>{{ golfer.role }}</td>
+                  <td>{{ golfer.division }}</td>
+                  <td>
+                    {{ golfer.handicap_index ? (golfer.handicap_index | number: '1.1-1') : '--' }}
+                  </td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </p-accordion-content>
+        </p-accordion-panel>
+      }
+    </p-accordion>
+  } @else {
+    <div class="px-4 pb-4">
+      <app-table-skeleton [rows]="6" [cols]="1" [header]="false" label="Loading teams" />
+    </div>
+  }
 </p-card>

@@ -1,5 +1,5 @@
-@if (info) {
-  <p-card>
+<p-card>
+  @if (info) {
     <div class="flex flex-col justify-center p-4">
       <div class="flex flex-row flex-1 justify-center items-center ml-2">
         <div class="w-30">
@@ -73,5 +73,24 @@
         </div>
       </div>
     </div>
-  </p-card>
-}
+  } @else {
+    <div
+      class="flex flex-col items-center gap-3 p-4"
+      role="status"
+      aria-busy="true"
+      aria-label="Loading flight"
+    >
+      <div class="flex flex-row items-center gap-4 w-full">
+        <p-skeleton size="6rem" />
+        <div class="flex flex-col gap-2 flex-1 items-center">
+          <p-skeleton width="80%" height="1.5rem" />
+          <p-skeleton width="60%" height="1rem" />
+          <p-skeleton width="50%" height="1rem" />
+        </div>
+      </div>
+      <p-skeleton class="mt-2" width="70%" height="1rem" />
+      <p-skeleton width="60%" height="1rem" />
+      <p-skeleton class="mt-2" width="10rem" height="2.25rem" />
+    </div>
+  }
+</p-card>
