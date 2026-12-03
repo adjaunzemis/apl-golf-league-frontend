@@ -12,12 +12,12 @@ import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { CardModule } from 'primeng/card';
 import { TableModule, TableRowSelectEvent } from 'primeng/table';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TagModule } from 'primeng/tag';
 import { InputTextModule } from 'primeng/inputtext';
 
 import { GolfersService } from '../golfers.service';
 import { Golfer, GolferAffiliation } from '../../shared/golfer.model';
+import { TableSkeletonComponent } from '../../shared/skeleton/table-skeleton.component';
 
 @Component({
   selector: 'app-golfer-search',
@@ -30,7 +30,7 @@ import { Golfer, GolferAffiliation } from '../../shared/golfer.model';
     CardModule,
     TableModule,
     TagModule,
-    ProgressSpinnerModule,
+    TableSkeletonComponent,
     InputTextModule,
   ],
 })
@@ -38,7 +38,7 @@ export class GolferSearchComponent implements OnInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);
   isLoading = true;
 
-  golfers!: Golfer[];
+  golfers: Golfer[] = [];
   private golfersSub: Subscription;
 
   affiliations!: GolferAffiliation[];

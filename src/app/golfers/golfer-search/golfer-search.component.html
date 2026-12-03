@@ -22,7 +22,7 @@
       [rowsPerPageOptions]="[25, 50, 100]"
       [paginator]="true"
       [tableStyle]="{ 'min-width': '50rem' }"
-      [loading]="isLoading"
+      [loading]="isLoading && golfers.length > 0"
       selectionMode="single"
       (onRowSelect)="onRowSelect($event)"
     >
@@ -55,6 +55,17 @@
               <a class="p-button" href="mailto:{{ golfer.email | lowercase }}">
                 <span class="pi pi-send"></span>
               </a>
+            }
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="4">
+            @if (isLoading) {
+              <app-table-skeleton [rows]="10" [cols]="4" [header]="false" label="Loading golfers" />
+            } @else {
+              <div class="text-center p-4">No golfers found.</div>
             }
           </td>
         </tr>

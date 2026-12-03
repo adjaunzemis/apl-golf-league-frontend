@@ -30,7 +30,11 @@
             </div>
 
             <!-- Seasons List -->
-            <p-table [value]="seasons" [loading]="loading" responsiveLayout="scroll">
+            <p-table
+              [value]="seasons"
+              [loading]="loading && seasons.length > 0"
+              responsiveLayout="scroll"
+            >
               <ng-template #header>
                 <tr>
                   <th>Year</th>
@@ -62,6 +66,22 @@
                   </td>
                 </tr>
               </ng-template>
+              <ng-template #emptymessage>
+                <tr>
+                  <td colspan="3">
+                    @if (loading) {
+                      <app-table-skeleton
+                        [rows]="4"
+                        [cols]="3"
+                        [header]="false"
+                        label="Loading seasons"
+                      />
+                    } @else {
+                      <div class="text-center p-4">No seasons yet.</div>
+                    }
+                  </td>
+                </tr>
+              </ng-template>
             </p-table>
           </div>
         </p-tabpanel>
@@ -87,7 +107,11 @@
               ></p-button>
             </div>
 
-            <p-table [value]="officers" [loading]="loading" responsiveLayout="scroll">
+            <p-table
+              [value]="officers"
+              [loading]="loading && officers.length > 0"
+              responsiveLayout="scroll"
+            >
               <ng-template #header>
                 <tr>
                   <th>Name</th>
@@ -116,6 +140,22 @@
                       size="small"
                       (onClick)="showEditOfficerDialog(officer)"
                     ></p-button>
+                  </td>
+                </tr>
+              </ng-template>
+              <ng-template #emptymessage>
+                <tr>
+                  <td colspan="5">
+                    @if (loading) {
+                      <app-table-skeleton
+                        [rows]="4"
+                        [cols]="5"
+                        [header]="false"
+                        label="Loading officers"
+                      />
+                    } @else {
+                      <div class="text-center p-4">No officers for this year.</div>
+                    }
                   </td>
                 </tr>
               </ng-template>

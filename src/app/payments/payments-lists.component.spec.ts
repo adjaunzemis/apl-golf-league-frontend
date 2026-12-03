@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Type } from '@angular/core';
+import { ChangeDetectorRef, Type } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { Subject, of } from 'rxjs';
 
@@ -107,6 +107,34 @@ describe.each([
     show([]);
     expect(bodyRows().length).toBe(1);
     expect(bodyRows()[0].textContent).toContain(emptyText);
+  });
+
+  describe('loading (#283)', () => {
+    type ListState = { isLoading: boolean; selectedTournament?: unknown };
+    const setLoading = () => {
+      const list = fixture.componentInstance as ListState;
+      list.isLoading = true;
+      if ('selectedTournament' in list) list.selectedTournament = { id: 8 };
+      fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+      fixture.detectChanges();
+    };
+
+    it('shows skeleton rows under the real headers on the first load', () => {
+      show([]);
+      setLoading();
+      expect(el.querySelector('[aria-busy="true"][aria-label="Loading payments"]')).not.toBeNull();
+      expect(el.textContent).not.toContain(emptyText);
+      expect(el.querySelector('input[placeholder="Search..."]')).not.toBeNull();
+      expect(el.querySelector('.p-datatable-mask')).toBeNull();
+    });
+
+    it('keeps the rows and shows the overlay on a refresh', () => {
+      show([payment(1, 'Alice')]);
+      setLoading();
+      expect(bodyRows()[0].textContent).toContain('Alice');
+      expect(el.querySelector('.p-datatable-mask')).not.toBeNull();
+      expect(el.querySelector('[aria-label="Loading payments"]')).toBeNull();
+    });
   });
 
   it('opens cell editors when a row is edited', () => {

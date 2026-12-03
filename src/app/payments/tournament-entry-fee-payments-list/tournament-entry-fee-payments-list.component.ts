@@ -28,6 +28,7 @@ import { TournamentsService } from '../../tournaments/tournaments.service';
 import { TournamentEntryFeePaymentData } from '../../shared/payment.model';
 import { Season } from '../../shared/season.model';
 import { TournamentInfo } from '../../shared/tournament.model';
+import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
 
 @Component({
   selector: 'app-tournament-entry-fee-payments-list',
@@ -45,6 +46,7 @@ import { TournamentInfo } from '../../shared/tournament.model';
     SelectModule,
     TableModule,
     TagModule,
+    TableSkeletonComponent,
   ],
   templateUrl: './tournament-entry-fee-payments-list.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -136,6 +138,7 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
 
   onTournamentChange(): void {
     if (this.selectedTournament) {
+      this.payments = []; // a new tournament: skeleton rows, not the old one's rows
       this.fetchPayments();
     }
   }

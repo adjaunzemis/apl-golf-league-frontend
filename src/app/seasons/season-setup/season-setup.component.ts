@@ -24,6 +24,7 @@ import { OfficersService } from '../../officers/officers.service';
 import { Committee, Officer } from '../../shared/officer.model';
 import { GolfersService } from '../../golfers/golfers.service';
 import { Golfer } from '../../shared/golfer.model';
+import { TableSkeletonComponent } from '../../shared/skeleton/table-skeleton.component';
 
 @Component({
   selector: 'app-season-setup',
@@ -42,6 +43,7 @@ import { Golfer } from '../../shared/golfer.model';
     TableModule,
     TabsModule,
     TagModule,
+    TableSkeletonComponent,
   ],
 })
 export class SeasonSetupComponent implements OnInit {
