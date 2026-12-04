@@ -70,21 +70,17 @@
     <div class="flex flex-col lg:flex-row flex-stretch justify-center gap-4">
       <div class="flex flex-col flex-stretch gap-4">
         <app-flight-info [info]="selectedFlight" />
-        @if (selectedFlightTeams) {
-          <app-flight-teams
-            [teams]="selectedFlightTeams"
-            [teamMultiSelect]="false"
-            [linkTeamHome]="false"
-            [linkGolferHome]="false"
-            [showFlightEmailButton]="false"
-            (teamSelected)="handleTeamSelectionChange($event)"
-          />
-        }
+        <app-flight-teams
+          [teams]="selectedFlightTeams"
+          [teamMultiSelect]="false"
+          [linkTeamHome]="false"
+          [linkGolferHome]="false"
+          [showFlightEmailButton]="false"
+          (teamSelected)="handleTeamSelectionChange($event)"
+        />
       </div>
       <div class="flex flex-col flex-stretch gap-4">
-        @if (selectedFlightDivisions) {
-          <app-flight-divisions class="hidden lg:block" [divisions]="selectedFlightDivisions" />
-        }
+        <app-flight-divisions class="hidden lg:block" [divisions]="selectedFlightDivisions" />
         @if (allGolfers.error() && !golfers()) {
           <p-card>
             <app-section-error

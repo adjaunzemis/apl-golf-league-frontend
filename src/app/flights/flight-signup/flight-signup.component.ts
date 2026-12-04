@@ -222,6 +222,14 @@ export class FlightSignupComponent implements OnInit, OnDestroy {
     if (!(this.isUserAdmin() || this.canUserEditFlights()) && !this.isSignupOpen(info)) {
       return;
     }
+    if (this.selectedFlight?.id !== info.id) {
+      // A different flight: its cards show skeletons until its own data arrives.
+      this.selectedFlightTeams = undefined;
+      this.selectedFlightSubstitutes = undefined;
+      this.selectedFlightFreeAgents = undefined;
+      this.selectedFlightDivisions = undefined;
+      this.selectedTeam = null;
+    }
     this.selectedFlight = info;
     this.flightsService.getDivisions(info.id);
     this.refreshSelectedFlightTeams(info.id);

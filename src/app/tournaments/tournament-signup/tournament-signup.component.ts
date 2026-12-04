@@ -213,6 +213,13 @@ export class TournamentSignupComponent implements OnInit, OnDestroy {
     if (!(this.isUserAdmin() || this.canUserEditTournaments()) && !this.isSignupOpen(info)) {
       return;
     }
+    if (this.selectedTournament?.id !== info.id) {
+      // A different tournament: its cards show skeletons until its own data arrives.
+      this.selectedTournamentTeams = undefined;
+      this.selectedTournamentFreeAgents = undefined;
+      this.selectedTournamentDivisions = undefined;
+      this.selectedTeam = null;
+    }
     this.selectedTournament = info;
     this.tournamentsService.getDivisions(info.id);
     this.refreshSelectedTournamentTeams(info.id);
