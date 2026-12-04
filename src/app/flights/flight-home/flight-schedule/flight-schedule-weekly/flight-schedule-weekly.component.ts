@@ -10,7 +10,7 @@ import {
 import { DatePipe, NgClass } from '@angular/common';
 import { CarouselModule } from 'primeng/carousel';
 import { TableModule } from 'primeng/table';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
 
 import { FlightInfo } from 'src/app/shared/flight.model';
 import { MatchData, MatchSummary } from 'src/app/shared/match.model';
@@ -28,7 +28,7 @@ import { MatchScorecardComponent } from 'src/app/matches/match-scorecard/match-s
     NgClass,
     CarouselModule,
     TableModule,
-    ProgressSpinnerModule,
+    TableSkeletonComponent,
     MatchScorecardComponent,
   ],
 })

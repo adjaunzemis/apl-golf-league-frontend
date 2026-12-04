@@ -26,6 +26,7 @@ import { PaymentsService } from '../payments.service';
 import { SeasonsService } from '../../seasons/seasons.service';
 import { LeagueDuesPaymentData } from '../../shared/payment.model';
 import { Season } from '../../shared/season.model';
+import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
 
 @Component({
   selector: 'app-league-dues-payments-list',
@@ -43,6 +44,7 @@ import { Season } from '../../shared/season.model';
     SelectModule,
     TableModule,
     TagModule,
+    TableSkeletonComponent,
   ],
   templateUrl: './league-dues-payments-list.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -107,6 +109,7 @@ export class LeagueDuesPaymentsListComponent implements OnInit, OnDestroy {
 
   onSeasonChange(): void {
     if (this.selectedSeason) {
+      this.payments = []; // a new season: skeleton rows, not the old season's rows
       this.fetchPayments();
     }
   }

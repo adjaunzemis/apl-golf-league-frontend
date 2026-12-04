@@ -182,6 +182,24 @@ describe('SeasonSetupComponent', () => {
 
   // PrimeNG 22 ignores legacy pTemplate="..." templates, which left these tables blank (#287)
   describe('rendering', () => {
+    it('shows skeleton rows while the seasons first load, then the seasons (#283)', () => {
+      const seasons$ = new Subject<Season[]>();
+      seasonsService.getSeasons.mockReturnValue(seasons$);
+      component.seasons = [];
+      component.loadSeasons();
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      const seasonsTable = el.querySelector('p-table')!;
+      expect(seasonsTable.querySelector('[aria-label="Loading seasons"]')).not.toBeNull();
+      expect(seasonsTable.querySelector('.p-datatable-mask')).toBeNull();
+
+      seasons$.next(seasons);
+      fixture.detectChanges();
+      expect(seasonsTable.querySelector('[aria-label="Loading seasons"]')).toBeNull();
+      expect(seasonsTable.querySelectorAll('tbody tr').length).toBe(3);
+    });
+
     it('renders a row for each season in the seasons table', () => {
       fixture.detectChanges();
       const seasonsTable = (fixture.nativeElement as HTMLElement).querySelector('p-table')!;

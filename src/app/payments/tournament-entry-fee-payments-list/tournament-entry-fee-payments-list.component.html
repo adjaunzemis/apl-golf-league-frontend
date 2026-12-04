@@ -65,7 +65,7 @@
       [value]="payments"
       dataKey="id"
       editMode="row"
-      [loading]="isLoading"
+      [loading]="isLoading && payments.length > 0"
       [paginator]="true"
       [rows]="25"
       [showCurrentPageReport]="true"
@@ -241,11 +241,13 @@
       </ng-template>
       <ng-template #emptymessage>
         <tr>
-          <td colspan="8" class="text-center p-4">
+          <td colspan="8">
             @if (!selectedTournament) {
-              Select a tournament to view payments.
+              <div class="text-center p-4">Select a tournament to view payments.</div>
+            } @else if (isLoading) {
+              <app-table-skeleton [rows]="8" [cols]="8" [header]="false" label="Loading payments" />
             } @else {
-              No payments found for the selected tournament.
+              <div class="text-center p-4">No payments found for the selected tournament.</div>
             }
           </td>
         </tr>

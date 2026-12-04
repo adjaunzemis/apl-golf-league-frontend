@@ -50,7 +50,7 @@
       [value]="payments"
       dataKey="id"
       editMode="row"
-      [loading]="isLoading"
+      [loading]="isLoading && payments.length > 0"
       [paginator]="true"
       [rows]="25"
       [showCurrentPageReport]="true"
@@ -226,7 +226,13 @@
       </ng-template>
       <ng-template #emptymessage>
         <tr>
-          <td colspan="8" class="text-center p-4">No payments found for the selected season.</td>
+          <td colspan="8">
+            @if (isLoading) {
+              <app-table-skeleton [rows]="8" [cols]="8" [header]="false" label="Loading payments" />
+            } @else {
+              <div class="text-center p-4">No payments found for the selected season.</div>
+            }
+          </td>
         </tr>
       </ng-template>
     </p-table>
