@@ -3,7 +3,6 @@ import {
   computed,
   inject,
   OnChanges,
-  OnDestroy,
   OnInit,
   signal,
   SimpleChanges,
@@ -13,7 +12,6 @@ import {
 } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { Subscription } from 'rxjs';
 import { CardModule } from 'primeng/card';
 import { DataViewModule } from 'primeng/dataview';
 import { CardListSkeletonComponent } from 'src/app/shared/skeleton/card-list-skeleton.component';
@@ -24,6 +22,7 @@ import { FlightsService } from '../flights.service';
 import { FlightInfo } from '../../shared/flight.model';
 import { Season } from 'src/app/shared/season.model';
 import { AuthService } from 'src/app/auth/auth.service';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-flights-dashboard',
@@ -38,17 +37,19 @@ import { AuthService } from 'src/app/auth/auth.service';
     CardListSkeletonComponent,
     ButtonModule,
     TooltipModule,
+    SectionErrorComponent,
   ],
 })
-export class FlightsDashboardComponent implements OnInit, OnDestroy, OnChanges {
+export class FlightsDashboardComponent implements OnInit, OnChanges {
   private cdr = inject(ChangeDetectorRef);
-  isLoading = true;
 
   readonly season = input.required<Season>();
 
-  flights = signal<FlightInfo[]>([]);
-  private flightsSub: Subscription;
   private flightsService = inject(FlightsService);
+  /** The season's flights. (Not `list`: the template has a `#list` ref.) */
+  readonly flightList = this.flightsService.list;
+  readonly flights = computed(() => this.flightList.value() ?? []);
+  readonly isLoading = computed(() => !this.flightList.value() && !this.flightList.error());
   private authService = inject(AuthService);
 
   user = signal(this.authService.user.value);
@@ -58,27 +59,15 @@ export class FlightsDashboardComponent implements OnInit, OnDestroy, OnChanges {
   });
 
   ngOnInit(): void {
-    this.flightsSub = this.flightsService.getListUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      console.log(`[FlightsDashboardComponent] Received list of ${result.length} flights`);
-      this.flights.set([...result]);
-      this.isLoading = false;
-    });
-
     this.authService.user.subscribe((u) => {
       this.cdr.markForCheck();
       this.user.set(u);
     });
   }
 
-  ngOnDestroy(): void {
-    this.flightsSub.unsubscribe();
-  }
-
   ngOnChanges(changes: SimpleChanges): void {
     const season = this.season();
     if (changes['season'] && season) {
-      this.isLoading = true;
       this.flightsService.getList(season.year);
     }
   }

@@ -93,3 +93,12 @@ export type ReadonlyRequestState<T> = Pick<
   RequestState<T>,
   'value' | 'loading' | 'error' | 'retry'
 >;
+
+/** Retries each of `states` whose last request failed, for a section that needs several. */
+export function retryFailed(...states: { error: () => boolean; retry: () => void }[]): void {
+  for (const state of states) {
+    if (state.error()) {
+      state.retry();
+    }
+  }
+}

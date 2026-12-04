@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { Select } from 'primeng/select';
-import { BehaviorSubject, Subject, of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 
 import { GolferHomeComponent } from './golfer-home.component';
 import { GolfersService } from '../golfers.service';
@@ -31,7 +31,7 @@ describe('GolferHomeComponent', () => {
   let statistics: FakeRequestState<GolferStatistics>;
   let teams: FakeRequestState<TeamGolferData[]>;
   let rounds: FakeRequestState<RoundData[]>;
-  let flights$: Subject<FlightInfo[]>;
+  let flights: FakeRequestState<FlightInfo[]>;
   let tournaments: FakeRequestState<TournamentInfo[]>;
   let golfersService: Record<string, ReturnType<typeof vi.fn>>;
 
@@ -55,7 +55,7 @@ describe('GolferHomeComponent', () => {
     statistics = fakeRequestState();
     teams = fakeRequestState();
     rounds = fakeRequestState();
-    flights$ = new Subject();
+    flights = fakeRequestState();
     tournaments = fakeRequestState();
 
     golfersService = {
@@ -92,7 +92,7 @@ describe('GolferHomeComponent', () => {
         },
         {
           provide: FlightsService,
-          useValue: { getList: vi.fn(), getListUpdateListener: () => flights$ },
+          useValue: { getList: vi.fn(() => flights.start()), list: flights.state },
         },
         {
           provide: TournamentsService,
@@ -153,7 +153,7 @@ describe('GolferHomeComponent', () => {
     expect(el.textContent).toContain('Birdie Hunters');
     expect(el.querySelector('app-golfer-teams img')).toBeNull();
 
-    flights$.next([{ id: 1, logo_url: 'monday.png' } as FlightInfo]);
+    flights.respond([{ id: 1, logo_url: 'monday.png' } as FlightInfo]);
     render();
     expect(el.querySelector('app-golfer-teams img')?.getAttribute('src')).toBe('assets/monday.png');
   });

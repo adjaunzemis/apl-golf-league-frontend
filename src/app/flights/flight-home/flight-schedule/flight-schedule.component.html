@@ -28,6 +28,8 @@
         </p-tabpanel>
       </p-tabpanels>
     </p-tabs>
+  } @else if (error()) {
+    <app-section-error message="Couldn't load schedule" (retry)="retry.emit()" />
   } @else {
     <div class="px-4 pb-4 pt-2">
       <app-table-skeleton [rows]="3" [cols]="3" label="Loading schedule" />

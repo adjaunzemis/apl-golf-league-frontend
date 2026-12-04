@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { Subject, of, throwError } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { FlightCreateComponent } from './flight-create.component';
 import { FlightsService } from '../flights.service';
@@ -20,11 +20,11 @@ describe('FlightCreateComponent', () => {
   let component: FlightCreateComponent;
   let flightsService: {
     getData: ReturnType<typeof vi.fn>;
-    getDataUpdateListener: () => Subject<FlightData>;
+    data: FakeRequestState<FlightData>['state'];
     createFlight: ReturnType<typeof vi.fn>;
     updateFlight: ReturnType<typeof vi.fn>;
   };
-  let flightData$: Subject<FlightData>;
+  let flightData: FakeRequestState<FlightData>;
   let courses: FakeRequestState<Course[]>;
   let courseDetails: FakeRequestState<Course>;
   let coursesService: Record<string, unknown>;
@@ -66,12 +66,12 @@ describe('FlightCreateComponent', () => {
   } as unknown as Course;
 
   const setup = async (routeId: string | null) => {
-    flightData$ = new Subject();
+    flightData = fakeRequestState({ loading: false });
     courses = fakeRequestState();
     courseDetails = fakeRequestState();
     flightsService = {
-      getData: vi.fn(),
-      getDataUpdateListener: () => flightData$,
+      getData: vi.fn(() => flightData.start()),
+      data: flightData.state,
       createFlight: vi.fn(() => of({ id: 42 })),
       updateFlight: vi.fn(() => of({ id: 42 })),
     };
@@ -317,7 +317,8 @@ describe('FlightCreateComponent', () => {
       expect(flightsService.getData).toHaveBeenCalledWith(42);
       expect(component.isLoading()).toBe(true);
 
-      flightData$.next(existing);
+      flightData.respond(existing);
+      fixture.detectChanges(); // the form fills in from an effect
 
       expect(component.isLoading()).toBe(false);
       expect(component.flightForm.value.name).toBe('Monday Flight');
@@ -328,12 +329,14 @@ describe('FlightCreateComponent', () => {
     });
 
     it('ignores data for a different flight', () => {
-      flightData$.next({ ...existing, id: 99 });
+      flightData.respond({ ...existing, id: 99 });
+      fixture.detectChanges();
       expect(component.flightForm.value.name).toBe('');
     });
 
     it('updates the flight with its id', () => {
-      flightData$.next(existing);
+      flightData.respond(existing);
+      fixture.detectChanges();
       component.onSubmit();
       expect(flightsService.updateFlight).toHaveBeenCalledWith(
         expect.objectContaining({ id: 42, weeks: 16 }),
@@ -341,11 +344,14 @@ describe('FlightCreateComponent', () => {
       expect(flightsService.createFlight).not.toHaveBeenCalled();
     });
 
-    it('shows an error if the flight fails to load', () => {
-      vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      flightData$.error(new Error('boom'));
-      expect(notifications.showError).toHaveBeenCalledWith('Error', 'Failed to load flight data');
+    it('shows an error with Retry if the flight fails to load', () => {
+      flightData.fail();
+      fixture.detectChanges();
       expect(component.isLoading()).toBe(false);
+      const alert = (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')!;
+      expect(alert.textContent).toContain("Couldn't load this flight");
+      (alert.querySelector('button') as HTMLButtonElement).click();
+      expect(flightData.state.retry).toHaveBeenCalled();
     });
   });
 });

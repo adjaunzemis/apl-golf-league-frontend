@@ -22,7 +22,6 @@ import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { GolferTeamsComponent } from './golfer-teams/golfer-teams.component';
 import { FlightsService } from 'src/app/flights/flights.service';
 import { TournamentsService } from 'src/app/tournaments/tournaments.service';
-import { FlightInfo } from 'src/app/shared/flight.model';
 import { GolferRoundsComponent } from './golfer-rounds/golfer-rounds.component';
 import { GolferHandicapComponent } from './golfer-handicap/golfer-handicap.component';
 import { GolferStatisticsComponent } from './golfer-statistics/golfer-statistics.component';
@@ -61,11 +60,10 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
   seasons: Season[];
   selectedSeason: Season | undefined;
 
-  private flightInfoSub: Subscription;
-  flightInfo: FlightInfo[] | undefined;
-
   private seasonsService = inject(SeasonsService);
   private flightsService = inject(FlightsService);
+  /** The season's flights, for team logos. */
+  readonly flightList = this.flightsService.list;
   private tournamentsService = inject(TournamentsService);
   /** The season's tournaments, for team logos. */
   readonly tournamentList = this.tournamentsService.list;
@@ -114,16 +112,10 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
         this.getSelectedSeasonData();
       }
     });
-
-    this.flightInfoSub = this.flightsService.getListUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.flightInfo = [...result];
-    });
   }
 
   ngOnDestroy(): void {
     if (this.dataSub) this.dataSub.unsubscribe();
-    this.flightInfoSub.unsubscribe();
   }
 
   onSeasonSelected(): void {
@@ -144,7 +136,6 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
 
       // Back to "not loaded" so each section shows its skeleton until its own data arrives.
       // (Sections backed by a service RequestState do this themselves when requested.)
-      this.flightInfo = undefined;
 
       this.golfersService.getGolferTeamData(this.golferId, this.selectedSeason.year);
       this.golfersService.getGolferHandicapScoringRecord(this.golferId, this.selectedSeason.year);

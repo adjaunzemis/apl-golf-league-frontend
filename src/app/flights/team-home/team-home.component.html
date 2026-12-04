@@ -5,11 +5,11 @@
     <div class="flex flex-col xl:flex-row gap-4 items-stretch">
       <app-team-info
         class="w-full xl:w-[calc(41.666%-0.5rem)]"
-        [flightInfo]="flightInfo"
+        [flightInfo]="flightInfo()"
         [teamData]="teamData()"
-        [teamStandings]="teamStandings"
-        [error]="team.error()"
-        (retry)="team.retry()"
+        [teamStandings]="teamStandings()"
+        [error]="infoError()"
+        (retry)="retryInfo()"
       />
       <app-team-roster
         class="w-full xl:w-[calc(58.333%-0.5rem)]"
@@ -22,21 +22,21 @@
     <!-- Row 2: Schedule (60% of total) -->
     <app-team-schedule
       class="w-full"
-      [flightInfo]="flightInfo"
-      [matches]="teamMatches"
-      [error]="team.error()"
-      (retry)="team.retry()"
+      [flightInfo]="flightInfo()"
+      [matches]="teamMatches()"
+      [error]="scheduleError()"
+      (retry)="retrySchedule()"
     />
 
     <!-- Row 3: Statistics (60% of total) -->
     <app-flight-statistics
       class="w-full"
-      [statistics]="statistics"
+      [statistics]="statistics()"
       [matchCountLimit]="0"
       [hideSubstitutesToggle]="true"
       [pagination]="false"
-      [error]="team.error()"
-      (retry)="team.retry()"
+      [error]="statisticsError()"
+      (retry)="retryStatistics()"
     />
   </div>
 

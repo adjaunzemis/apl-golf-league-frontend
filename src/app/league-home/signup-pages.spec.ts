@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Type } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { BehaviorSubject, Subject, of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 
 import { FlightSignupComponent } from 'src/app/flights/flight-signup/flight-signup.component';
 import { TournamentSignupComponent } from 'src/app/tournaments/tournament-signup/tournament-signup.component';
@@ -33,16 +33,14 @@ describe.each([
     component: FlightSignupComponent as Type<unknown>,
     service: FlightsService,
     extraLists: ['Substitutes'],
-    signals: false,
   },
   {
     name: 'TournamentSignupComponent',
     component: TournamentSignupComponent as Type<unknown>,
     service: TournamentsService,
     extraLists: [],
-    signals: true,
   },
-])('$name', ({ component, service, extraLists, signals }) => {
+])('$name', ({ component, service, extraLists }) => {
   let fixture: ComponentFixture<unknown>;
   let el: HTMLElement;
   let golfers: FakeRequestState<Golfer[]>;
@@ -54,18 +52,11 @@ describe.each([
     const mock: Record<string, unknown> = {};
     const lists: Record<string, (rows: object[]) => void> = {};
     for (const list of ['List', 'Teams', 'FreeAgents', 'Divisions', ...extraLists]) {
-      if (signals) {
-        // e.g. getTeams() loads the service's `teams` RequestState
-        const state = fakeRequestState<object[]>({ loading: false });
-        mock[`get${list}`] = vi.fn(() => state.start());
-        mock[list.charAt(0).toLowerCase() + list.slice(1)] = state.state;
-        lists[list] = (rows) => state.respond(rows);
-      } else {
-        const list$ = new Subject<object[]>();
-        mock[`get${list}`] = vi.fn();
-        mock[`get${list}UpdateListener`] = () => list$;
-        lists[list] = (rows) => list$.next(rows);
-      }
+      // e.g. getTeams() loads the service's `teams` RequestState
+      const state = fakeRequestState<object[]>({ loading: false });
+      mock[`get${list}`] = vi.fn(() => state.start());
+      mock[list.charAt(0).toLowerCase() + list.slice(1)] = state.state;
+      lists[list] = (rows) => state.respond(rows);
     }
     respond = (list, rows) => lists[list](rows);
     TestBed.configureTestingModule({

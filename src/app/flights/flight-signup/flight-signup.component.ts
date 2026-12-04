@@ -18,13 +18,7 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
 import { TagModule } from 'primeng/tag';
 
 import { FlightsService } from '../flights.service';
-import {
-  FlightDivision,
-  FlightInfo,
-  FlightTeam,
-  FlightGolfer,
-  FlightFreeAgentGolfer,
-} from 'src/app/shared/flight.model';
+import { FlightInfo, FlightTeam } from 'src/app/shared/flight.model';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { Season } from 'src/app/shared/season.model';
 import { TeamCreateComponent } from 'src/app/teams/team-create/team-create.component';
@@ -37,6 +31,7 @@ import { User } from 'src/app/shared/user.model';
 import { Golfer } from 'src/app/shared/golfer.model';
 import { GolfersService } from 'src/app/golfers/golfers.service';
 import { FreeAgentsSignupComponent } from './free-agents-signup/free-agents-signup.component';
+import { retryFailed } from 'src/app/shared/request-state';
 
 @Component({
   selector: 'app-flight-signup',
@@ -63,7 +58,6 @@ import { FreeAgentsSignupComponent } from './free-agents-signup/free-agents-sign
 })
 export class FlightSignupComponent implements OnInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);
-  isLoading = true;
 
   currentDate = new Date();
 
@@ -75,20 +69,18 @@ export class FlightSignupComponent implements OnInit, OnDestroy {
     return golfers && [...golfers].sort((a: Golfer, b: Golfer) => a.name.localeCompare(b.name));
   });
 
-  flights!: FlightInfo[];
+  private flightsService = inject(FlightsService);
+  /** The season's flights. (Not `list`: the template has a `#list` ref.) */
+  readonly flightList = this.flightsService.list;
+  readonly flights = computed(() => this.flightList.value() ?? []);
+  readonly isLoading = computed(() => !this.flightList.value() && !this.flightList.error());
 
   selectedFlight: FlightInfo | undefined;
-  selectedFlightTeams: FlightTeam[] | undefined;
-  selectedFlightSubstitutes: FlightGolfer[] | undefined;
-  selectedFlightFreeAgents: FlightFreeAgentGolfer[] | undefined;
-  selectedFlightDivisions: FlightDivision[] | undefined;
-
-  private infoSub: Subscription;
-  private teamsSub: Subscription;
-  private substitutesSub: Subscription;
-  private freeAgentsSub: Subscription;
-  private divisionsSub: Subscription;
-  private flightsService = inject(FlightsService);
+  // The selected flight's sections; each request clears its own, so cards show skeletons.
+  readonly flightTeams = this.flightsService.teams;
+  readonly flightSubstitutes = this.flightsService.substitutes;
+  readonly flightFreeAgents = this.flightsService.freeAgents;
+  readonly flightDivisions = this.flightsService.divisions;
 
   season!: Season;
 
@@ -113,32 +105,6 @@ export class FlightSignupComponent implements OnInit, OnDestroy {
 
     this.golfersService.getAllGolfers();
 
-    this.infoSub = this.flightsService.getListUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.flights = [...result];
-      this.isLoading = false;
-    });
-
-    this.teamsSub = this.flightsService.getTeamsUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.selectedFlightTeams = [...result];
-    });
-
-    this.substitutesSub = this.flightsService.getSubstitutesUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.selectedFlightSubstitutes = [...result];
-    });
-
-    this.freeAgentsSub = this.flightsService.getFreeAgentsUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.selectedFlightFreeAgents = [...result];
-    });
-
-    this.divisionsSub = this.flightsService.getDivisionsUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.selectedFlightDivisions = [...result];
-    });
-
     this.activeSeasonSub = this.seasonsService.getActiveSeason().subscribe((result) => {
       this.cdr.markForCheck();
       this.season = result;
@@ -150,17 +116,12 @@ export class FlightSignupComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.userSub.unsubscribe();
-    this.infoSub.unsubscribe();
-    this.teamsSub.unsubscribe();
-    this.substitutesSub.unsubscribe();
-    this.freeAgentsSub.unsubscribe();
-    this.divisionsSub.unsubscribe();
     this.activeSeasonSub.unsubscribe();
   }
 
   getEarliestSignupDate(): Date {
-    let d = this.flights[0].signup_start_date;
-    for (const f of this.flights) {
+    let d = this.flights()[0].signup_start_date;
+    for (const f of this.flights()) {
       if (f.signup_start_date < d) {
         d = f.signup_start_date;
       }
@@ -223,26 +184,30 @@ export class FlightSignupComponent implements OnInit, OnDestroy {
       return;
     }
     if (this.selectedFlight?.id !== info.id) {
-      // A different flight: its cards show skeletons until its own data arrives.
-      this.selectedFlightTeams = undefined;
-      this.selectedFlightSubstitutes = undefined;
-      this.selectedFlightFreeAgents = undefined;
-      this.selectedFlightDivisions = undefined;
       this.selectedTeam = null;
     }
     this.selectedFlight = info;
+    // Each request clears its card, so it shows a skeleton until this flight's data arrives.
     this.flightsService.getDivisions(info.id);
-    this.refreshSelectedFlightTeams(info.id);
+    this.flightsService.getTeams(info.id);
+    this.flightsService.getSubstitutes(info.id);
+    this.flightsService.getFreeAgents(info.id);
+  }
+
+  /** Retries the free agent and substitute lists, whichever failed. */
+  retrySignupLists(): void {
+    retryFailed(this.flightFreeAgents, this.flightSubstitutes);
   }
 
   handleTeamSelectionChange(team: FlightTeam | null): void {
     this.selectedTeam = team;
   }
 
+  /** After a sign-up change: reload the lists it affects, keeping them on screen meanwhile. */
   refreshSelectedFlightTeams(flightId: number): void {
-    this.flightsService.getTeams(flightId);
-    this.flightsService.getSubstitutes(flightId);
-    this.flightsService.getFreeAgents(flightId);
+    this.flightsService.getTeams(flightId, { keepValue: true });
+    this.flightsService.getSubstitutes(flightId, { keepValue: true });
+    this.flightsService.getFreeAgents(flightId, { keepValue: true });
   }
 
   isUserAdmin(): boolean {

@@ -78,7 +78,7 @@
 
       <p-select
         class="w-55 ml-2"
-        [options]="flightOptions"
+        [options]="flightOptions()"
         [(ngModel)]="selectedFlightInfo"
         (onChange)="onSelectedFlightChanged($event)"
         [loading]="loadingFlights()"
@@ -118,6 +118,20 @@
         </ng-template>
       </p-select>
 
+      @if (flightList.error()) {
+        <app-section-error
+          class="ml-2 w-auto"
+          message="Couldn't load flights"
+          (retry)="flightList.retry()"
+        />
+      }
+      @if (flightData.error()) {
+        <app-section-error
+          class="ml-2 w-auto"
+          message="Couldn't load this flight"
+          (retry)="flightData.retry()"
+        />
+      }
       @if (courseList.error() && !courseList.value()) {
         <app-section-error
           class="ml-2 w-auto"

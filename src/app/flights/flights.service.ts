@@ -1,7 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { Observable, Subject } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 import {
   FlightData,
@@ -16,78 +15,62 @@ import {
 } from '../shared/flight.model';
 import { environment } from './../../environments/environment';
 import { MatchSummary } from '../shared/match.model';
+import { RequestState } from '../shared/request-state';
+
+/** Options for a load: `keepValue` refreshes without going back to loading. */
+interface LoadOptions {
+  keepValue?: boolean;
+}
 
 @Injectable({
   providedIn: 'root',
 })
 export class FlightsService {
   private http = inject(HttpClient);
-  private router = inject(Router);
 
-  private flightsList: FlightInfo[] = [];
-  private flightsListUpdated = new Subject<FlightInfo[]>();
+  private readonly _list = new RequestState<FlightInfo[]>();
+  /** The season's flights, from `getList()`. One list is shared by every page that asks. */
+  readonly list = this._list.asReadonly();
 
-  private flightInfo: FlightInfo;
-  private flightInfoUpdated = new Subject<FlightInfo>();
+  private readonly _data = new RequestState<FlightData>();
+  /** Full data (teams, matches) for the flight from `getData()`. */
+  readonly data = this._data.asReadonly();
 
-  private flightDivisions: FlightDivision[];
-  private flightDivisionsUpdated = new Subject<FlightDivision[]>();
-
-  private flightTeams: FlightTeam[];
-  private flightTeamsUpdated = new Subject<FlightTeam[]>();
-
-  private flightSubstitutes: FlightGolfer[];
-  private flightSubstitutesUpdated = new Subject<FlightGolfer[]>();
-
-  private flightFreeAgents: FlightFreeAgentGolfer[];
-  private flightFreeAgentsUpdated = new Subject<FlightFreeAgentGolfer[]>();
-
-  private flightStandings: FlightStandings;
-  private flightStandingsUpdated = new Subject<FlightStandings>();
-
-  private flightStatistics: FlightStatistics;
-  private flightStatisticsUpdated = new Subject<FlightStatistics>();
-
-  private flightMatches: MatchSummary[];
-  private flightMatchesUpdated = new Subject<MatchSummary[]>();
-
-  private flightData: FlightData;
-  private flightDataUpdated = new Subject<FlightData>();
+  // The flight page, team page and sign-up: one flight's sections, each loaded on its own.
+  private readonly _info = new RequestState<FlightInfo>();
+  readonly info = this._info.asReadonly();
+  private readonly _divisions = new RequestState<FlightDivision[]>();
+  readonly divisions = this._divisions.asReadonly();
+  private readonly _teams = new RequestState<FlightTeam[]>();
+  readonly teams = this._teams.asReadonly();
+  private readonly _substitutes = new RequestState<FlightGolfer[]>();
+  readonly substitutes = this._substitutes.asReadonly();
+  private readonly _freeAgents = new RequestState<FlightFreeAgentGolfer[]>();
+  readonly freeAgents = this._freeAgents.asReadonly();
+  private readonly _standings = new RequestState<FlightStandings>();
+  readonly standings = this._standings.asReadonly();
+  private readonly _statistics = new RequestState<FlightStatistics>();
+  readonly statistics = this._statistics.asReadonly();
+  private readonly _matches = new RequestState<MatchSummary[]>();
+  readonly matches = this._matches.asReadonly();
 
   getList(year?: number): void {
     let queryParams = ``;
     if (year) {
       queryParams = `?year=${year}&`;
     }
-    this.http
-      .get<FlightInfo[]>(environment.apiUrl + 'flights/' + queryParams)
-      .subscribe((result) => {
-        result.map((info) => {
-          info.start_date = new Date(info.start_date);
-          info.signup_start_date = new Date(info.signup_start_date);
-          info.signup_stop_date = new Date(info.signup_stop_date);
-        });
-        this.flightsList = result;
-        this.flightsListUpdated.next([...this.flightsList]);
-      });
+    this._list.load(() =>
+      this.http
+        .get<FlightInfo[]>(environment.apiUrl + 'flights/' + queryParams)
+        .pipe(map((result) => result.map(withDates))),
+    );
   }
 
-  getListUpdateListener(): Observable<FlightInfo[]> {
-    return this.flightsListUpdated.asObservable();
-  }
-
-  getData(id: number): void {
-    this.http.get<FlightData>(environment.apiUrl + `flights/${id}`).subscribe((result) => {
-      result.signup_start_date = new Date(result.signup_start_date);
-      result.signup_stop_date = new Date(result.signup_stop_date);
-      result.start_date = new Date(result.start_date);
-      this.flightData = result;
-      this.flightDataUpdated.next(this.flightData);
-    });
-  }
-
-  getDataUpdateListener(): Observable<FlightData> {
-    return this.flightDataUpdated.asObservable();
+  getData(id: number, options: LoadOptions = {}): void {
+    this._data.load(
+      () => this.http.get<FlightData>(environment.apiUrl + `flights/${id}`).pipe(map(withDates)),
+      options,
+    );
   }
 
   createFlight(flight: FlightCreate): Observable<FlightInfo> {
@@ -99,102 +82,64 @@ export class FlightsService {
   }
 
   getInfo(id: number): void {
-    this.http.get<FlightInfo>(environment.apiUrl + `flights/info/${id}`).subscribe((result) => {
-      this.flightInfo = result;
-      this.flightInfoUpdated.next(result);
-    });
-  }
-
-  getInfoUpdateListener(): Observable<FlightInfo> {
-    return this.flightInfoUpdated.asObservable();
+    this._info.load(() => this.http.get<FlightInfo>(environment.apiUrl + `flights/info/${id}`));
   }
 
   getDivisions(id: number): void {
-    this.http
-      .get<FlightDivision[]>(environment.apiUrl + `flights/divisions/${id}`)
-      .subscribe((result) => {
-        this.flightDivisions = result;
-        this.flightDivisionsUpdated.next([...this.flightDivisions]);
-      });
+    this._divisions.load(() =>
+      this.http.get<FlightDivision[]>(environment.apiUrl + `flights/divisions/${id}`),
+    );
   }
 
-  getDivisionsUpdateListener(): Observable<FlightDivision[]> {
-    return this.flightDivisionsUpdated.asObservable();
+  getTeams(id: number, options: LoadOptions = {}): void {
+    this._teams.load(
+      () => this.http.get<FlightTeam[]>(environment.apiUrl + `flights/teams/${id}`),
+      options,
+    );
   }
 
-  getTeams(id: number): void {
-    this.http.get<FlightTeam[]>(environment.apiUrl + `flights/teams/${id}`).subscribe((result) => {
-      this.flightTeams = result;
-      this.flightTeamsUpdated.next(result);
-    });
+  getSubstitutes(id: number, options: LoadOptions = {}): void {
+    this._substitutes.load(
+      () => this.http.get<FlightGolfer[]>(environment.apiUrl + `flights/substitutes/${id}`),
+      options,
+    );
   }
 
-  getTeamsUpdateListener(): Observable<FlightTeam[]> {
-    return this.flightTeamsUpdated.asObservable();
-  }
-
-  getSubstitutes(id: number): void {
-    this.http
-      .get<FlightGolfer[]>(environment.apiUrl + `flights/substitutes/${id}`)
-      .subscribe((result) => {
-        this.flightSubstitutes = result;
-        this.flightSubstitutesUpdated.next(result);
-      });
-  }
-
-  getSubstitutesUpdateListener(): Observable<FlightGolfer[]> {
-    return this.flightSubstitutesUpdated.asObservable();
-  }
-
-  getFreeAgents(id: number): void {
-    this.http
-      .get<FlightFreeAgentGolfer[]>(environment.apiUrl + `flights/free-agents/${id}`)
-      .subscribe((result) => {
-        this.flightFreeAgents = result;
-        this.flightFreeAgentsUpdated.next(result);
-      });
-  }
-
-  getFreeAgentsUpdateListener(): Observable<FlightFreeAgentGolfer[]> {
-    return this.flightFreeAgentsUpdated.asObservable();
+  getFreeAgents(id: number, options: LoadOptions = {}): void {
+    this._freeAgents.load(
+      () =>
+        this.http.get<FlightFreeAgentGolfer[]>(environment.apiUrl + `flights/free-agents/${id}`),
+      options,
+    );
   }
 
   getStandings(id: number): void {
-    this.http
-      .get<FlightStandings>(environment.apiUrl + `flights/standings/${id}`)
-      .subscribe((result) => {
-        this.flightStandings = result;
-        this.flightStandingsUpdated.next(result);
-      });
-  }
-
-  getStandingsUpdateListener(): Observable<FlightStandings> {
-    return this.flightStandingsUpdated.asObservable();
+    this._standings.load(() =>
+      this.http.get<FlightStandings>(environment.apiUrl + `flights/standings/${id}`),
+    );
   }
 
   getStatistics(id: number): void {
-    this.http
-      .get<FlightStatistics>(environment.apiUrl + `flights/statistics/${id}`)
-      .subscribe((result) => {
-        this.flightStatistics = result;
-        this.flightStatisticsUpdated.next(result);
-      });
-  }
-
-  getStatisticsUpdateListener(): Observable<FlightStatistics> {
-    return this.flightStatisticsUpdated.asObservable();
+    this._statistics.load(() =>
+      this.http.get<FlightStatistics>(environment.apiUrl + `flights/statistics/${id}`),
+    );
   }
 
   getMatches(id: number): void {
-    this.http
-      .get<MatchSummary[]>(environment.apiUrl + `flights/matches/${id}`)
-      .subscribe((result) => {
-        this.flightMatches = result;
-        this.flightMatchesUpdated.next(result);
-      });
+    this._matches.load(() =>
+      this.http.get<MatchSummary[]>(environment.apiUrl + `flights/matches/${id}`),
+    );
   }
+}
 
-  getMatchesUpdateListener(): Observable<MatchSummary[]> {
-    return this.flightMatchesUpdated.asObservable();
-  }
+/** The API sends dates as strings; the pages expect Date objects. */
+function withDates<
+  T extends Pick<FlightInfo, 'start_date' | 'signup_start_date' | 'signup_stop_date'>,
+>(flight: T): T {
+  return {
+    ...flight,
+    start_date: new Date(flight.start_date),
+    signup_start_date: new Date(flight.signup_start_date),
+    signup_stop_date: new Date(flight.signup_stop_date),
+  };
 }

@@ -1,19 +1,24 @@
-import { Component, ChangeDetectionStrategy, input } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
 
 import { FlightDivision } from 'src/app/shared/flight.model';
 import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-flight-divisions',
   templateUrl: './flight-divisions.component.html',
   styleUrl: './flight-divisions.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, CardModule, TableModule, TableSkeletonComponent],
+  imports: [DecimalPipe, CardModule, TableModule, TableSkeletonComponent, SectionErrorComponent],
 })
 export class FlightDivisionsComponent {
+  /** The request failed: show a message with Retry instead of the skeleton. */
+  readonly error = input(false);
+  readonly retry = output();
+
   /** `undefined` while loading. */
   readonly divisions = input<FlightDivision[]>();
 }

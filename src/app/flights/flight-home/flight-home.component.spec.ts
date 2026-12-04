@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 
 import { FlightHomeComponent } from './flight-home.component';
 import { FlightsService } from '../flights.service';
@@ -10,7 +10,11 @@ import {
   FlightStatistics,
   FlightTeam,
 } from 'src/app/shared/flight.model';
-import { stubResizeObserver } from 'src/app/testing/component-testing';
+import {
+  FakeRequestState,
+  fakeRequestState,
+  stubResizeObserver,
+} from 'src/app/testing/component-testing';
 
 /**
  * Flight home loads each section on its own (#281): every card shows its title and a skeleton
@@ -20,7 +24,7 @@ describe('FlightHomeComponent', () => {
   let fixture: ComponentFixture<FlightHomeComponent>;
   let el: HTMLElement;
   let params$: BehaviorSubject<Record<string, string>>;
-  let updates: Record<string, Subject<unknown>>;
+  let states: Record<string, FakeRequestState<unknown>>;
   let service: Record<string, ReturnType<typeof vi.fn>>;
 
   const sections = [
@@ -38,8 +42,9 @@ describe('FlightHomeComponent', () => {
 
   beforeEach(() => {
     params$ = new BehaviorSubject<Record<string, string>>({ id: '4' });
-    updates = {};
+    states = {};
     service = {};
+    const provided: Record<string, unknown> = {};
     for (const name of [
       'Info',
       'Divisions',
@@ -49,9 +54,11 @@ describe('FlightHomeComponent', () => {
       'Statistics',
       'Matches',
     ]) {
-      updates[name] = new Subject();
-      service[`get${name}`] = vi.fn();
-      service[`get${name}UpdateListener`] = vi.fn(() => updates[name]);
+      // e.g. getTeams() loads the service's `teams` RequestState
+      const state = fakeRequestState<unknown>();
+      states[name] = state;
+      service[`get${name}`] = vi.fn(() => state.start());
+      provided[name.charAt(0).toLowerCase() + name.slice(1)] = state.state;
     }
 
     TestBed.configureTestingModule({
@@ -59,7 +66,7 @@ describe('FlightHomeComponent', () => {
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { queryParams: params$ } },
-        { provide: FlightsService, useValue: service },
+        { provide: FlightsService, useValue: { ...service, ...provided } },
       ],
     });
     fixture = TestBed.createComponent(FlightHomeComponent);
@@ -82,7 +89,7 @@ describe('FlightHomeComponent', () => {
   });
 
   it('fills in each section as its own data arrives', () => {
-    updates['Teams'].next([
+    states['Teams'].respond([
       { team_id: 1, name: 'Sand Baggers', golfers: [] } as unknown as FlightTeam,
     ]);
     render();
@@ -90,19 +97,19 @@ describe('FlightHomeComponent', () => {
     expect(el.textContent).toContain('Sand Baggers');
     expect(busy('Loading flight')).not.toBeNull();
 
-    updates['Standings'].next({ flight_id: 4, teams: [] } as unknown as FlightStandings);
-    updates['Statistics'].next({ flight_id: 4, golfers: [] } as unknown as FlightStatistics);
-    updates['Divisions'].next([]);
+    states['Standings'].respond({ flight_id: 4, teams: [] } as unknown as FlightStandings);
+    states['Statistics'].respond({ flight_id: 4, golfers: [] } as unknown as FlightStatistics);
+    states['Divisions'].respond([]);
     render();
     expect(busy('Loading standings')).toBeNull();
     expect(busy('Loading statistics')).toBeNull();
     expect(busy('Loading divisions')).toBeNull();
     // The schedule needs the flight's dates as well as the matches
-    updates['Matches'].next([]);
+    states['Matches'].respond([]);
     render();
     expect(busy('Loading schedule')).not.toBeNull();
 
-    updates['Info'].next(info('Monday Flight'));
+    states['Info'].respond(info('Monday Flight'));
     render();
     expect(busy('Loading flight')).toBeNull();
     expect(el.textContent).toContain('Monday Flight (2027)');
@@ -110,21 +117,21 @@ describe('FlightHomeComponent', () => {
   });
 
   it('keeps standings that arrive before the flight info', () => {
-    updates['Standings'].next({ flight_id: 4, teams: [] } as unknown as FlightStandings);
-    updates['Info'].next(info('Monday Flight'));
+    states['Standings'].respond({ flight_id: 4, teams: [] } as unknown as FlightStandings);
+    states['Info'].respond(info('Monday Flight'));
     render();
     expect(busy('Loading standings')).toBeNull();
     expect(el.querySelector('app-flight-standings')).not.toBeNull();
   });
 
   it('hides standings for a playoff flight instead of loading them forever', () => {
-    updates['Info'].next(info('Playoffs'));
+    states['Info'].respond(info('Playoffs'));
     render();
     expect(el.querySelector('app-flight-standings')).toBeNull();
   });
 
   it('goes back to skeletons when switching to another flight', () => {
-    updates['Info'].next(info('Monday Flight'));
+    states['Info'].respond(info('Monday Flight'));
     render();
 
     params$.next({ id: '5' });
@@ -133,5 +140,31 @@ describe('FlightHomeComponent', () => {
     expect(service['getInfo']).toHaveBeenLastCalledWith('5');
     expect(el.textContent).not.toContain('Monday Flight');
     expect(busy('Loading flight')).not.toBeNull();
+  });
+
+  it('shows an error with Retry in just the section that failed', () => {
+    states['Teams'].fail();
+    states['Info'].respond(info('Monday Flight'));
+    render();
+
+    const alerts = Array.from(el.querySelectorAll('[role="alert"]'));
+    expect(alerts.map((a) => a.textContent?.trim())).toEqual([
+      expect.stringContaining("Couldn't load teams"),
+    ]);
+    expect(el.textContent).toContain('Monday Flight');
+
+    (alerts[0].querySelector('button') as HTMLButtonElement).click();
+    expect(states['Teams'].state.retry).toHaveBeenCalled();
+  });
+
+  it('shows a schedule error when the matches fail, retrying only them', () => {
+    states['Info'].respond(info('Monday Flight'));
+    states['Matches'].fail();
+    render();
+    const alert = el.querySelector('app-flight-schedule [role="alert"]')!;
+    expect(alert.textContent).toContain("Couldn't load schedule");
+    (alert.querySelector('button') as HTMLButtonElement).click();
+    expect(states['Matches'].state.retry).toHaveBeenCalled();
+    expect(states['Info'].state.retry).not.toHaveBeenCalled();
   });
 });

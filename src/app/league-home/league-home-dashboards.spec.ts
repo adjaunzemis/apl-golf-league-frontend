@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Type, signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 
 import { FlightsDashboardComponent } from 'src/app/flights/flights-dashboard/flights-dashboard.component';
 import { TournamentsDashboardComponent } from 'src/app/tournaments/tournaments-dashboard/tournaments-dashboard.component';
@@ -31,7 +31,6 @@ describe.each([
     title: 'Flights',
     button: 'Secretaries',
     label: 'Loading flights',
-    signals: false,
     error: "Couldn't load flights",
   },
   {
@@ -41,10 +40,9 @@ describe.each([
     title: 'Tournaments',
     button: 'Organizers',
     label: 'Loading tournaments',
-    signals: true,
     error: "Couldn't load tournaments",
   },
-])('$name loading (#282)', ({ component, service, title, button, label, signals, error }) => {
+])('$name loading (#282)', ({ component, service, title, button, label, error }) => {
   let fixture: ComponentFixture<unknown>;
   let el: HTMLElement;
   let getList: ReturnType<typeof vi.fn>;
@@ -52,21 +50,11 @@ describe.each([
   let fail: () => void;
 
   beforeEach(() => {
-    // Services already on signals expose a RequestState; the rest still use an update listener.
-    let mock: object;
-    if (signals) {
-      const list = fakeRequestState<object[]>({ loading: false });
-      getList = vi.fn(() => list.start());
-      mock = { getList, list: list.state };
-      respond = (rows) => list.respond(rows);
-      fail = () => list.fail();
-    } else {
-      const list$ = new Subject<object[]>();
-      getList = vi.fn();
-      mock = { getList, getListUpdateListener: () => list$ };
-      respond = (rows) => list$.next(rows);
-      fail = () => undefined;
-    }
+    const list = fakeRequestState<object[]>({ loading: false });
+    getList = vi.fn(() => list.start());
+    const mock = { getList, list: list.state };
+    respond = (rows) => list.respond(rows);
+    fail = () => list.fail();
     TestBed.configureTestingModule({
       imports: [component],
       providers: [
@@ -108,7 +96,7 @@ describe.each([
     expect(el.textContent).toContain(title);
   });
 
-  it.runIf(signals)('shows an error with Retry when the list fails to load', () => {
+  it('shows an error with Retry when the list fails to load', () => {
     fail();
     fixture.detectChanges();
     expect(busy(el, label)).toBeNull();

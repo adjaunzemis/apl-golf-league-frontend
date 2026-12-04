@@ -5,6 +5,7 @@ import {
   signal,
   computed,
   effect,
+  untracked,
   OnDestroy,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -76,7 +77,16 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
     const course = this.courseDetails.value();
     return course && course.id === this.selectedCourseId() ? courseTeeOptions(course) : [];
   });
-  isLoading = signal(false);
+  /** The flight being edited, from FlightsService. */
+  readonly flightData = this.flightsService.data;
+  private readonly saving = signal(false);
+  /** Saving, or (when editing) waiting for the flight to load. */
+  readonly isLoading = computed(
+    () =>
+      this.saving() || (this.isEditMode() && !this.flightData.value() && !this.flightData.error()),
+  );
+  /** The form is filled from the loaded flight once, so later reloads never overwrite edits. */
+  private populated = false;
   isEditMode = signal(false);
   flightId: number | null = null;
 
@@ -88,6 +98,18 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
   private subscriptions = new Subscription();
 
   constructor() {
+    // Edit mode: fill the form once this flight's data has loaded
+    effect(() => {
+      const data = this.flightData.value();
+      untracked(() => {
+        if (data && data.id === this.flightId && !this.populated) {
+          this.populated = true;
+          this.cdr.markForCheck();
+          this.populateForm(data);
+        }
+      });
+    });
+
     // When tees are loaded or cleared, update all division tee controls
     effect(() => {
       const currentTees = this.tees();
@@ -156,25 +178,7 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
   }
 
   private loadFlightData(id: number) {
-    this.isLoading.set(true);
     this.flightsService.getData(id);
-    this.subscriptions.add(
-      this.flightsService.getDataUpdateListener().subscribe({
-        next: (flightData: FlightData) => {
-          this.cdr.markForCheck();
-          if (flightData && flightData.id === id) {
-            this.populateForm(flightData);
-            this.isLoading.set(false);
-          }
-        },
-        error: (err) => {
-          this.cdr.markForCheck();
-          this.isLoading.set(false);
-          this.notificationService.showError('Error', 'Failed to load flight data');
-          console.error(err);
-        },
-      }),
-    );
   }
 
   private populateForm(flight: FlightData) {
@@ -294,7 +298,7 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.isLoading.set(true);
+    this.saving.set(true);
     const flightData: FlightCreate = this.flightForm.getRawValue();
 
     // Adjust dates to appropriate Eastern Time values
@@ -313,13 +317,13 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
       this.flightsService.updateFlight(flightData).subscribe({
         next: (res) => {
           this.cdr.markForCheck();
-          this.isLoading.set(false);
+          this.saving.set(false);
           this.notificationService.showSuccess('Success', 'Flight updated successfully!');
           this.router.navigate(['/flight'], { queryParams: { id: res.id } });
         },
         error: (err) => {
           this.cdr.markForCheck();
-          this.isLoading.set(false);
+          this.saving.set(false);
           const errorMsg = err.error?.detail || err.message || 'An unknown error occurred';
           this.notificationService.showError('Error', `Failed to update flight: ${errorMsg}`);
         },
@@ -328,13 +332,13 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
       this.flightsService.createFlight(flightData).subscribe({
         next: (res) => {
           this.cdr.markForCheck();
-          this.isLoading.set(false);
+          this.saving.set(false);
           this.notificationService.showSuccess('Success', 'Flight created successfully!');
           this.router.navigate(['/flight'], { queryParams: { id: res.id } });
         },
         error: (err) => {
           this.cdr.markForCheck();
-          this.isLoading.set(false);
+          this.saving.set(false);
           const errorMsg = err.error?.detail || err.message || 'An unknown error occurred';
           this.notificationService.showError('Error', `Failed to create flight: ${errorMsg}`);
         },
