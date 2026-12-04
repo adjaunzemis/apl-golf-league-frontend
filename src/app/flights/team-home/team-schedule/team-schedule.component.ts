@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, computed, input } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, input, output } from '@angular/core';
 
 import { FlightScheduleWeeklyComponent } from '../../flight-home/flight-schedule/flight-schedule-weekly/flight-schedule-weekly.component';
 import { MatchSummary } from 'src/app/shared/match.model';
@@ -6,15 +6,25 @@ import { MatchSummary } from 'src/app/shared/match.model';
 import { CardModule } from 'primeng/card';
 import { FlightInfo } from 'src/app/shared/flight.model';
 import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-team-schedule',
   templateUrl: './team-schedule.component.html',
   styleUrl: './team-schedule.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardModule, FlightScheduleWeeklyComponent, TableSkeletonComponent],
+  imports: [
+    CardModule,
+    FlightScheduleWeeklyComponent,
+    TableSkeletonComponent,
+    SectionErrorComponent,
+  ],
 })
 export class TeamScheduleComponent {
+  /** The request failed: show a message with Retry instead of the skeleton. */
+  readonly error = input(false);
+  readonly retry = output();
+
   /** `undefined` while loading. */
   readonly flightInfo = input<FlightInfo>();
   /** `undefined` while loading. */

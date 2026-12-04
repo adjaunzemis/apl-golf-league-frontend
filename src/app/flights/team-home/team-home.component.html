@@ -6,14 +6,27 @@
       <app-team-info
         class="w-full xl:w-[calc(41.666%-0.5rem)]"
         [flightInfo]="flightInfo"
-        [teamData]="teamData"
+        [teamData]="teamData()"
         [teamStandings]="teamStandings"
+        [error]="team.error()"
+        (retry)="team.retry()"
       />
-      <app-team-roster class="w-full xl:w-[calc(58.333%-0.5rem)]" [teamData]="teamData" />
+      <app-team-roster
+        class="w-full xl:w-[calc(58.333%-0.5rem)]"
+        [teamData]="teamData()"
+        [error]="team.error()"
+        (retry)="team.retry()"
+      />
     </div>
 
     <!-- Row 2: Schedule (60% of total) -->
-    <app-team-schedule class="w-full" [flightInfo]="flightInfo" [matches]="teamMatches" />
+    <app-team-schedule
+      class="w-full"
+      [flightInfo]="flightInfo"
+      [matches]="teamMatches"
+      [error]="team.error()"
+      (retry)="team.retry()"
+    />
 
     <!-- Row 3: Statistics (60% of total) -->
     <app-flight-statistics
@@ -22,9 +35,16 @@
       [matchCountLimit]="0"
       [hideSubstitutesToggle]="true"
       [pagination]="false"
+      [error]="team.error()"
+      (retry)="team.retry()"
     />
   </div>
 
   <!-- Right Column: Rounds (40% width on XL) -->
-  <app-team-rounds class="w-full xl:w-[calc(40%-0.5rem)]" [rounds]="rounds" />
+  <app-team-rounds
+    class="w-full xl:w-[calc(40%-0.5rem)]"
+    [rounds]="rounds()"
+    [error]="team.error()"
+    (retry)="team.retry()"
+  />
 </div>

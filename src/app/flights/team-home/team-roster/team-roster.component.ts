@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy, computed, input } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, computed, input, output } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { CardModule } from 'primeng/card';
@@ -7,15 +7,27 @@ import { TableModule } from 'primeng/table';
 import { TeamData } from 'src/app/shared/team.model';
 import { TeamGolferData } from 'src/app/shared/golfer.model';
 import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-team-roster',
   templateUrl: './team-roster.component.html',
   styleUrl: './team-roster.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, RouterModule, CardModule, TableModule, TableSkeletonComponent],
+  imports: [
+    DecimalPipe,
+    RouterModule,
+    CardModule,
+    TableModule,
+    TableSkeletonComponent,
+    SectionErrorComponent,
+  ],
 })
 export class TeamRosterComponent {
+  /** The request failed: show a message with Retry instead of the skeleton. */
+  readonly error = input(false);
+  readonly retry = output();
+
   readonly showTeamEmailButton = input(true);
   /** `undefined` while loading. */
   readonly teamData = input<TeamData>();

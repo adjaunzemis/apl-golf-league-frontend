@@ -98,6 +98,8 @@
         </td>
       </ng-template>
     </p-table>
+  } @else if (error()) {
+    <app-section-error message="Couldn't load rounds" (retry)="retry.emit()" />
   } @else {
     <div class="px-4 pb-4 pt-2">
       <app-table-skeleton [rows]="8" [cols]="6" label="Loading rounds" />

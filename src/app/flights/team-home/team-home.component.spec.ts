@@ -8,7 +8,11 @@ import { FlightsService } from '../flights.service';
 import { FlightTeamDataWithMatches } from 'src/app/shared/team.model';
 import { FlightInfo, FlightStatistics } from 'src/app/shared/flight.model';
 import { TeamGolferData } from 'src/app/shared/golfer.model';
-import { stubResizeObserver } from 'src/app/testing/component-testing';
+import {
+  FakeRequestState,
+  fakeRequestState,
+  stubResizeObserver,
+} from 'src/app/testing/component-testing';
 
 /**
  * Team home loads each section on its own (#281). The team's own data comes first and starts the
@@ -18,7 +22,7 @@ describe('TeamHomeComponent', () => {
   let fixture: ComponentFixture<TeamHomeComponent>;
   let el: HTMLElement;
   let params$: BehaviorSubject<Record<string, string>>;
-  let teamData$: Subject<FlightTeamDataWithMatches>;
+  let teamData: FakeRequestState<FlightTeamDataWithMatches>;
   let updates: Record<string, Subject<unknown>>;
   let flightsService: Record<string, ReturnType<typeof vi.fn>>;
   let teamsService: { getFlightTeamData: ReturnType<typeof vi.fn> };
@@ -39,8 +43,8 @@ describe('TeamHomeComponent', () => {
 
   beforeEach(() => {
     params$ = new BehaviorSubject<Record<string, string>>({ id: '12' });
-    teamData$ = new Subject();
-    teamsService = { getFlightTeamData: vi.fn() };
+    teamData = fakeRequestState();
+    teamsService = { getFlightTeamData: vi.fn(() => teamData.start()) };
     updates = {};
     flightsService = {};
     for (const name of ['Info', 'Standings', 'Statistics', 'Matches']) {
@@ -56,7 +60,7 @@ describe('TeamHomeComponent', () => {
         { provide: ActivatedRoute, useValue: { queryParams: params$ } },
         {
           provide: TeamsService,
-          useValue: { ...teamsService, getFlightTeamDataUpdateListener: () => teamData$ },
+          useValue: { ...teamsService, flightTeam: teamData.state },
         },
         { provide: FlightsService, useValue: flightsService },
       ],
@@ -87,7 +91,7 @@ describe('TeamHomeComponent', () => {
   });
 
   it("fills in the roster and rounds from the team's data while the flight sections load", () => {
-    teamData$.next(team);
+    teamData.respond(team);
     render();
 
     expect(flightsService['getInfo']).toHaveBeenCalledWith(4);
@@ -105,7 +109,7 @@ describe('TeamHomeComponent', () => {
   });
 
   it("keeps only this team's statistics and fills in the flight sections", () => {
-    teamData$.next(team);
+    teamData.respond(team);
     updates['Info'].next({
       id: 4,
       name: 'Monday Flight',
@@ -125,5 +129,20 @@ describe('TeamHomeComponent', () => {
       expect(busy(label), label).toBeNull();
     }
     expect(fixture.componentInstance.statistics?.golfers.length).toBe(1);
+  });
+
+  it("shows an error with Retry in every section when the team can't load", () => {
+    teamData.fail();
+    render();
+    const alerts = Array.from(el.querySelectorAll('[role="alert"]')).map((a) => a.textContent);
+    expect(alerts.join(' ')).toContain("Couldn't load team");
+    expect(alerts.length).toBe(sections.length);
+    for (const label of sections) {
+      expect(busy(label), label).toBeNull();
+    }
+    expect(flightsService['getInfo']).not.toHaveBeenCalled();
+
+    (el.querySelector('[role="alert"] button') as HTMLButtonElement).click();
+    expect(teamData.state.retry).toHaveBeenCalled();
   });
 });

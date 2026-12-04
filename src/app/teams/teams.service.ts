@@ -1,22 +1,22 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
-import { Observable, Subject } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 import { environment } from './../../environments/environment';
 import { TeamCreate, FlightTeamDataWithMatches } from '../shared/team.model';
 import { Substitute } from '../shared/substitute.model';
 import { FlightFreeAgent, TournamentFreeAgent } from '../shared/free-agent.model';
+import { RequestState } from '../shared/request-state';
 
 @Injectable({
   providedIn: 'root',
 })
 export class TeamsService {
-  private teamData: FlightTeamDataWithMatches;
-  private teamDataUpdated = new Subject<FlightTeamDataWithMatches>();
-
   private http = inject(HttpClient);
-  private router = inject(Router);
+
+  private readonly _flightTeam = new RequestState<FlightTeamDataWithMatches>();
+  /** The flight team most recently requested with `getFlightTeamData()`, with its matches. */
+  readonly flightTeam = this._flightTeam.asReadonly();
 
   createTeam(teamData: TeamCreate): Observable<{ id: number; name: string }> {
     if (teamData.flight_id) {
@@ -79,24 +79,21 @@ export class TeamsService {
   }
 
   getFlightTeamData(id: number): void {
-    this.http
-      .get<FlightTeamDataWithMatches>(environment.apiUrl + `teams/${id}`)
-      .subscribe((result) => {
-        if (result.golfers) {
-          result.golfers = result.golfers.map((golfer) => ({
-            ...golfer,
-            role: golfer.role
-              ? golfer.role.charAt(0).toUpperCase() + golfer.role.slice(1).toLowerCase()
-              : golfer.role,
-          }));
-        }
-        this.teamData = result;
-        this.teamDataUpdated.next(result);
-      });
-  }
-
-  getFlightTeamDataUpdateListener(): Observable<FlightTeamDataWithMatches> {
-    return this.teamDataUpdated.asObservable();
+    this._flightTeam.load(() =>
+      this.http.get<FlightTeamDataWithMatches>(environment.apiUrl + `teams/${id}`).pipe(
+        map((result) => {
+          if (result.golfers) {
+            result.golfers = result.golfers.map((golfer) => ({
+              ...golfer,
+              role: golfer.role
+                ? golfer.role.charAt(0).toUpperCase() + golfer.role.slice(1).toLowerCase()
+                : golfer.role,
+            }));
+          }
+          return result;
+        }),
+      ),
+    );
   }
 
   addTournamentFreeAgent(freeAgent: TournamentFreeAgent): Observable<TournamentFreeAgent> {

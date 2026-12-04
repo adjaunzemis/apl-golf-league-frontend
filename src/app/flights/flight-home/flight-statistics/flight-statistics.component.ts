@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, computed, input, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, input, signal, output } from '@angular/core';
 import { TitleCasePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CardModule } from 'primeng/card';
@@ -9,6 +9,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 
 import { FlightStatistics } from 'src/app/shared/flight.model';
 import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-flight-statistics',
@@ -25,9 +26,14 @@ import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.c
     ToggleButtonModule,
     CheckboxModule,
     TableSkeletonComponent,
+    SectionErrorComponent,
   ],
 })
 export class FlightStatisticsComponent {
+  /** The request failed: show a message with Retry instead of the skeleton. */
+  readonly error = input(false);
+  readonly retry = output();
+
   /** `undefined` while loading. */
   readonly statistics = input<FlightStatistics>();
   readonly matchCountLimit = input(3);

@@ -5,6 +5,9 @@ import {
   OnInit,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  computed,
+  effect,
+  untracked,
 } from '@angular/core';
 
 import { ActivatedRoute } from '@angular/router';
@@ -38,16 +41,20 @@ import { MatchSummary } from 'src/app/shared/match.model';
 export class TeamHomeComponent implements OnInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);
 
+  private teamsService = inject(TeamsService);
+  /** The team itself; once it arrives, the flight sections are requested. */
+  readonly team = this.teamsService.flightTeam;
+  readonly teamData = computed(() => this.team.value());
+  readonly rounds = computed(() => {
+    const team = this.team.value();
+    return team && this.getTeamRounds(team);
+  });
+
   // Each is `undefined` until its own request returns, so its section shows a skeleton.
-  teamData: FlightTeamDataWithMatches | undefined;
-  rounds: RoundData[] | undefined;
   flightInfo: FlightInfo | undefined;
   teamStandings: FlightStandingsTeam | undefined;
   statistics: FlightStatistics | undefined;
   teamMatches: MatchSummary[] | undefined;
-
-  private teamDataSub: Subscription;
-  private teamsService = inject(TeamsService);
 
   private flightInfoSub: Subscription;
   private flightsService = inject(FlightsService);
@@ -58,27 +65,30 @@ export class TeamHomeComponent implements OnInit, OnDestroy {
 
   private route = inject(ActivatedRoute);
 
+  constructor() {
+    // The flight's sections can only be requested once the team says which flight it's in.
+    effect(() => {
+      const flightId = this.team.value()?.flight_id;
+      if (flightId !== undefined) {
+        untracked(() => {
+          this.flightsService.getInfo(flightId);
+          this.flightsService.getStandings(flightId);
+          this.flightsService.getStatistics(flightId);
+          this.flightsService.getMatches(flightId);
+        });
+      }
+    });
+  }
+
   ngOnInit(): void {
     this.flightInfoSub = this.flightsService.getInfoUpdateListener().subscribe((result) => {
       this.cdr.markForCheck();
       this.flightInfo = result;
     });
 
-    this.teamDataSub = this.teamsService.getFlightTeamDataUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      console.log(`[TeamHomeComponent] Received team data for '${result.name}'`);
-      this.teamData = result;
-      this.rounds = this.getTeamRounds(result);
-
-      this.flightsService.getInfo(result.flight_id);
-      this.flightsService.getStandings(result.flight_id);
-      this.flightsService.getStatistics(result.flight_id);
-      this.flightsService.getMatches(result.flight_id);
-    });
-
     this.teamStandingsSub = this.flightsService.getStandingsUpdateListener().subscribe((result) => {
       this.cdr.markForCheck();
-      this.teamStandings = result.teams.find((team) => team.team_id === this.teamData?.id);
+      this.teamStandings = result.teams.find((team) => team.team_id === this.teamData()?.id);
     });
 
     this.teamStatisticsSub = this.flightsService
@@ -88,7 +98,7 @@ export class TeamHomeComponent implements OnInit, OnDestroy {
         this.statistics = {
           flight_id: result.flight_id,
           golfers: result.golfers.filter(
-            (golferStatistics) => golferStatistics.golfer_team_id === this.teamData?.id,
+            (golferStatistics) => golferStatistics.golfer_team_id === this.teamData()?.id,
           ),
         };
       });
@@ -97,7 +107,7 @@ export class TeamHomeComponent implements OnInit, OnDestroy {
       this.cdr.markForCheck();
       this.teamMatches = result.filter(
         (match) =>
-          match.home_team_id === this.teamData?.id || match.away_team_id === this.teamData?.id,
+          match.home_team_id === this.teamData()?.id || match.away_team_id === this.teamData()?.id,
       );
     });
 
@@ -107,8 +117,6 @@ export class TeamHomeComponent implements OnInit, OnDestroy {
         console.log('[TeamHomeComponent] Processing route with query parameter: id=' + params.id);
         const teamId = params.id;
 
-        this.teamData = undefined;
-        this.rounds = undefined;
         this.flightInfo = undefined;
         this.teamStandings = undefined;
         this.statistics = undefined;
@@ -120,7 +128,6 @@ export class TeamHomeComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.teamDataSub.unsubscribe();
     this.flightInfoSub.unsubscribe();
     this.teamStandingsSub.unsubscribe();
     this.teamStatisticsSub.unsubscribe();
