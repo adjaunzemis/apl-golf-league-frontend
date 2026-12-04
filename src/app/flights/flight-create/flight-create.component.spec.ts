@@ -8,7 +8,12 @@ import { CoursesService } from '../../courses/courses.service';
 import { NotificationService } from '../../notifications/notification.service';
 import { Course } from '../../shared/course.model';
 import { FlightData } from '../../shared/flight.model';
-import { apiError, mockNotificationService } from 'src/app/testing/component-testing';
+import {
+  FakeRequestState,
+  apiError,
+  fakeRequestState,
+  mockNotificationService,
+} from 'src/app/testing/component-testing';
 
 describe('FlightCreateComponent', () => {
   let fixture: ComponentFixture<FlightCreateComponent>;
@@ -20,9 +25,9 @@ describe('FlightCreateComponent', () => {
     updateFlight: ReturnType<typeof vi.fn>;
   };
   let flightData$: Subject<FlightData>;
-  let courses$: Subject<{ courses: Course[]; courseCount: number }>;
-  let course$: Subject<Course>;
-  let coursesService: Record<string, ReturnType<typeof vi.fn>>;
+  let courses: FakeRequestState<Course[]>;
+  let courseDetails: FakeRequestState<Course>;
+  let coursesService: Record<string, unknown>;
   let router: { navigate: ReturnType<typeof vi.fn> };
   let notifications: ReturnType<typeof mockNotificationService>;
 
@@ -62,8 +67,8 @@ describe('FlightCreateComponent', () => {
 
   const setup = async (routeId: string | null) => {
     flightData$ = new Subject();
-    courses$ = new Subject();
-    course$ = new Subject();
+    courses = fakeRequestState();
+    courseDetails = fakeRequestState();
     flightsService = {
       getData: vi.fn(),
       getDataUpdateListener: () => flightData$,
@@ -72,9 +77,9 @@ describe('FlightCreateComponent', () => {
     };
     coursesService = {
       getCourses: vi.fn(),
-      getCoursesUpdateListener: vi.fn(() => courses$),
-      getCourse: vi.fn(),
-      getSelectedCourseUpdateListener: vi.fn(() => course$),
+      getCourse: vi.fn(() => courseDetails.start()),
+      courses: courses.state,
+      course: courseDetails.state,
     };
     router = { navigate: vi.fn() };
     notifications = mockNotificationService();
@@ -108,7 +113,7 @@ describe('FlightCreateComponent', () => {
       signup_stop_date: new Date('2027-04-01T12:00:00Z'),
       start_date: new Date('2027-04-15T12:00:00Z'),
     });
-    course$.next(course);
+    courseDetails.respond(course);
     const division = component.divisions.at(0);
     division.patchValue({ name: 'Middle', gender: "Men's" });
     division.patchValue({ primary_tee_id: 701, secondary_tee_id: 701 });
@@ -126,10 +131,7 @@ describe('FlightCreateComponent', () => {
     });
 
     it('loads courses sorted by name', () => {
-      courses$.next({
-        courses: [{ name: 'Zebra' }, { name: 'Alpha' }] as Course[],
-        courseCount: 2,
-      });
+      courses.respond([{ name: 'Zebra' }, { name: 'Alpha' }] as Course[]);
       expect(component.courses().map((c) => c.name)).toEqual(['Alpha', 'Zebra']);
     });
 
@@ -159,7 +161,7 @@ describe('FlightCreateComponent', () => {
       expect(division.get('primary_tee_id')!.disabled).toBe(true); // no course tees yet
 
       component.flightForm.patchValue({ course_id: 7 });
-      course$.next(course);
+      courseDetails.respond(course);
       TestBed.tick();
       expect(division.get('primary_tee_id')!.enabled).toBe(true);
     });
@@ -167,7 +169,7 @@ describe('FlightCreateComponent', () => {
     it('loads tees for the chosen course, labelled with their track and colour', () => {
       component.flightForm.patchValue({ course_id: 7 });
       expect(coursesService['getCourse']).toHaveBeenCalledWith(7);
-      course$.next(course);
+      courseDetails.respond(course);
       expect(component.tees().map((t) => t.name)).toEqual([
         'Front - Blue (Blue)',
         'Front - Red (Red)',

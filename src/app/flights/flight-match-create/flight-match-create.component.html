@@ -99,7 +99,7 @@
 
       <p-select
         class="w-70 ml-2"
-        [options]="courseOptions"
+        [options]="courseOptions()"
         [(ngModel)]="selectedCourseInfo"
         (onChange)="onSelectedCourseChanged($event)"
         [loading]="loadingCourses()"
@@ -118,8 +118,21 @@
         </ng-template>
       </p-select>
 
+      @if (courseList.error() && !courseList.value()) {
+        <app-section-error
+          class="ml-2 w-auto"
+          message="Couldn't load courses"
+          (retry)="courseList.retry()"
+        />
+      }
       @if (loadingCourse()) {
         <p-skeleton class="ml-2" width="6.25rem" height="2.5rem" aria-label="Loading tracks" />
+      } @else if (courseDetails.error()) {
+        <app-section-error
+          class="ml-2 w-auto"
+          message="Couldn't load this course"
+          (retry)="courseDetails.retry()"
+        />
       } @else if (selectedCourse) {
         <p-select
           class="w-25 ml-2"

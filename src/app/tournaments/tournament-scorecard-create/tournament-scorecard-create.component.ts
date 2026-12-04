@@ -6,7 +6,9 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   computed,
+  effect,
   signal,
+  untracked,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -43,6 +45,7 @@ import {
   computePlayingHandicap,
   computeTeePar,
 } from '../../shared/handicap';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-tournament-scorecard-create',
@@ -62,6 +65,7 @@ import {
     ScorecardTeeInfoComponent,
     ScorecardScoreLineComponent,
     ScorecardTitleLineComponent,
+    SectionErrorComponent,
   ],
 })
 export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
@@ -74,7 +78,9 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
   // One flag per request, so each part of the form waits only for its own data (#278)
   readonly loadingTournaments = signal(true);
   readonly loadingTournament = signal(false);
-  readonly loadingCourse = signal(false);
+  /** The tournament's course, from CoursesService. */
+  readonly courseDetails = this.coursesService.course;
+  readonly loadingCourse = computed(() => this.courseDetails.loading());
   readonly loadingAny = computed(
     () => this.loadingTournaments() || this.loadingTournament() || this.loadingCourse(),
   );
@@ -140,7 +146,6 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
         this.selectedTournamentData = data;
         this.loadingTournament.set(false);
         if (data.course_id) {
-          this.loadingCourse.set(true);
           this.coursesService.getCourse(data.course_id);
         }
 
@@ -171,17 +176,22 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
         }
       }),
     );
+  }
 
-    this.subscriptions.add(
-      this.coursesService.getSelectedCourseUpdateListener().subscribe((course) => {
-        this.cdr.markForCheck();
-        this.course = course;
-        this.loadingCourse.set(false);
-        if (this.selectedTeam) {
-          this.initializeRounds();
+  constructor() {
+    // The chosen tournament's course has loaded: build the scorecard rows from it
+    effect(() => {
+      const course = this.courseDetails.value();
+      untracked(() => {
+        if (course && course.id === this.selectedTournamentData?.course_id) {
+          this.cdr.markForCheck();
+          this.course = course;
+          if (this.selectedTeam) {
+            this.initializeRounds();
+          }
         }
-      }),
-    );
+      });
+    });
   }
 
   ngOnDestroy(): void {

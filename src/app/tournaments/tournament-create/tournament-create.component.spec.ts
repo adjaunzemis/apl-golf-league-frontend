@@ -8,7 +8,12 @@ import { CoursesService } from '../../courses/courses.service';
 import { NotificationService } from '../../notifications/notification.service';
 import { Course } from '../../shared/course.model';
 import { TournamentData } from '../../shared/tournament.model';
-import { apiError, mockNotificationService } from 'src/app/testing/component-testing';
+import {
+  FakeRequestState,
+  apiError,
+  fakeRequestState,
+  mockNotificationService,
+} from 'src/app/testing/component-testing';
 
 describe('TournamentCreateComponent', () => {
   let fixture: ComponentFixture<TournamentCreateComponent>;
@@ -20,7 +25,7 @@ describe('TournamentCreateComponent', () => {
     updateTournament: ReturnType<typeof vi.fn>;
   };
   let tournament$: Subject<TournamentData>;
-  let course$: Subject<Course>;
+  let courseDetails: FakeRequestState<Course>;
   let router: { navigate: ReturnType<typeof vi.fn> };
   let notifications: ReturnType<typeof mockNotificationService>;
 
@@ -38,7 +43,7 @@ describe('TournamentCreateComponent', () => {
 
   const setup = async (routeId: string | null) => {
     tournament$ = new Subject();
-    course$ = new Subject();
+    courseDetails = fakeRequestState();
     tournamentsService = {
       getTournament: vi.fn(),
       getTournamentUpdateListener: () => tournament$,
@@ -56,9 +61,9 @@ describe('TournamentCreateComponent', () => {
           provide: CoursesService,
           useValue: {
             getCourses: vi.fn(),
-            getCoursesUpdateListener: () => new Subject(),
-            getCourse: vi.fn(),
-            getSelectedCourseUpdateListener: () => course$,
+            getCourse: vi.fn(() => courseDetails.start()),
+            courses: fakeRequestState<Course[]>().state,
+            course: courseDetails.state,
           },
         },
         { provide: NotificationService, useValue: notifications },
@@ -88,7 +93,7 @@ describe('TournamentCreateComponent', () => {
       non_members_entry_fee: 60,
       scramble: true,
     });
-    course$.next(course);
+    courseDetails.respond(course);
     const division = component.divisions.at(0);
     division.patchValue({ name: 'Open', gender: "Men's" });
     division.patchValue({ primary_tee_id: 701, secondary_tee_id: 701 });

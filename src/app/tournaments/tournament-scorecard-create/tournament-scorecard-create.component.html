@@ -71,7 +71,7 @@
             (onChange)="onTeamChange($event)"
             [style]="{ width: '100%' }"
             [loading]="loadingCourse()"
-            [disabled]="loadingCourse()"
+            [disabled]="loadingCourse() || courseDetails.error()"
           >
             <ng-template #selectedItem let-selectedOption>
               @if (selectedOption) {
@@ -96,6 +96,12 @@
               </div>
             </ng-template>
           </p-select>
+          @if (courseDetails.error()) {
+            <app-section-error
+              message="Couldn't load this tournament's course"
+              (retry)="courseDetails.retry()"
+            />
+          }
         </div>
       }
     </div>

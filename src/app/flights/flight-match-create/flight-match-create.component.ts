@@ -6,6 +6,8 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   computed,
+  effect,
+  untracked,
   signal,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
@@ -48,6 +50,7 @@ import {
   computePlayingHandicap,
   computeTeePar,
 } from '../../shared/handicap';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-flight-match-create',
@@ -70,6 +73,7 @@ import {
     Skeleton,
     SlicePipe,
     DecimalPipe,
+    SectionErrorComponent,
   ],
 })
 export class FlightMatchCreateComponent implements OnInit, OnDestroy {
@@ -82,9 +86,12 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
 
   // One flag per request, so each part of the form waits only for its own data (#278)
   readonly loadingFlights = signal(true);
-  readonly loadingCourses = signal(true);
+  /** The course list and the chosen course's details, from CoursesService. */
+  readonly courseList = this.coursesService.courses;
+  readonly courseDetails = this.coursesService.course;
+  readonly loadingCourses = computed(() => !this.courseList.value() && !this.courseList.error());
   readonly loadingFlight = signal(false);
-  readonly loadingCourse = signal(false);
+  readonly loadingCourse = computed(() => this.courseDetails.loading());
   readonly loadingAny = computed(
     () =>
       this.loadingFlights() ||
@@ -112,11 +119,11 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
   private substituesSub: Subscription;
   substitutes: FlightGolfer[];
 
-  private courseInfoSub: Subscription;
-  courseOptions: Course[] = [];
+  readonly courseOptions = computed(() =>
+    [...(this.courseList.value() ?? [])].sort((a, b) => a.name.localeCompare(b.name)),
+  );
   selectedCourseInfo: Course;
 
-  private courseDataSub: Subscription;
   selectedCourse: Course;
   selectedTrack: Track;
 
@@ -146,6 +153,33 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
 
   roundIdx = 0;
 
+  constructor() {
+    // The flight's data may have arrived first, before its home course could be matched
+    effect(() => {
+      this.courseOptions();
+      untracked(() => {
+        if (this.selectedFlight && !this.selectedCourseInfo) {
+          this.cdr.markForCheck();
+          this.selectFlightHomeCourse();
+        }
+      });
+    });
+
+    // The chosen course's details: start on its front nine
+    effect(() => {
+      const course = this.courseDetails.value();
+      untracked(() => {
+        if (course && course.id === this.selectedCourseInfo?.id) {
+          this.cdr.markForCheck();
+          this.selectedCourse = course;
+          this.selectedTrack =
+            course.tracks.find((track) => track.name.toLowerCase() === 'front') ??
+            this.selectedTrack;
+        }
+      });
+    });
+  }
+
   editMode = true;
 
   ngOnInit(): void {
@@ -153,45 +187,6 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     if (paramsFlightId) {
       this.flightId = Number(paramsFlightId);
     }
-
-    this.courseInfoSub = this.coursesService.getCoursesUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      console.log(
-        `[FlightMatchCreateComponent] Received courses list with ${result.courseCount} entries`,
-      );
-      this.courseOptions = result.courses.sort((a: Course, b: Course) => {
-        if (a.name < b.name) {
-          return -1;
-        }
-        if (a.name > b.name) {
-          return 1;
-        }
-        return 0;
-      });
-      this.loadingCourses.set(false);
-
-      // The flight's data may have arrived first, before its home course could be matched
-      if (this.selectedFlight && !this.selectedCourseInfo) {
-        this.selectFlightHomeCourse();
-      }
-    });
-
-    this.courseDataSub = this.coursesService
-      .getSelectedCourseUpdateListener()
-      .subscribe((result) => {
-        this.cdr.markForCheck();
-        console.log(
-          `[FlightMatchCreateComponent] Received data for course: ${result.name} (${result.year})`,
-        );
-        this.selectedCourse = result;
-        this.loadingCourse.set(false);
-        for (const track of result.tracks) {
-          if (track.name.toLowerCase() === 'front') {
-            this.selectedTrack = track;
-            break;
-          }
-        }
-      });
 
     this.flightInfoSub = this.flightsService.getListUpdateListener().subscribe((result) => {
       this.cdr.markForCheck();
@@ -295,13 +290,10 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     this.flightInfoSub.unsubscribe();
     this.substituesSub.unsubscribe();
     this.flightDataSub.unsubscribe();
-    this.courseInfoSub.unsubscribe();
-    this.courseDataSub.unsubscribe();
     this.seasonsSub.unsubscribe();
   }
 
   private getCourseOptions(): void {
-    this.loadingCourses.set(true);
     this.coursesService.getCourses();
   }
 
@@ -309,7 +301,7 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
   private selectFlightHomeCourse(): void {
     const homeCourse = this.selectedFlight?.course?.toLowerCase();
     if (!homeCourse) return;
-    const courseInfo = this.courseOptions.find((c) => c.name.toLowerCase() === homeCourse);
+    const courseInfo = this.courseOptions().find((c) => c.name.toLowerCase() === homeCourse);
     if (courseInfo) {
       this.selectedCourseInfo = courseInfo;
       this.loadCourseData();
@@ -326,7 +318,6 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     console.log(
       `[FlightMatchCreateComponent] Selected course: ${this.selectedCourseInfo.name} (${this.selectedCourseInfo.year})`,
     );
-    this.loadingCourse.set(true);
     this.coursesService.getCourse(this.selectedCourseInfo.id);
   }
 

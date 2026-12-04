@@ -9,6 +9,7 @@ import { MatchesService } from '../../matches/matches.service';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { FlightData, FlightGolfer, FlightInfo } from '../../shared/flight.model';
 import { Course } from '../../shared/course.model';
+import { FakeRequestState, fakeRequestState } from 'src/app/testing/component-testing';
 
 describe('FlightMatchCreateComponent loading states', () => {
   let fixture: ComponentFixture<FlightMatchCreateComponent>;
@@ -17,10 +18,10 @@ describe('FlightMatchCreateComponent loading states', () => {
 
   let flights$: Subject<FlightInfo[]>;
   let flightData$: Subject<FlightData>;
-  let courses$: Subject<{ courses: Course[]; courseCount: number }>;
-  let course$: Subject<Course>;
+  let courses: FakeRequestState<Course[]>;
+  let courseDetails: FakeRequestState<Course>;
   let flightsService: Record<string, ReturnType<typeof vi.fn>>;
-  let coursesService: Record<string, ReturnType<typeof vi.fn>>;
+  let coursesService: Record<string, unknown>;
 
   const flightInfo = { id: 3, name: 'Monday', year: 2027 } as FlightInfo;
   const homeCourse = { id: 11, name: 'Diamond Ridge', year: 2027, tracks: [] } as unknown as Course;
@@ -38,8 +39,8 @@ describe('FlightMatchCreateComponent loading states', () => {
   beforeEach(() => {
     flights$ = new Subject();
     flightData$ = new Subject();
-    courses$ = new Subject();
-    course$ = new Subject();
+    courses = fakeRequestState();
+    courseDetails = fakeRequestState({ loading: false });
     flightsService = {
       getListUpdateListener: vi.fn(() => flights$),
       getDataUpdateListener: vi.fn(() => flightData$),
@@ -49,10 +50,10 @@ describe('FlightMatchCreateComponent loading states', () => {
       getSubstitutes: vi.fn(),
     };
     coursesService = {
-      getCoursesUpdateListener: vi.fn(() => courses$),
-      getSelectedCourseUpdateListener: vi.fn(() => course$),
+      courses: courses.state,
+      course: courseDetails.state,
       getCourses: vi.fn(),
-      getCourse: vi.fn(),
+      getCourse: vi.fn(() => courseDetails.start()),
     };
 
     TestBed.configureTestingModule({
@@ -96,12 +97,12 @@ describe('FlightMatchCreateComponent loading states', () => {
     expect(component.loadingAny()).toBe(true);
     expect(component.checkValidSelections()).toBe(false);
 
-    courses$.next({ courses: [homeCourse], courseCount: 1 });
+    courses.respond([homeCourse]);
     expect(component.loadingAny()).toBe(false);
   });
 
   it('keeps the form visible, with skeleton team rows, while a chosen flight loads', () => {
-    courses$.next({ courses: [homeCourse], courseCount: 1 });
+    courses.respond([homeCourse]);
     flights$.next([flightInfo]);
     chooseFlight();
 
@@ -124,13 +125,26 @@ describe('FlightMatchCreateComponent loading states', () => {
     flightData$.next(flightData);
     expect(coursesService['getCourse']).not.toHaveBeenCalled();
 
-    courses$.next({ courses: [homeCourse], courseCount: 1 });
+    courses.respond([homeCourse]);
+    fixture.detectChanges();
 
     expect(component.selectedCourseInfo).toBe(homeCourse);
     expect(coursesService['getCourse']).toHaveBeenCalledWith(11);
     expect(component.loadingCourse()).toBe(true);
 
-    course$.next(homeCourse);
+    courseDetails.respond(homeCourse);
     expect(component.loadingCourse()).toBe(false);
+    fixture.detectChanges();
+    expect(component.selectedCourse).toBe(homeCourse);
+  });
+
+  it('shows an error with Retry when the course list fails to load', () => {
+    courses.fail();
+    fixture.detectChanges();
+    expect(component.loadingCourses()).toBe(false);
+    const alert = el.querySelector('[role="alert"]')!;
+    expect(alert.textContent).toContain("Couldn't load courses");
+    (alert.querySelector('button') as HTMLButtonElement).click();
+    expect(courses.state.retry).toHaveBeenCalled();
   });
 });

@@ -3,6 +3,7 @@ import {
   OnInit,
   inject,
   signal,
+  computed,
   effect,
   OnDestroy,
   ChangeDetectionStrategy,
@@ -27,12 +28,11 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { MessageModule } from 'primeng/message';
 
 import { FlightsService } from '../flights.service';
-import { CoursesService } from '../../courses/courses.service';
-import { Course } from '../../shared/course.model';
+import { CoursesService, courseTeeOptions } from '../../courses/courses.service';
 import { FlightCreate, FlightData } from '../../shared/flight.model';
 import { Tee } from '../../shared/tee.model';
-import { Track } from '../../shared/track.model';
 import { NotificationService } from '../../notifications/notification.service';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-flight-create',
@@ -47,6 +47,7 @@ import { NotificationService } from '../../notifications/notification.service';
     InputNumberModule,
     CheckboxModule,
     MessageModule,
+    SectionErrorComponent,
   ],
   templateUrl: './flight-create.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,8 +63,19 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
 
   flightForm!: FormGroup;
-  courses = signal<Course[]>([]);
-  tees = signal<Tee[]>([]);
+  /** The course list, by name. */
+  readonly courseList = this.coursesService.courses;
+  readonly courses = computed(() =>
+    [...(this.courseList.value() ?? [])].sort((a, b) => a.name.localeCompare(b.name)),
+  );
+  /** The chosen course's details, which list its tees. */
+  readonly courseDetails = this.coursesService.course;
+  private readonly selectedCourseId = signal<number | null>(null);
+  /** Tees on the chosen course; empty until it's chosen and its details have loaded. */
+  readonly tees = computed<Tee[]>(() => {
+    const course = this.courseDetails.value();
+    return course && course.id === this.selectedCourseId() ? courseTeeOptions(course) : [];
+  });
   isLoading = signal(false);
   isEditMode = signal(false);
   flightId: number | null = null;
@@ -90,7 +102,7 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.initForm();
-    this.loadCourses();
+    this.coursesService.getCourses();
 
     // Check for edit mode
     const id = this.route.snapshot.paramMap.get('id');
@@ -135,10 +147,9 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
       this.flightForm.get('course_id')?.valueChanges.subscribe((courseId) => {
         this.cdr.markForCheck();
         console.log('Course changed to:', courseId);
+        this.selectedCourseId.set(courseId || null);
         if (courseId) {
-          this.loadCourseTees(courseId);
-        } else {
-          this.tees.set([]);
+          this.coursesService.getCourse(courseId);
         }
       }),
     );
@@ -269,37 +280,6 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
       return [];
     }
     return this.tees().filter((tee) => tee.gender === gender);
-  }
-
-  private loadCourses() {
-    this.coursesService.getCourses();
-    this.subscriptions.add(
-      this.coursesService.getCoursesUpdateListener().subscribe((data) => {
-        this.cdr.markForCheck();
-        this.courses.set(data.courses.sort((a, b) => a.name.localeCompare(b.name)));
-      }),
-    );
-  }
-
-  private loadCourseTees(courseId: number) {
-    this.coursesService.getCourse(courseId);
-    this.subscriptions.add(
-      this.coursesService.getSelectedCourseUpdateListener().subscribe((course) => {
-        this.cdr.markForCheck();
-        if (course && course.id === courseId) {
-          const allTees: Tee[] = [];
-          course.tracks.forEach((track: Track) => {
-            track.tees.forEach((tee: Tee) => {
-              allTees.push({
-                ...tee,
-                name: `${track.name} - ${tee.name} (${tee.color})`,
-              });
-            });
-          });
-          this.tees.set(allTees);
-        }
-      }),
-    );
   }
 
   onSubmit() {

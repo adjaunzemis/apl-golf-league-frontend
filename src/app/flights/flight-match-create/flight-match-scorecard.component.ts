@@ -14,6 +14,7 @@ import { ScorecardHoleLineComponent } from '../../shared/scorecard/scorecard-hol
 import { ScorecardTeeInfoComponent } from '../../shared/scorecard/scorecard-tee-info/scorecard-tee-info.component';
 import { ScorecardScoreLineComponent } from '../../shared/scorecard/scorecard-score-line/scorecard-score-line.component';
 import { Skeleton } from 'primeng/skeleton';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-flight-match-scorecard',
@@ -36,6 +37,7 @@ import { Skeleton } from 'primeng/skeleton';
     Skeleton,
     SlicePipe,
     DecimalPipe,
+    SectionErrorComponent,
   ],
 })
 export class FlightMatchScorecardComponent extends FlightMatchCreateComponent {
