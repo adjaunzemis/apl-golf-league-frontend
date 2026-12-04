@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Subject, of, throwError } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { QualifyingScoresCreateComponent } from './qualifying-scores-create.component';
 import { RoundEntryData } from './qualifying-round-entry/qualifying-round-entry.component';
@@ -7,14 +7,19 @@ import { GolfersService } from '../golfers.service';
 import { NotificationService } from 'src/app/notifications/notification.service';
 import { Golfer, GolferAffiliation } from 'src/app/shared/golfer.model';
 import { QualifyingScoreType } from 'src/app/shared/qualifying-score.model';
-import { apiError, mockNotificationService } from 'src/app/testing/component-testing';
+import {
+  FakeRequestState,
+  apiError,
+  fakeRequestState,
+  mockNotificationService,
+} from 'src/app/testing/component-testing';
 
 describe('QualifyingScoresCreateComponent', () => {
   let fixture: ComponentFixture<QualifyingScoresCreateComponent>;
   let component: QualifyingScoresCreateComponent;
-  let golfers$: Subject<Golfer[]>;
+  let golfers: FakeRequestState<Golfer[]>;
   let golfersService: {
-    getAllGolfersUpdateListener: () => Subject<Golfer[]>;
+    allGolfers: FakeRequestState<Golfer[]>['state'];
     getAllGolfers: ReturnType<typeof vi.fn>;
     postQualifyingScore: ReturnType<typeof vi.fn>;
   };
@@ -42,9 +47,9 @@ describe('QualifyingScoresCreateComponent', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2027-07-04T15:00:00Z'));
 
-    golfers$ = new Subject();
+    golfers = fakeRequestState();
     golfersService = {
-      getAllGolfersUpdateListener: () => golfers$,
+      allGolfers: golfers.state,
       getAllGolfers: vi.fn(),
       postQualifyingScore: vi.fn((score) => of(score)),
     };
@@ -59,14 +64,14 @@ describe('QualifyingScoresCreateComponent', () => {
     fixture = TestBed.createComponent(QualifyingScoresCreateComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
-    golfers$.next([newGolfer]);
+    golfers.respond([newGolfer]);
   });
 
   afterEach(() => vi.useRealTimers());
 
   it('loads the golfer list', () => {
     expect(golfersService.getAllGolfers).toHaveBeenCalled();
-    expect(component.golferOptions).toEqual([newGolfer]);
+    expect(component.golferOptions()).toEqual([newGolfer]);
   });
 
   it('knows when the selected golfer already has a handicap', () => {

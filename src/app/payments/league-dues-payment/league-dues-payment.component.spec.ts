@@ -10,7 +10,12 @@ import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { NotificationService } from 'src/app/notifications/notification.service';
 import { Golfer, GolferAffiliation } from '../../shared/golfer.model';
 import { LeagueDues, LeagueDuesPaymentInfo } from '../../shared/payment.model';
-import { apiError, mockNotificationService } from 'src/app/testing/component-testing';
+import {
+  FakeRequestState,
+  apiError,
+  fakeRequestState,
+  mockNotificationService,
+} from 'src/app/testing/component-testing';
 import {
   approveActions,
   clickActions,
@@ -22,7 +27,7 @@ describe('LeagueDuesPaymentComponent', () => {
   let fixture: ComponentFixture<LeagueDuesPaymentComponent>;
   let component: LeagueDuesPaymentComponent;
   let paypal: ReturnType<typeof installFakePayPal>;
-  let golfers$: Subject<Golfer[]>;
+  let golfers: FakeRequestState<Golfer[]>;
   let dues$: Subject<LeagueDues[]>;
   let paymentInfo$: Subject<LeagueDuesPaymentInfo[]>;
   let paymentsService: Record<string, ReturnType<typeof vi.fn>>;
@@ -37,7 +42,7 @@ describe('LeagueDuesPaymentComponent', () => {
 
   beforeEach(() => {
     paypal = installFakePayPal();
-    golfers$ = new Subject();
+    golfers = fakeRequestState();
     dues$ = new Subject();
     paymentInfo$ = new Subject();
     paymentsService = {
@@ -56,7 +61,7 @@ describe('LeagueDuesPaymentComponent', () => {
         { provide: PaymentsService, useValue: paymentsService },
         {
           provide: GolfersService,
-          useValue: { getAllGolfersUpdateListener: () => golfers$, getAllGolfers: vi.fn() },
+          useValue: { allGolfers: golfers.state, getAllGolfers: vi.fn() },
         },
         { provide: SeasonsService, useValue: { getActiveSeason: () => of({ year: 2027 }) } },
         { provide: NotificationService, useValue: notifications },
@@ -68,7 +73,7 @@ describe('LeagueDuesPaymentComponent', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
 
-    golfers$.next([golfer(1, 'Alice'), golfer(2, 'Bob')]);
+    golfers.respond([golfer(1, 'Alice'), golfer(2, 'Bob')]);
     dues$.next([
       { id: 1, year: 2027, type: 'Flight Dues', amount: 50 },
       { id: 2, year: 2027, type: 'Tournament-Only Dues', amount: 20 },

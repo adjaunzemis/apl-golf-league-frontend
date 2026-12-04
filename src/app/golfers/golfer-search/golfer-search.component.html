@@ -13,7 +13,7 @@
 
     <p-table
       #dt
-      [value]="golfers"
+      [value]="golfers()"
       dataKey="id"
       [globalFilterFields]="['name', 'affiliation']"
       sortField="name"
@@ -22,7 +22,7 @@
       [rowsPerPageOptions]="[25, 50, 100]"
       [paginator]="true"
       [tableStyle]="{ 'min-width': '50rem' }"
-      [loading]="isLoading && golfers.length > 0"
+      [loading]="allGolfers.loading() && golfers().length > 0"
       selectionMode="single"
       (onRowSelect)="onRowSelect($event)"
     >
@@ -62,7 +62,9 @@
       <ng-template #emptymessage>
         <tr>
           <td colspan="4">
-            @if (isLoading) {
+            @if (allGolfers.error() && !allGolfers.value()) {
+              <app-section-error message="Couldn't load golfers" (retry)="allGolfers.retry()" />
+            } @else if (!allGolfers.value()) {
               <app-table-skeleton [rows]="10" [cols]="4" [header]="false" label="Loading golfers" />
             } @else {
               <div class="text-center p-4">No golfers found.</div>

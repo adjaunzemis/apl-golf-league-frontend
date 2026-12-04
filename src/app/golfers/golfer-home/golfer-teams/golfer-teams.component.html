@@ -53,6 +53,8 @@
         </div>
       </ng-template>
     </p-dataview>
+  } @else if (error()) {
+    <app-section-error message="Couldn't load teams" (retry)="retry.emit()" />
   } @else {
     <app-card-list-skeleton [count]="2" label="Loading teams" />
   }

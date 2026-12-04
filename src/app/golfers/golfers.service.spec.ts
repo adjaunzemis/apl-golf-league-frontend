@@ -1,7 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 
 import { GolfersService } from './golfers.service';
-import { api, collect, setupServiceTest } from '../testing/service-testing';
+import { api, setupServiceTest } from '../testing/service-testing';
 import { GolferAffiliation } from '../shared/golfer.model';
 import { QualifyingScore } from '../shared/qualifying-score.model';
 
@@ -12,58 +12,98 @@ describe('GolfersService', () => {
   beforeEach(() => ({ service, http } = setupServiceTest(GolfersService)));
   afterEach(() => http.verify());
 
-  it('getAllGolfers: GET golfers/info and emit the list', () => {
-    const emitted = collect(service.getAllGolfersUpdateListener());
-    service.getAllGolfers();
-    http.expectOne(api('golfers/info')).flush([{ id: 1, name: 'A' }]);
-    expect(emitted).toEqual([[{ id: 1, name: 'A' }]]);
+  describe('getAllGolfers', () => {
+    it('GETs golfers/info and holds the list', () => {
+      service.getAllGolfers();
+      expect(service.allGolfers.loading()).toBe(true);
+      http.expectOne(api('golfers/info')).flush([{ id: 1, name: 'A' }]);
+      expect(service.allGolfers.value()).toEqual([{ id: 1, name: 'A' }]);
+      expect(service.allGolfers.loading()).toBe(false);
+    });
+
+    it('keeps the current list while refreshing', () => {
+      service.getAllGolfers();
+      http.expectOne(api('golfers/info')).flush([{ id: 1 }]);
+      service.getAllGolfers();
+      expect(service.allGolfers.value()).toEqual([{ id: 1 }]);
+      http.expectOne(api('golfers/info')).flush([{ id: 1 }, { id: 2 }]);
+      expect(service.allGolfers.value()).toHaveLength(2);
+    });
+
+    it('flags an error when the request fails, and retries on request', () => {
+      service.getAllGolfers();
+      http.expectOne(api('golfers/info')).flush('down', { status: 500, statusText: 'Error' });
+      expect(service.allGolfers.error()).toBe(true);
+
+      service.allGolfers.retry();
+      http.expectOne(api('golfers/info')).flush([]);
+      expect(service.allGolfers.error()).toBe(false);
+      expect(service.allGolfers.value()).toEqual([]);
+    });
   });
 
   describe('getGolfer (cached per id and max date)', () => {
     it('requests the golfer once, then serves repeats from cache', () => {
-      const emitted = collect(service.getGolferUpdateListener());
       service.getGolfer(4);
       http.expectOne(api('golfers/4')).flush({ id: 4 });
       service.getGolfer(4); // no second request
-      expect(emitted).toEqual([{ id: 4 }, { id: 4 }]);
+      expect(service.golfer.value()).toEqual({ id: 4 });
     });
 
     it('passes max_date as YYYY-MM-DD and caches it separately', () => {
       service.getGolfer(4);
       http.expectOne(api('golfers/4')).flush({ id: 4 });
       service.getGolfer(4, new Date('2026-07-01T12:00:00Z'));
-      http.expectOne(api('golfers/4?max_date=2026-07-01')).flush({ id: 4 });
+      expect(service.golfer.value()).toBeUndefined(); // a different golfer/date: back to loading
+      http.expectOne(api('golfers/4?max_date=2026-07-01')).flush({ id: 4, handicap: 1 });
+      expect(service.golfer.value()).toEqual({ id: 4, handicap: 1 });
     });
   });
 
   it('getGolferTeamData: GET golfers/:id/teams?year= and cache per id+year', () => {
-    const emitted = collect(service.getGolferTeamDataUpdateListener());
     service.getGolferTeamData(4, 2026);
     http.expectOne(api('golfers/4/teams?year=2026')).flush([{ team_id: 1 }]);
-    service.getGolferTeamData(4, 2026);
     service.getGolferTeamData(4, 2025);
     http.expectOne(api('golfers/4/teams?year=2025')).flush([]);
-    expect(emitted).toEqual([[{ team_id: 1 }], [{ team_id: 1 }], []]);
+    expect(service.golferTeams.value()).toEqual([]);
+    service.getGolferTeamData(4, 2026); // cached
+    expect(service.golferTeams.value()).toEqual([{ team_id: 1 }]);
+  });
+
+  it('ignores a slow response for a season the user has already left', () => {
+    service.getGolferTeamData(4, 2025);
+    const slow = http.expectOne(api('golfers/4/teams?year=2025'));
+    service.getGolferTeamData(4, 2026);
+    http.expectOne(api('golfers/4/teams?year=2026')).flush([{ team_id: 26 }]);
+    expect(slow.cancelled).toBe(true);
+    expect(service.golferTeams.value()).toEqual([{ team_id: 26 }]);
   });
 
   it('getGolferHandicapScoringRecord: GET handicaps/scoring-record-rounds and cache', () => {
-    const emitted = collect(service.getGolferHandicapScoringRecordUpdateListener());
     service.getGolferHandicapScoringRecord(4, 2026);
     http.expectOne(api('handicaps/scoring-record-rounds/4?year=2026')).flush([{ round_id: 1 }]);
     service.getGolferHandicapScoringRecord(4, 2026);
-    expect(emitted).toEqual([[{ round_id: 1 }], [{ round_id: 1 }]]);
+    expect(service.golferScoringRecord.value()).toEqual([{ round_id: 1 }]);
   });
 
-  describe('getGolferStatistics', () => {
-    it('adds ?year= only when a year is given, and caches each separately', () => {
-      const emitted = collect(service.getGolferStatisticsUpdateListener());
-      service.getGolferStatistics(4);
-      http.expectOne(api('golfers/4/statistics')).flush({ rounds: 1 });
-      service.getGolferStatistics(4, 2026);
-      http.expectOne(api('golfers/4/statistics?year=2026')).flush({ rounds: 2 });
-      service.getGolferStatistics(4, 2026);
-      expect(emitted).toEqual([{ rounds: 1 }, { rounds: 2 }, { rounds: 2 }]);
-    });
+  it('getGolferStatistics: adds ?year= only when a year is given, and caches each separately', () => {
+    service.getGolferStatistics(4);
+    http.expectOne(api('golfers/4/statistics')).flush({ rounds: 1 });
+    service.getGolferStatistics(4, 2026);
+    http.expectOne(api('golfers/4/statistics?year=2026')).flush({ rounds: 2 });
+    service.getGolferStatistics(4);
+    expect(service.golferStatistics.value()).toEqual({ rounds: 1 });
+  });
+
+  it('resetGolferDetails: clears the golfer page data', () => {
+    service.getGolfer(4);
+    http.expectOne(api('golfers/4')).flush({ id: 4 });
+    service.getGolferStatistics(4);
+    http.expectOne(api('golfers/4/statistics')).flush({ rounds: 1 });
+
+    service.resetGolferDetails();
+    expect(service.golfer.value()).toBeUndefined();
+    expect(service.golferStatistics.value()).toBeUndefined();
   });
 
   it('createGolfer: POST golfers/ and clear the caches', () => {

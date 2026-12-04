@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, computed, input } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, input, output } from '@angular/core';
 import { DatePipe, DecimalPipe, NgClass } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { ChartModule } from 'primeng/chart';
@@ -10,6 +10,7 @@ import { GolferData } from 'src/app/shared/golfer.model';
 import { InitialsPipe } from 'src/app/shared/initials.pipe';
 import { ScoringRecordRound } from 'src/app/shared/handicap.model';
 import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-golfer-handicap',
@@ -26,6 +27,7 @@ import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.c
     SkeletonModule,
     InitialsPipe,
     TableSkeletonComponent,
+    SectionErrorComponent,
   ],
 })
 export class GolferHandicapComponent {
@@ -33,6 +35,11 @@ export class GolferHandicapComponent {
   readonly golfer = input<GolferData>();
   /** `undefined` while loading. */
   readonly scoringRecord = input<ScoringRecordRound[]>();
+  /** The golfer failed to load (the golfer card offers Retry), so the index is unknown. */
+  readonly golferError = input(false);
+  /** The scoring record failed to load: show a message with Retry instead of the skeleton. */
+  readonly scoringRecordError = input(false);
+  readonly retryScoringRecord = output();
   readonly pagination = input(true);
 
   readonly chartData = computed(() => this.buildChartData(this.scoringRecord()));

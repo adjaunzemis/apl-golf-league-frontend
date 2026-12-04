@@ -13,6 +13,7 @@ import {
   viewChild,
   ChangeDetectorRef,
   signal,
+  computed,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -36,7 +37,6 @@ import {
   LeagueDuesPaypalTransactionItem,
 } from '../../shared/payment.model';
 import { GolfersService } from '../../golfers/golfers.service';
-import { Golfer } from '../../shared/golfer.model';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { PayPalNamespace } from '../paypal.model';
 import { isDuplicateGolferRow, uniqueGolfersValidator } from '../payment-validation';
@@ -84,9 +84,8 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
   private leagueDuesPaymentInfoListSub: Subscription;
   private leagueDuesPaymentInfoList: LeagueDuesPaymentInfo[] = [];
 
-  private golfersSub: Subscription;
-  golferOptions: Golfer[] = [];
-  golferNameOptions: string[] = [];
+  readonly golferOptions = computed(() => this.golfersService.allGolfers.value() ?? []);
+  readonly golferNameOptions = computed(() => this.golferOptions().map((g) => g.name));
   filteredGolferNameOptionsArray: string[][] = [];
 
   golferPaymentsForm = this.formBuilder.group({
@@ -109,14 +108,6 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
   readonly recordingPayment = signal(false);
 
   ngOnInit(): void {
-    this.golfersSub = this.golfersService.getAllGolfersUpdateListener().subscribe((golfers) => {
-      this.cdr.markForCheck();
-      this.golferOptions = golfers;
-      this.golferNameOptions = [];
-      for (const golfer of golfers) {
-        this.golferNameOptions.push(golfer.name);
-      }
-    });
     this.golfersService.getAllGolfers();
 
     this.leagueDuesListSub = this.paymentsService
@@ -228,7 +219,7 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
               if (!golferPaymentInfoMatched) {
                 // Create new payment item (omit payment id)
                 let paymentGolferId = -1;
-                for (const golfer of this.golferOptions) {
+                for (const golfer of this.golferOptions()) {
                   if (golfer.name.toLowerCase() === golferName.toLowerCase()) {
                     paymentGolferId = golfer.id;
                   }
@@ -296,7 +287,6 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.golfersSub.unsubscribe();
     this.leagueDuesListSub.unsubscribe();
     this.leagueDuesPaymentInfoListSub.unsubscribe();
     this.seasonsSub.unsubscribe();
@@ -360,7 +350,7 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
 
   filterGolfers(event: AutoCompleteCompleteEvent, idx: number): void {
     const query = event.query.toLowerCase();
-    this.filteredGolferNameOptionsArray[idx] = this.golferNameOptions.filter((option) =>
+    this.filteredGolferNameOptionsArray[idx] = this.golferNameOptions().filter((option) =>
       option.toLowerCase().includes(query),
     );
   }
@@ -370,7 +360,7 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
   }
 
   private checkGolferName(control: AbstractControl<string>): ValidationErrors | null {
-    if (this.golferNameOptions.indexOf(control.value) === -1) {
+    if (this.golferNameOptions().indexOf(control.value) === -1) {
       return { golferNameInvalid: true };
     }
     return null;

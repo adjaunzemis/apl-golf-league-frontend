@@ -1,5 +1,8 @@
 import type { Mock } from 'vitest';
+import { signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+
+import { ReadonlyRequestState } from 'src/app/shared/request-state';
 
 /** A mock NotificationService whose show* methods are spies. */
 export function mockNotificationService(): {
@@ -28,4 +31,48 @@ export function stubResizeObserver(): void {
 /** An HTTP error like the API's, with a FastAPI-style `detail` message. */
 export function apiError(detail: string, status = 400): HttpErrorResponse {
   return new HttpErrorResponse({ status, error: { detail } });
+}
+
+/** A stand-in for a service's `RequestState` signals that a test drives by hand. */
+export interface FakeRequestState<T> {
+  /** Give this to the mock service in place of its read-only state. */
+  readonly state: ReadonlyRequestState<T>;
+  /** Back to loading with no value, as a new request does. Mock `getX()` methods can call this. */
+  start(): void;
+  /** The request succeeded. */
+  respond(value: T): void;
+  /** The request failed. */
+  fail(): void;
+}
+
+/** A `FakeRequestState` that starts out loading. `state.retry` is a spy that restarts loading. */
+export function fakeRequestState<T>(): FakeRequestState<T> {
+  const value = signal<T | undefined>(undefined);
+  const loading = signal(true);
+  const error = signal(false);
+  const start = () => {
+    value.set(undefined);
+    error.set(false);
+    loading.set(true);
+  };
+  return {
+    state: {
+      value: value.asReadonly(),
+      loading: loading.asReadonly(),
+      error: error.asReadonly(),
+      retry: vi.fn(() => {
+        error.set(false);
+        loading.set(true);
+      }),
+    },
+    start,
+    respond: (v) => {
+      value.set(v);
+      loading.set(false);
+    },
+    fail: () => {
+      error.set(true);
+      loading.set(false);
+    },
+  };
 }

@@ -88,6 +88,8 @@
         <p-chart type="radar" [data]="chartData()" [options]="chartOptions" />
       </div>
     </div>
+  } @else if (error()) {
+    <app-section-error message="Couldn't load statistics" (retry)="retry.emit()" />
   } @else {
     <div
       class="flex flex-row items-stretch gap-4 px-4 pt-4"

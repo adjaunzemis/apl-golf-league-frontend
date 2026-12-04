@@ -5,6 +5,7 @@ import {
   OnInit,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  computed,
 } from '@angular/core';
 import { DatePipe, NgClass } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -12,6 +13,7 @@ import { Subscription } from 'rxjs';
 import { CardModule } from 'primeng/card';
 import { DataViewModule } from 'primeng/dataview';
 import { CardListSkeletonComponent } from 'src/app/shared/skeleton/card-list-skeleton.component';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 
@@ -47,6 +49,7 @@ import { FreeAgentsSignupComponent } from 'src/app/flights/flight-signup/free-ag
     CardModule,
     DataViewModule,
     CardListSkeletonComponent,
+    SectionErrorComponent,
     TagModule,
     TournamentInfoComponent,
     TournamentTeamsComponent,
@@ -61,9 +64,13 @@ export class TournamentSignupComponent implements OnInit, OnDestroy {
 
   currentDate = new Date();
 
-  golfers!: Golfer[];
-  private golfersSub: Subscription;
   private golfersService = inject(GolfersService);
+  readonly allGolfers = this.golfersService.allGolfers;
+  /** Golfer options for the sign-up forms, by name; `undefined` until loaded. */
+  readonly golfers = computed(() => {
+    const golfers = this.allGolfers.value();
+    return golfers && [...golfers].sort((a: Golfer, b: Golfer) => a.name.localeCompare(b.name));
+  });
 
   tournaments!: TournamentInfo[];
 
@@ -99,18 +106,6 @@ export class TournamentSignupComponent implements OnInit, OnDestroy {
       }
     });
 
-    this.golfersSub = this.golfersService.getAllGolfersUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.golfers = result.sort((a: Golfer, b: Golfer) => {
-        if (a.name < b.name) {
-          return -1;
-        }
-        if (a.name > b.name) {
-          return 1;
-        }
-        return 0;
-      });
-    });
     this.golfersService.getAllGolfers();
 
     this.infoSub = this.tournamentsService.getListUpdateListener().subscribe((result) => {
@@ -147,7 +142,6 @@ export class TournamentSignupComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.userSub.unsubscribe();
-    this.golfersSub.unsubscribe();
     this.infoSub.unsubscribe();
     this.teamsSub.unsubscribe();
     this.freeAgentsSub.unsubscribe();
@@ -218,6 +212,13 @@ export class TournamentSignupComponent implements OnInit, OnDestroy {
   selectTournament(info: TournamentInfo): void {
     if (!(this.isUserAdmin() || this.canUserEditTournaments()) && !this.isSignupOpen(info)) {
       return;
+    }
+    if (this.selectedTournament?.id !== info.id) {
+      // A different tournament: its cards show skeletons until its own data arrives.
+      this.selectedTournamentTeams = undefined;
+      this.selectedTournamentFreeAgents = undefined;
+      this.selectedTournamentDivisions = undefined;
+      this.selectedTeam = null;
     }
     this.selectedTournament = info;
     this.tournamentsService.getDivisions(info.id);

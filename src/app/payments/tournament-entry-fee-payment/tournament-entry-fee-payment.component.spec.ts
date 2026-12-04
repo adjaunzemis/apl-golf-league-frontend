@@ -12,7 +12,12 @@ import { NotificationService } from 'src/app/notifications/notification.service'
 import { Golfer, GolferAffiliation } from '../../shared/golfer.model';
 import { TournamentEntryFeePaymentInfo } from '../../shared/payment.model';
 import { TournamentInfo } from 'src/app/shared/tournament.model';
-import { apiError, mockNotificationService } from 'src/app/testing/component-testing';
+import {
+  FakeRequestState,
+  apiError,
+  fakeRequestState,
+  mockNotificationService,
+} from 'src/app/testing/component-testing';
 import {
   approveActions,
   clickActions,
@@ -24,7 +29,7 @@ describe('TournamentEntryFeePaymentComponent', () => {
   let fixture: ComponentFixture<TournamentEntryFeePaymentComponent>;
   let component: TournamentEntryFeePaymentComponent;
   let paypal: ReturnType<typeof installFakePayPal>;
-  let golfers$: Subject<Golfer[]>;
+  let golfers: FakeRequestState<Golfer[]>;
   let tournaments$: Subject<TournamentInfo[]>;
   let paymentInfo$: Subject<TournamentEntryFeePaymentInfo[]>;
   let paymentsService: Record<string, ReturnType<typeof vi.fn>>;
@@ -41,7 +46,7 @@ describe('TournamentEntryFeePaymentComponent', () => {
 
   beforeEach(() => {
     paypal = installFakePayPal();
-    golfers$ = new Subject();
+    golfers = fakeRequestState();
     tournaments$ = new Subject();
     paymentInfo$ = new Subject();
     paymentsService = {
@@ -63,7 +68,7 @@ describe('TournamentEntryFeePaymentComponent', () => {
         { provide: TournamentsService, useValue: tournamentsService },
         {
           provide: GolfersService,
-          useValue: { getAllGolfersUpdateListener: () => golfers$, getAllGolfers: vi.fn() },
+          useValue: { allGolfers: golfers.state, getAllGolfers: vi.fn() },
         },
         { provide: SeasonsService, useValue: { getActiveSeason: () => of({ year: 2027 }) } },
         { provide: NotificationService, useValue: notifications },
@@ -75,7 +80,7 @@ describe('TournamentEntryFeePaymentComponent', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
 
-    golfers$.next([
+    golfers.respond([
       { id: 1, name: 'Alice', affiliation: GolferAffiliation.APL_EMPLOYEE },
       { id: 2, name: 'Bob', affiliation: GolferAffiliation.NON_APL_EMPLOYEE },
     ]);

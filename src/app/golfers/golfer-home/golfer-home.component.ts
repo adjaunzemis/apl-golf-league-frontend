@@ -16,7 +16,6 @@ import { TagModule } from 'primeng/tag';
 
 import { GolferInfoComponent } from './golfer-info/golfer-info.component';
 import { GolfersService } from '../golfers.service';
-import { GolferData, GolferStatistics, TeamGolferData } from 'src/app/shared/golfer.model';
 import { Season } from 'src/app/shared/season.model';
 import { RoundData } from 'src/app/shared/round.model';
 import { RoundsService } from 'src/app/rounds/rounds.service';
@@ -28,7 +27,6 @@ import { TournamentInfo } from 'src/app/shared/tournament.model';
 import { FlightInfo } from 'src/app/shared/flight.model';
 import { GolferRoundsComponent } from './golfer-rounds/golfer-rounds.component';
 import { GolferHandicapComponent } from './golfer-handicap/golfer-handicap.component';
-import { ScoringRecordRound } from 'src/app/shared/handicap.model';
 import { GolferStatisticsComponent } from './golfer-statistics/golfer-statistics.component';
 
 @Component({
@@ -53,24 +51,18 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
 
   golferId: number;
 
-  private golferSub: Subscription;
-  golfer: GolferData | undefined;
-
-  private golferHandicapScoringRecordSub: Subscription;
-  golferHandicapScoringRecord: ScoringRecordRound[] | undefined;
+  private golfersService = inject(GolfersService);
+  readonly golfer = this.golfersService.golfer;
+  readonly teams = this.golfersService.golferTeams;
+  readonly scoringRecord = this.golfersService.golferScoringRecord;
+  readonly statistics = this.golfersService.golferStatistics;
 
   private dataSub: Subscription;
   seasons: Season[];
   selectedSeason: Season | undefined;
 
-  private teamsSub: Subscription;
-  teams: TeamGolferData[] | undefined;
-
   private roundsSub: Subscription;
   rounds: RoundData[] | undefined;
-
-  private statisticsSub: Subscription;
-  statistics: GolferStatistics | undefined;
 
   private flightInfoSub: Subscription;
   flightInfo: FlightInfo[] | undefined;
@@ -78,7 +70,6 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
   private tournamentInfoSub: Subscription;
   tournamentInfo: TournamentInfo[] | undefined;
 
-  private golfersService = inject(GolfersService);
   private roundsService = inject(RoundsService);
   private seasonsService = inject(SeasonsService);
   private flightsService = inject(FlightsService);
@@ -87,6 +78,9 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
 
   ngOnInit(): void {
+    // The service outlives this page; don't show the previously viewed golfer while this one loads.
+    this.golfersService.resetGolferDetails();
+
     this.dataSub = combineLatest([
       this.seasonsService.getSeasons(),
       this.route.queryParams,
@@ -116,7 +110,6 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
       }
 
       if (golferChanged) {
-        this.golfer = undefined;
         const prevSunday = this.getActiveHandicapDeadline(new Date());
         this.golfersService.getGolfer(this.golferId, prevSunday);
       }
@@ -126,33 +119,9 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
       }
     });
 
-    this.golferSub = this.golfersService.getGolferUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.golfer = result;
-    });
-
-    this.golferHandicapScoringRecordSub = this.golfersService
-      .getGolferHandicapScoringRecordUpdateListener()
-      .subscribe((result) => {
-        this.cdr.markForCheck();
-        this.golferHandicapScoringRecord = [...result];
-      });
-
     this.roundsSub = this.roundsService.getRoundUpdateListener().subscribe((result) => {
       this.cdr.markForCheck();
       this.rounds = result;
-    });
-
-    this.statisticsSub = this.golfersService
-      .getGolferStatisticsUpdateListener()
-      .subscribe((result) => {
-        this.cdr.markForCheck();
-        this.statistics = result;
-      });
-
-    this.teamsSub = this.golfersService.getGolferTeamDataUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.teams = [...result];
     });
 
     this.flightInfoSub = this.flightsService.getListUpdateListener().subscribe((result) => {
@@ -168,11 +137,7 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.dataSub) this.dataSub.unsubscribe();
-    this.golferSub.unsubscribe();
-    this.golferHandicapScoringRecordSub.unsubscribe();
-    this.teamsSub.unsubscribe();
     this.roundsSub.unsubscribe();
-    this.statisticsSub.unsubscribe();
     this.flightInfoSub.unsubscribe();
     this.tournamentInfoSub.unsubscribe();
   }
@@ -194,9 +159,7 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
       );
 
       // Back to "not loaded" so each section shows its skeleton until its own data arrives.
-      this.teams = undefined;
-      this.golferHandicapScoringRecord = undefined;
-      this.statistics = undefined;
+      // (The golfersService sections do this themselves when requested.)
       this.rounds = undefined;
       this.flightInfo = undefined;
       this.tournamentInfo = undefined;

@@ -71,38 +71,42 @@
     <div class="flex flex-col lg:flex-row flex-stretch justify-center gap-4">
       <div class="flex flex-col flex-stretch gap-4">
         <app-tournament-info [info]="selectedTournament" />
-        @if (selectedTournamentTeams) {
-          <app-tournament-teams
-            [teams]="selectedTournamentTeams"
-            [linkGolferHome]="false"
-            [teamMultiSelect]="false"
-            [showTournamentEmailButton]="false"
-            (teamSelected)="handleTeamSelectionChange($event)"
-          />
-        }
+        <app-tournament-teams
+          [teams]="selectedTournamentTeams"
+          [linkGolferHome]="false"
+          [teamMultiSelect]="false"
+          [showTournamentEmailButton]="false"
+          (teamSelected)="handleTeamSelectionChange($event)"
+        />
       </div>
       <div class="flex flex-col flex-stretch gap-4">
-        @if (selectedTournamentDivisions) {
-          <app-tournament-divisions
-            class="hidden lg:block"
-            [divisions]="selectedTournamentDivisions"
-          />
+        <app-tournament-divisions
+          class="hidden lg:block"
+          [divisions]="selectedTournamentDivisions"
+        />
+        @if (allGolfers.error() && !golfers()) {
+          <p-card>
+            <app-section-error
+              message="Couldn't load golfers for sign-up"
+              (retry)="allGolfers.retry()"
+            />
+          </p-card>
         }
-        @if (selectedTournamentDivisions && golfers) {
+        @if (selectedTournamentDivisions && golfers()) {
           <app-tournament-team-create
             [allowDelete]="isUserAdmin()"
-            [golferOptions]="golfers"
+            [golferOptions]="golfers() ?? []"
             [tournamentId]="selectedTournament.id"
             [divisionOptions]="selectedTournamentDivisions"
             [initialTeam]="selectedTeam"
             (refreshTeamsForTournament)="refreshSelectedTournamentTeams($event)"
           />
         }
-        @if (selectedTournamentFreeAgents && selectedTournamentDivisions && golfers) {
+        @if (selectedTournamentFreeAgents && selectedTournamentDivisions && golfers()) {
           <app-free-agents-signup
             [allowDelete]="isUserAdmin()"
             [freeAgents]="selectedTournamentFreeAgents"
-            [golferOptions]="golfers"
+            [golferOptions]="golfers() ?? []"
             [tournamentId]="selectedTournament.id"
             [divisionOptions]="selectedTournamentDivisions"
             (refreshTeamsForTournament)="refreshSelectedTournamentTeams($event)"

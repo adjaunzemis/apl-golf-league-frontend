@@ -10,7 +10,9 @@ import { Season } from '../../shared/season.model';
 import { Committee, Officer } from '../../shared/officer.model';
 import { Golfer, GolferAffiliation } from '../../shared/golfer.model';
 import {
+  FakeRequestState,
   apiError,
+  fakeRequestState,
   mockNotificationService,
   stubResizeObserver,
 } from 'src/app/testing/component-testing';
@@ -26,7 +28,7 @@ describe('SeasonSetupComponent', () => {
     'getOfficersListObservable' | 'createOfficer' | 'updateOfficer',
     ReturnType<typeof vi.fn>
   >;
-  let golfers$: Subject<Golfer[]>;
+  let golfers: FakeRequestState<Golfer[]>;
   let notifications: ReturnType<typeof mockNotificationService>;
 
   const seasons = [
@@ -55,7 +57,7 @@ describe('SeasonSetupComponent', () => {
       createOfficer: vi.fn(() => of({})),
       updateOfficer: vi.fn(() => of({})),
     };
-    golfers$ = new Subject();
+    golfers = fakeRequestState();
     notifications = mockNotificationService();
 
     TestBed.configureTestingModule({
@@ -65,7 +67,7 @@ describe('SeasonSetupComponent', () => {
         { provide: OfficersService, useValue: officersService },
         {
           provide: GolfersService,
-          useValue: { getAllGolfers: vi.fn(), getAllGolfersUpdateListener: () => golfers$ },
+          useValue: { getAllGolfers: vi.fn(), allGolfers: golfers.state },
         },
         { provide: NotificationService, useValue: notifications },
       ],
@@ -73,7 +75,7 @@ describe('SeasonSetupComponent', () => {
     fixture = TestBed.createComponent(SeasonSetupComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
-    golfers$.next([alice]);
+    golfers.respond([alice]);
   });
 
   describe('seasons', () => {
