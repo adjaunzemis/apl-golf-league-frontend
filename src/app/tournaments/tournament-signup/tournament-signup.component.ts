@@ -11,7 +11,7 @@ import { RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { CardModule } from 'primeng/card';
 import { DataViewModule } from 'primeng/dataview';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { CardListSkeletonComponent } from 'src/app/shared/skeleton/card-list-skeleton.component';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 
@@ -46,7 +46,7 @@ import { FreeAgentsSignupComponent } from 'src/app/flights/flight-signup/free-ag
     ButtonModule,
     CardModule,
     DataViewModule,
-    ProgressSpinnerModule,
+    CardListSkeletonComponent,
     TagModule,
     TournamentInfoComponent,
     TournamentTeamsComponent,

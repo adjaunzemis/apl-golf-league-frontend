@@ -12,7 +12,7 @@ import { Subscription } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DataViewModule } from 'primeng/dataview';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { CardListSkeletonComponent } from 'src/app/shared/skeleton/card-list-skeleton.component';
 import { TagModule } from 'primeng/tag';
 
 import { FlightsService } from '../flights.service';
@@ -48,7 +48,7 @@ import { FreeAgentsSignupComponent } from './free-agents-signup/free-agents-sign
     ButtonModule,
     CardModule,
     DataViewModule,
-    ProgressSpinnerModule,
+    CardListSkeletonComponent,
     TagModule,
     FlightInfoComponent,
     FlightDivisionsComponent,

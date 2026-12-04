@@ -5,17 +5,8 @@
     </div>
 
     @if (isLoading) {
-      <div class="flex flex-2 flex-col items-center pt-4">
-        <p-progress-spinner
-          strokeWidth="4"
-          fill="transparent"
-          animationDuration="2s"
-          [style]="{ width: '100px', height: '100px' }"
-        />
-      </div>
-    }
-
-    @if (!isLoading) {
+      <app-card-list-skeleton [count]="3" label="Loading tournaments" />
+    } @else {
       <p-dataview #dv [value]="tournaments">
         <ng-template #list let-items>
           <div class="grid grid-cols-12 gap-0 grid-nogutter p-4">
