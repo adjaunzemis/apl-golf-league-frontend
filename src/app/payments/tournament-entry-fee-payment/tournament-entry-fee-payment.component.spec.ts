@@ -31,7 +31,7 @@ describe('TournamentEntryFeePaymentComponent', () => {
   let paypal: ReturnType<typeof installFakePayPal>;
   let golfers: FakeRequestState<Golfer[]>;
   let tournaments$: Subject<TournamentInfo[]>;
-  let paymentInfo$: Subject<TournamentEntryFeePaymentInfo[]>;
+  let paymentInfo: FakeRequestState<TournamentEntryFeePaymentInfo[]>;
   let paymentsService: Record<string, ReturnType<typeof vi.fn>>;
   let tournamentsService: Record<string, ReturnType<typeof vi.fn>>;
   let dialogRef: { close: ReturnType<typeof vi.fn> };
@@ -48,10 +48,9 @@ describe('TournamentEntryFeePaymentComponent', () => {
     paypal = installFakePayPal();
     golfers = fakeRequestState();
     tournaments$ = new Subject();
-    paymentInfo$ = new Subject();
+    paymentInfo = fakeRequestState({ loading: false });
     paymentsService = {
-      getTournamentEntryFeePaymentInfoListUpdateListener: vi.fn(() => paymentInfo$),
-      getTournamentEntryFeePaymentInfoList: vi.fn(),
+      getTournamentEntryFeePaymentInfoList: vi.fn(() => paymentInfo.start()),
       postTournamentEntryFeePaypalTransaction: vi.fn(() => of({})),
     };
     tournamentsService = {
@@ -64,7 +63,10 @@ describe('TournamentEntryFeePaymentComponent', () => {
     TestBed.configureTestingModule({
       imports: [TournamentEntryFeePaymentComponent],
       providers: [
-        { provide: PaymentsService, useValue: paymentsService },
+        {
+          provide: PaymentsService,
+          useValue: { ...paymentsService, tournamentEntryFeePaymentInfo: paymentInfo.state },
+        },
         { provide: TournamentsService, useValue: tournamentsService },
         {
           provide: GolfersService,
@@ -115,8 +117,24 @@ describe('TournamentEntryFeePaymentComponent', () => {
     expect(component.selectedTournament).toBe(scramble);
     expect(paymentsService['getTournamentEntryFeePaymentInfoList']).toHaveBeenCalledWith(8);
     expect(component.isLoadingPaymentInfoList).toBe(true);
-    paymentInfo$.next([]);
+    paymentInfo.respond([]);
     expect(component.isLoadingPaymentInfoList).toBe(false);
+  });
+
+  it("shows an error with Retry when the tournament's payment records can't load", async () => {
+    chooseTournament();
+    paymentInfo.fail();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const alert = el.querySelector('[role="alert"]')!;
+    expect(alert.textContent).toContain("Couldn't load payment details");
+
+    const actions = clickActions();
+    await paypal.config().onClick!({}, actions);
+    expect(actions.reject).toHaveBeenCalled();
+
+    (alert.querySelector('button') as HTMLButtonElement).click();
+    expect(paymentInfo.state.retry).toHaveBeenCalled();
   });
 
   describe('form', () => {
@@ -141,7 +159,7 @@ describe('TournamentEntryFeePaymentComponent', () => {
 
     it('rejects the same golfer on two rows', async () => {
       chooseTournament();
-      paymentInfo$.next([]);
+      paymentInfo.respond([]);
       row(0).controls.golfer.setValue('Alice');
       component.addNewGolferPaymentForm();
       row(1).setValue({ golfer: 'Alice', type: 'Non-Member Fee' });
@@ -188,7 +206,7 @@ describe('TournamentEntryFeePaymentComponent', () => {
         5000,
       );
 
-      paymentInfo$.next([]);
+      paymentInfo.respond([]);
       const retry = clickActions();
       await paypal.config().onClick!({}, retry);
       expect(retry.resolve).toHaveBeenCalled();
@@ -217,7 +235,7 @@ describe('TournamentEntryFeePaymentComponent', () => {
 
     it('records an approved payment for the tournament and closes', async () => {
       chooseTournament();
-      paymentInfo$.next([
+      paymentInfo.respond([
         {
           id: 500,
           golfer_id: 1,

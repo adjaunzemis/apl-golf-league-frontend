@@ -22,6 +22,9 @@
       ) {
         <small class="text-red-500"> Select a tournament </small>
       }
+      @if (selectedTournament && paymentInfo.error()) {
+        <app-section-error message="Couldn't load payment details" (retry)="paymentInfo.retry()" />
+      }
     </div>
 
     @if (selectedTournament) {

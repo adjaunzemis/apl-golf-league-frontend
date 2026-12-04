@@ -41,6 +41,7 @@ import { PayPalNamespace } from '../paypal.model';
 import { isDuplicateGolferRow, uniqueGolfersValidator } from '../payment-validation';
 import { TournamentsService } from 'src/app/tournaments/tournaments.service';
 import { TournamentInfo } from 'src/app/shared/tournament.model';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 declare let paypal: PayPalNamespace;
 
@@ -54,7 +55,14 @@ type GolferPaymentForm = FormGroup<{
   templateUrl: './tournament-entry-fee-payment.component.html',
   styleUrl: './tournament-entry-fee-payment.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, ReactiveFormsModule, AutoCompleteModule, ButtonModule, SelectModule],
+  imports: [
+    DecimalPipe,
+    ReactiveFormsModule,
+    AutoCompleteModule,
+    ButtonModule,
+    SelectModule,
+    SectionErrorComponent,
+  ],
 })
 export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);
@@ -76,8 +84,11 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
   selectedTournament: TournamentInfo | null = null;
   private tournamentsSub: Subscription;
 
-  private tournamentEntryFeePaymentInfoListSub: Subscription;
-  private tournamentEntryFeePaymentInfoList: TournamentEntryFeePaymentInfo[] = [];
+  /** The chosen tournament's existing entry fee records, from PaymentsService. */
+  readonly paymentInfo = this.paymentsService.tournamentEntryFeePaymentInfo;
+  private get tournamentEntryFeePaymentInfoList(): TournamentEntryFeePaymentInfo[] {
+    return this.paymentInfo.value() ?? [];
+  }
 
   readonly golferOptions = computed(() => this.golfersService.allGolfers.value() ?? []);
   readonly golferNameOptions = computed(() => this.golferOptions().map((g) => g.name));
@@ -93,7 +104,10 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
   typeOptions = ['Member Fee', 'Non-Member Fee'];
 
   isLoadingTournaments = true;
-  isLoadingPaymentInfoList = false;
+  /** A tournament is chosen and its payment records haven't arrived (or failed) yet. */
+  get isLoadingPaymentInfoList(): boolean {
+    return !!this.selectedTournament && !this.paymentInfo.value() && !this.paymentInfo.error();
+  }
 
   /** True while an approved PayPal payment is being saved to our database. */
   readonly recordingPayment = signal(false);
@@ -109,19 +123,10 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
         this.isLoadingTournaments = false;
       });
 
-    this.tournamentEntryFeePaymentInfoListSub = this.paymentsService
-      .getTournamentEntryFeePaymentInfoListUpdateListener()
-      .subscribe((paymentInfoList) => {
-        this.cdr.markForCheck();
-        this.tournamentEntryFeePaymentInfoList = paymentInfoList;
-        this.isLoadingPaymentInfoList = false;
-      });
-
     this.tournamentPaymentForm.controls.tournament.valueChanges.subscribe((tournament) => {
       this.cdr.markForCheck();
       this.selectedTournament = tournament;
       if (tournament) {
-        this.isLoadingPaymentInfoList = true;
         this.paymentsService.getTournamentEntryFeePaymentInfoList(tournament.id);
       }
     });
@@ -139,6 +144,14 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
       .Buttons({
         onClick: (_data, actions) => {
           // The tournament's payment records are needed to record the payment against them
+          if (this.selectedTournament && this.paymentInfo.error()) {
+            this.notificationService.showError(
+              'Payment Error',
+              "Couldn't load payment details. Please retry loading them, then try again.",
+              5000,
+            );
+            return actions.reject();
+          }
           if (this.isLoadingTournaments || this.isLoadingPaymentInfoList) {
             this.notificationService.showError(
               'Payment Error',
@@ -268,7 +281,6 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.tournamentsSub?.unsubscribe();
-    this.tournamentEntryFeePaymentInfoListSub?.unsubscribe();
     this.seasonsSub?.unsubscribe();
   }
 

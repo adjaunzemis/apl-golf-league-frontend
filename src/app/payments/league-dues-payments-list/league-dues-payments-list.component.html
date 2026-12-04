@@ -8,7 +8,7 @@
           icon="pi pi-envelope"
           severity="secondary"
           (onClick)="emailUnpaidGolfers()"
-          [disabled]="isLoading || !payments.length"
+          [disabled]="isLoading || !payments().length"
         />
       </div>
       <div class="flex items-center">
@@ -47,10 +47,10 @@
   <p-card>
     <p-table
       #dt
-      [value]="payments"
+      [value]="payments()"
       dataKey="id"
       editMode="row"
-      [loading]="isLoading && payments.length > 0"
+      [loading]="isLoading && payments().length > 0"
       [paginator]="true"
       [rows]="25"
       [showCurrentPageReport]="true"
@@ -227,7 +227,9 @@
       <ng-template #emptymessage>
         <tr>
           <td colspan="8">
-            @if (isLoading) {
+            @if (paymentList.error()) {
+              <app-section-error message="Couldn't load payments" (retry)="paymentList.retry()" />
+            } @else if (isLoading) {
               <app-table-skeleton [rows]="8" [cols]="8" [header]="false" label="Loading payments" />
             } @else {
               <div class="text-center p-4">No payments found for the selected season.</div>

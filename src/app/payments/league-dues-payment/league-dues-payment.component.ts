@@ -40,6 +40,7 @@ import { GolfersService } from '../../golfers/golfers.service';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { PayPalNamespace } from '../paypal.model';
 import { isDuplicateGolferRow, uniqueGolfersValidator } from '../payment-validation';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 declare let paypal: PayPalNamespace;
 
@@ -60,6 +61,7 @@ type GolferPaymentForm = FormGroup<{
     ButtonModule,
     SkeletonModule,
     SelectModule,
+    SectionErrorComponent,
   ],
 })
 export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
@@ -77,12 +79,23 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
   year = 0;
   private seasonsSub: Subscription;
 
-  leagueDuesFlight = 0;
-  leagueDuesTournamentOnly = 0;
+  /** Dues amounts and existing payment records for this season, from PaymentsService. */
+  readonly duesAmounts = this.paymentsService.leagueDues;
+  readonly duesPaymentInfo = this.paymentsService.leagueDuesPaymentInfo;
+  /** Set once this dialog has asked for this season's lists, so a previous dialog's are never used. */
+  private readonly requested = signal(false);
+  readonly duesAmountsLoaded = computed(() => this.requested() && !!this.duesAmounts.value());
+  private readonly paymentInfoLoaded = computed(
+    () => this.requested() && !!this.duesPaymentInfo.value(),
+  );
+  /** Either list failed to load; payment is blocked until a retry succeeds. */
+  readonly loadError = computed(() => this.duesAmounts.error() || this.duesPaymentInfo.error());
 
-  private leagueDuesListSub: Subscription;
-  private leagueDuesPaymentInfoListSub: Subscription;
-  private leagueDuesPaymentInfoList: LeagueDuesPaymentInfo[] = [];
+  readonly leagueDuesFlight = computed(() => this.duesAmount('Flight Dues'));
+  readonly leagueDuesTournamentOnly = computed(() => this.duesAmount('Tournament-Only Dues'));
+  private get leagueDuesPaymentInfoList(): LeagueDuesPaymentInfo[] {
+    return this.duesPaymentInfo.value() ?? [];
+  }
 
   readonly golferOptions = computed(() => this.golfersService.allGolfers.value() ?? []);
   readonly golferNameOptions = computed(() => this.golferOptions().map((g) => g.name));
@@ -96,12 +109,19 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
 
   typeOptions = ['Flight Dues', 'Tournament-Only Dues'];
 
-  isLoadingLeagueDuesList = true;
-  isLoadingLeagueDuesPaymentInfoList = true;
-
   /** Until both lists load, the form shows placeholders and payment is blocked. */
   isLoading(): boolean {
-    return this.isLoadingLeagueDuesList || this.isLoadingLeagueDuesPaymentInfoList;
+    return !this.duesAmountsLoaded() || !this.paymentInfoLoaded();
+  }
+
+  /** Retries whichever list failed. */
+  retryLoad(): void {
+    if (this.duesAmounts.error()) this.duesAmounts.retry();
+    if (this.duesPaymentInfo.error()) this.duesPaymentInfo.retry();
+  }
+
+  private duesAmount(type: string): number {
+    return this.duesAmounts.value()?.find((dues) => dues.type == type)?.amount ?? 0;
   }
 
   /** True while an approved PayPal payment is being saved to our database. */
@@ -109,29 +129,6 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.golfersService.getAllGolfers();
-
-    this.leagueDuesListSub = this.paymentsService
-      .getLeagueDuesListUpdateListener()
-      .subscribe((leagueDues) => {
-        this.cdr.markForCheck();
-        for (const dues of leagueDues) {
-          if (dues.type == 'Flight Dues') {
-            this.leagueDuesFlight = dues.amount;
-          } else if (dues.type == 'Tournament-Only Dues') {
-            this.leagueDuesTournamentOnly = dues.amount;
-          }
-        }
-        this.isLoadingLeagueDuesList = false;
-      });
-
-    this.leagueDuesPaymentInfoListSub = this.paymentsService
-      .getLeagueDuesPaymentInfoListUpdateListener()
-      .subscribe((paymentInfoList) => {
-        this.cdr.markForCheck();
-        this.leagueDuesPaymentInfoList = paymentInfoList;
-
-        this.isLoadingLeagueDuesPaymentInfoList = false;
-      });
 
     this.addNewGolferPaymentForm();
 
@@ -141,6 +138,7 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
 
       this.paymentsService.getLeagueDuesList(this.year);
       this.paymentsService.getLeagueDuesPaymentInfoList(this.year);
+      this.requested.set(true);
     });
 
     // Configure PayPal buttons
@@ -148,6 +146,14 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
       .Buttons({
         onClick: (_data, actions) => {
           // The dues and payment records are needed to price and record the payment
+          if (this.loadError()) {
+            this.notificationService.showError(
+              'Payment Error',
+              "Couldn't load dues details. Please retry loading them, then try again.",
+              5000,
+            );
+            return actions.reject();
+          }
           if (this.isLoading()) {
             this.notificationService.showError(
               'Payment Error',
@@ -287,8 +293,6 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.leagueDuesListSub.unsubscribe();
-    this.leagueDuesPaymentInfoListSub.unsubscribe();
     this.seasonsSub.unsubscribe();
   }
 
@@ -316,9 +320,9 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
     let total = 0;
     for (const golferPaymentForm of this.getGolferPaymentsArray().controls) {
       if (golferPaymentForm.get('type')?.value === 'Flight Dues') {
-        total += this.leagueDuesFlight;
+        total += this.leagueDuesFlight();
       } else if (golferPaymentForm.get('type')?.value === 'Tournament-Only Dues') {
-        total += this.leagueDuesTournamentOnly;
+        total += this.leagueDuesTournamentOnly();
       }
     }
     return total;

@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ChangeDetectorRef, Type } from '@angular/core';
+import { Type } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { Subject, of } from 'rxjs';
 
@@ -8,6 +8,7 @@ import { TournamentEntryFeePaymentsListComponent } from './tournament-entry-fee-
 import { PaymentsService } from './payments.service';
 import { SeasonsService } from '../seasons/seasons.service';
 import { TournamentsService } from '../tournaments/tournaments.service';
+import { FakeRequestState, fakeRequestState } from '../testing/component-testing';
 
 /**
  * Rendering tests for the Treasury payment tables. These broke silently once (#287): PrimeNG 22
@@ -18,19 +19,21 @@ describe.each([
   {
     name: 'LeagueDuesPaymentsListComponent',
     component: LeagueDuesPaymentsListComponent as Type<unknown>,
-    listener: 'getLeagueDuesPaymentDataListUpdateListener',
+    state: 'leagueDuesPayments',
     emptyText: 'No payments found for the selected season',
+    picksTournament: false,
   },
   {
     name: 'TournamentEntryFeePaymentsListComponent',
     component: TournamentEntryFeePaymentsListComponent as Type<unknown>,
-    listener: 'getTournamentEntryFeePaymentDataListUpdateListener',
-    emptyText: 'Select a tournament to view payments',
+    state: 'tournamentEntryFeePayments',
+    emptyText: 'No payments found for the selected tournament',
+    picksTournament: true,
   },
-])('$name table rendering (#287)', ({ component, listener, emptyText }) => {
+])('$name table rendering (#287)', ({ component, state, emptyText, picksTournament }) => {
   let fixture: ComponentFixture<unknown>;
   let el: HTMLElement;
-  let payments$: Subject<object[]>;
+  let payments: FakeRequestState<object[]>;
 
   const payment = (id: number, golfer_name: string) => ({
     id,
@@ -49,7 +52,7 @@ describe.each([
   });
 
   beforeEach(() => {
-    payments$ = new Subject();
+    payments = fakeRequestState({ loading: false });
     const season = { year: 2027, is_active: true };
 
     TestBed.configureTestingModule({
@@ -58,9 +61,9 @@ describe.each([
         {
           provide: PaymentsService,
           useValue: {
-            [listener]: () => payments$,
-            getLeagueDuesPaymentDataList: vi.fn(),
-            getTournamentEntryFeePaymentDataList: vi.fn(),
+            [state]: payments.state,
+            getLeagueDuesPaymentDataList: vi.fn(() => payments.start()),
+            getTournamentEntryFeePaymentDataList: vi.fn(() => payments.start()),
           },
         },
         {
@@ -79,8 +82,19 @@ describe.each([
     fixture.detectChanges();
   });
 
-  const show = (payments: object[]) => {
-    payments$.next(payments);
+  /** The tournament list shows payments once a tournament is picked; the dues list loads at once. */
+  const pickTournament = () => {
+    if (!picksTournament) return;
+    const list = fixture.componentInstance as {
+      selectedTournament: unknown;
+      onTournamentChange(): void;
+    };
+    list.selectedTournament = { id: 8 };
+    list.onTournamentChange();
+  };
+  const show = (rows: object[]) => {
+    pickTournament();
+    payments.respond(rows);
     fixture.detectChanges();
   };
 
@@ -109,19 +123,15 @@ describe.each([
     expect(bodyRows()[0].textContent).toContain(emptyText);
   });
 
-  describe('loading (#283)', () => {
-    type ListState = { isLoading: boolean; selectedTournament?: unknown };
-    const setLoading = () => {
-      const list = fixture.componentInstance as ListState;
-      list.isLoading = true;
-      if ('selectedTournament' in list) list.selectedTournament = { id: 8 };
-      fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
-      fixture.detectChanges();
-    };
+  it.runIf(picksTournament)('asks for a tournament before showing payments', () => {
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Select a tournament to view payments');
+  });
 
+  describe('loading (#283)', () => {
     it('shows skeleton rows under the real headers on the first load', () => {
-      show([]);
-      setLoading();
+      pickTournament();
+      fixture.detectChanges();
       expect(el.querySelector('[aria-busy="true"][aria-label="Loading payments"]')).not.toBeNull();
       expect(el.textContent).not.toContain(emptyText);
       expect(el.querySelector('input[placeholder="Search..."]')).not.toBeNull();
@@ -130,10 +140,21 @@ describe.each([
 
     it('keeps the rows and shows the overlay on a refresh', () => {
       show([payment(1, 'Alice')]);
-      setLoading();
+      payments.start({ keepValue: true });
+      fixture.detectChanges();
       expect(bodyRows()[0].textContent).toContain('Alice');
       expect(el.querySelector('.p-datatable-mask')).not.toBeNull();
       expect(el.querySelector('[aria-label="Loading payments"]')).toBeNull();
+    });
+
+    it('shows an error with Retry in the table when payments fail to load', () => {
+      pickTournament();
+      payments.fail();
+      fixture.detectChanges();
+      const alert = el.querySelector('tbody [role="alert"]')!;
+      expect(alert.textContent).toContain("Couldn't load payments");
+      (alert.querySelector('button') as HTMLButtonElement).click();
+      expect(payments.state.retry).toHaveBeenCalled();
     });
   });
 
