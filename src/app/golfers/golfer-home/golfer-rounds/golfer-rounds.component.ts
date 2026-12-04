@@ -7,6 +7,7 @@ import { ToggleButtonChangeEvent, ToggleButtonModule } from 'primeng/togglebutto
 
 import { RoundData } from 'src/app/shared/round.model';
 import { InitialsPipe } from 'src/app/shared/initials.pipe';
+import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
 
 @Component({
   selector: 'app-golfer-rounds',
@@ -21,10 +22,12 @@ import { InitialsPipe } from 'src/app/shared/initials.pipe';
     ToggleButtonModule,
     InputTextModule,
     InitialsPipe,
+    TableSkeletonComponent,
   ],
 })
 export class GolferRoundsComponent {
-  readonly rounds = input.required<RoundData[]>();
+  /** `undefined` while loading. */
+  readonly rounds = input<RoundData[]>();
   readonly pagination = input(true);
 
   scoringMode = 'gross';

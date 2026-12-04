@@ -3,7 +3,11 @@
     <span class="text-2xl font-semibold">Handicap</span>
   </div>
   <div class="flex flex-col sm:flex-row sm:items-center px-4 pt-4 pb-2">
-    @if (getActiveIndex()) {
+    @if (!golfer()) {
+      <span role="status" aria-busy="true" aria-label="Loading handicap index">
+        <p-skeleton width="8rem" height="1.25rem" />
+      </span>
+    } @else if (getActiveIndex()) {
       <span class="text-normal font-semibold"> Index: {{ getActiveIndex() }} </span>
     } @else {
       Index: --
@@ -15,64 +19,73 @@
     }
   </div>
 
-  <div class="px-4">
-    <p-chart type="line" [data]="chartData" [options]="chartOptions" />
-  </div>
+  @if (scoringRecord(); as scoringRecord) {
+    <div class="px-4">
+      <p-chart type="line" [data]="chartData()" [options]="chartOptions" />
+    </div>
 
-  <p-table
-    #dt
-    [value]="scoringRecord()"
-    sortField="date_played"
-    [sortOrder]="-1"
-    stripedRows
-    selectionMode="single"
-    dataKey="round_id"
-    [paginator]="pagination()"
-    [rows]="10"
-  >
-    <ng-template #header>
-      <tr>
-        <th pSortableColumn="date_played" class="w-20">Date <p-sorticon field="date_played" /></th>
-        <th class="pr-2">Course</th>
-        <th class="pr-2">Tee</th>
-        <th class="pr-1">Type</th>
-        <th class="px-1 text-center">Par</th>
-        <th class="px-1 text-center">Hcp</th>
-        <th class="px-1 text-center">Gross</th>
-        <th class="px-1 text-center">Adj Gr</th>
-        <th class="px-1 text-center">Net</th>
-        <th class="px-1 text-center">Diff.</th>
-      </tr>
-    </ng-template>
-    <ng-template #body let-round let-expanded="expanded">
-      <tr
-        [ngClass]="isPendingRound(round.round_id) ? 'italic' : ''"
-        [pSelectableRow]="round"
-        (click)="dt.toggleRow(round, $event)"
-      >
-        <td>{{ round.date_played | date: 'shortDate' }}</td>
-        <td>{{ round.course_name | initials }}</td>
-        <td>{{ round.tee_name }}</td>
-        <td>{{ round.round_type }}</td>
-        <td class="text-center">{{ round.tee_par }}</td>
-        <td class="text-center">{{ round.playing_handicap }}</td>
-        <td class="text-center">{{ round.gross_score }}</td>
-        <td class="text-center">{{ round.adjusted_gross_score }}</td>
-        <td class="text-center">{{ round.net_score }}</td>
-        <td class="text-center">{{ round.score_differential | number: '1.1-1' }}</td>
-      </tr>
-    </ng-template>
-    <ng-template #expandedrow let-round>
-      <td class="text-center" colspan="13">
-        <span class="font-semibold">{{ round.course_name }}</span>
-        <span class="font-normal"> ({{ round.track_name }})</span>
-        <span class="font-normal">, Tees: {{ round.tee_name }}</span>
-        <span class="font-normal"
-          >, Par {{ round.tee_par }} ({{ round.tee_rating | number: '1.1-1' }}/{{
-            round.tee_slope
-          }})</span
+    <p-table
+      #dt
+      [value]="scoringRecord"
+      sortField="date_played"
+      [sortOrder]="-1"
+      stripedRows
+      selectionMode="single"
+      dataKey="round_id"
+      [paginator]="pagination()"
+      [rows]="10"
+    >
+      <ng-template #header>
+        <tr>
+          <th pSortableColumn="date_played" class="w-20">
+            Date <p-sorticon field="date_played" />
+          </th>
+          <th class="pr-2">Course</th>
+          <th class="pr-2">Tee</th>
+          <th class="pr-1">Type</th>
+          <th class="px-1 text-center">Par</th>
+          <th class="px-1 text-center">Hcp</th>
+          <th class="px-1 text-center">Gross</th>
+          <th class="px-1 text-center">Adj Gr</th>
+          <th class="px-1 text-center">Net</th>
+          <th class="px-1 text-center">Diff.</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-round let-expanded="expanded">
+        <tr
+          [ngClass]="isPendingRound(round.round_id) ? 'italic' : ''"
+          [pSelectableRow]="round"
+          (click)="dt.toggleRow(round, $event)"
         >
-      </td>
-    </ng-template>
-  </p-table>
+          <td>{{ round.date_played | date: 'shortDate' }}</td>
+          <td>{{ round.course_name | initials }}</td>
+          <td>{{ round.tee_name }}</td>
+          <td>{{ round.round_type }}</td>
+          <td class="text-center">{{ round.tee_par }}</td>
+          <td class="text-center">{{ round.playing_handicap }}</td>
+          <td class="text-center">{{ round.gross_score }}</td>
+          <td class="text-center">{{ round.adjusted_gross_score }}</td>
+          <td class="text-center">{{ round.net_score }}</td>
+          <td class="text-center">{{ round.score_differential | number: '1.1-1' }}</td>
+        </tr>
+      </ng-template>
+      <ng-template #expandedrow let-round>
+        <td class="text-center" colspan="13">
+          <span class="font-semibold">{{ round.course_name }}</span>
+          <span class="font-normal"> ({{ round.track_name }})</span>
+          <span class="font-normal">, Tees: {{ round.tee_name }}</span>
+          <span class="font-normal"
+            >, Par {{ round.tee_par }} ({{ round.tee_rating | number: '1.1-1' }}/{{
+              round.tee_slope
+            }})</span
+          >
+        </td>
+      </ng-template>
+    </p-table>
+  } @else {
+    <div class="px-4 pb-4 flex flex-col gap-4">
+      <p-skeleton width="100%" height="12rem" />
+      <app-table-skeleton [rows]="5" [cols]="6" label="Loading handicap scoring record" />
+    </div>
+  }
 </p-card>

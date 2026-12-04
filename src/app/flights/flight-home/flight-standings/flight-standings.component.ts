@@ -5,16 +5,18 @@ import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
 
 import { FlightStandings, FlightStandingsTeam } from 'src/app/shared/flight.model';
+import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
 
 @Component({
   selector: 'app-flight-standings',
   templateUrl: './flight-standings.component.html',
   styleUrl: './flight-standings.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, CardModule, TableModule],
+  imports: [DecimalPipe, CardModule, TableModule, TableSkeletonComponent],
 })
 export class FlightStandingsComponent {
-  @Input({ required: true }) standings!: FlightStandings;
+  /** `undefined` while loading. */
+  @Input() standings: FlightStandings | undefined;
 
   selectedTeam: FlightStandingsTeam;
 

@@ -13,7 +13,6 @@ import { combineLatest, Subscription } from 'rxjs';
 import { CardModule } from 'primeng/card';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
 
 import { GolferInfoComponent } from './golfer-info/golfer-info.component';
 import { GolfersService } from '../golfers.service';
@@ -42,7 +41,6 @@ import { GolferStatisticsComponent } from './golfer-statistics/golfer-statistics
     CardModule,
     SelectModule,
     TagModule,
-    ProgressSpinnerModule,
     GolferInfoComponent,
     GolferTeamsComponent,
     GolferRoundsComponent,
@@ -52,34 +50,33 @@ import { GolferStatisticsComponent } from './golfer-statistics/golfer-statistics
 })
 export class GolferHomeComponent implements OnInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);
-  isLoading = true;
 
   golferId: number;
 
   private golferSub: Subscription;
-  golfer: GolferData;
+  golfer: GolferData | undefined;
 
   private golferHandicapScoringRecordSub: Subscription;
-  golferHandicapScoringRecord: ScoringRecordRound[];
+  golferHandicapScoringRecord: ScoringRecordRound[] | undefined;
 
   private dataSub: Subscription;
   seasons: Season[];
   selectedSeason: Season | undefined;
 
   private teamsSub: Subscription;
-  teams: TeamGolferData[] = [];
+  teams: TeamGolferData[] | undefined;
 
   private roundsSub: Subscription;
-  rounds: RoundData[] = [];
+  rounds: RoundData[] | undefined;
 
   private statisticsSub: Subscription;
-  statistics: GolferStatistics;
+  statistics: GolferStatistics | undefined;
 
   private flightInfoSub: Subscription;
-  flightInfo: FlightInfo[] = [];
+  flightInfo: FlightInfo[] | undefined;
 
   private tournamentInfoSub: Subscription;
-  tournamentInfo: TournamentInfo[] = [];
+  tournamentInfo: TournamentInfo[] | undefined;
 
   private golfersService = inject(GolfersService);
   private roundsService = inject(RoundsService);
@@ -119,6 +116,7 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
       }
 
       if (golferChanged) {
+        this.golfer = undefined;
         const prevSunday = this.getActiveHandicapDeadline(new Date());
         this.golfersService.getGolfer(this.golferId, prevSunday);
       }
@@ -131,7 +129,6 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
     this.golferSub = this.golfersService.getGolferUpdateListener().subscribe((result) => {
       this.cdr.markForCheck();
       this.golfer = result;
-      this.updateIsLoading();
     });
 
     this.golferHandicapScoringRecordSub = this.golfersService
@@ -139,17 +136,11 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
       .subscribe((result) => {
         this.cdr.markForCheck();
         this.golferHandicapScoringRecord = [...result];
-        this.updateIsLoading();
       });
 
     this.roundsSub = this.roundsService.getRoundUpdateListener().subscribe((result) => {
       this.cdr.markForCheck();
-      if (result.length > 0) {
-        this.rounds = result;
-      } else {
-        this.rounds = [];
-      }
-      this.updateIsLoading();
+      this.rounds = result;
     });
 
     this.statisticsSub = this.golfersService
@@ -157,25 +148,21 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
       .subscribe((result) => {
         this.cdr.markForCheck();
         this.statistics = result;
-        this.updateIsLoading();
       });
 
     this.teamsSub = this.golfersService.getGolferTeamDataUpdateListener().subscribe((result) => {
       this.cdr.markForCheck();
       this.teams = [...result];
-      this.updateIsLoading();
     });
 
     this.flightInfoSub = this.flightsService.getListUpdateListener().subscribe((result) => {
       this.cdr.markForCheck();
       this.flightInfo = [...result];
-      this.updateIsLoading();
     });
 
     this.tournamentInfoSub = this.tournamentsService.getListUpdateListener().subscribe((result) => {
       this.cdr.markForCheck();
       this.tournamentInfo = [...result];
-      this.updateIsLoading();
     });
   }
 
@@ -205,7 +192,14 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
       console.log(
         `[GolferHomeComponent] Fetching golfer data for year=${this.selectedSeason.year}`,
       );
-      this.isLoading = true;
+
+      // Back to "not loaded" so each section shows its skeleton until its own data arrives.
+      this.teams = undefined;
+      this.golferHandicapScoringRecord = undefined;
+      this.statistics = undefined;
+      this.rounds = undefined;
+      this.flightInfo = undefined;
+      this.tournamentInfo = undefined;
 
       this.golfersService.getGolferTeamData(this.golferId, this.selectedSeason.year);
       this.golfersService.getGolferHandicapScoringRecord(this.golferId, this.selectedSeason.year);
@@ -214,17 +208,5 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
       this.flightsService.getList(this.selectedSeason.year);
       this.tournamentsService.getList(this.selectedSeason.year);
     }
-  }
-
-  private updateIsLoading(): void {
-    this.isLoading = !(
-      this.golfer &&
-      this.golferHandicapScoringRecord &&
-      this.rounds &&
-      this.statistics &&
-      this.teams &&
-      this.flightInfo &&
-      this.tournamentInfo
-    );
   }
 }

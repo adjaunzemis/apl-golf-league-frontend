@@ -1,6 +1,7 @@
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe, LowerCasePipe } from '@angular/common';
 import { CardModule } from 'primeng/card';
+import { SkeletonModule } from 'primeng/skeleton';
 
 import { TournamentInfo } from 'src/app/shared/tournament.model';
 
@@ -9,54 +10,59 @@ import { TournamentInfo } from 'src/app/shared/tournament.model';
   templateUrl: './tournament-info.component.html',
   styleUrl: './tournament-info.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, LowerCasePipe, CardModule],
+  imports: [DatePipe, LowerCasePipe, CardModule, SkeletonModule],
 })
 export class TournamentInfoComponent {
-  @Input({ required: true }) info!: TournamentInfo;
+  /** `undefined` while loading. */
+  @Input() info: TournamentInfo | undefined;
 
   getAddressLine1(): string {
-    if (!this.info.address) {
+    if (!this.info?.address) {
       return '';
     }
     return this.info.address.split(',')[0];
   }
 
   getAddressLine2(): string {
-    if (!this.info.address) {
+    if (!this.info?.address) {
       return '';
     }
     return this.info.address.split(',').slice(1).join(', ');
   }
 
   getScoringModes(): string {
+    const info = this.info;
+    if (!info) {
+      return '';
+    }
     const modes: string[] = [];
 
-    if (this.info.scramble) {
+    if (info.scramble) {
       modes.push('Shotgun');
     }
-    if (this.info.scramble) {
+    if (info.scramble) {
       modes.push('Scramble');
     }
-    if (this.info.shamble) {
+    if (info.shamble) {
       modes.push('Shamble');
     }
-    if (this.info.bestball > 0) {
-      if (this.info.bestball == 1) {
+    if (info.bestball > 0) {
+      if (info.bestball == 1) {
         modes.push('Best Ball');
       } else {
-        modes.push(`Best Ball (${this.info.bestball})`);
+        modes.push(`Best Ball (${info.bestball})`);
       }
     }
-    if (this.info.ryder_cup) {
+    if (info.ryder_cup) {
       modes.push('Ryder Cup');
     }
-    if (this.info.chachacha) {
+    if (info.chachacha) {
       modes.push('Cha-Cha-Cha');
     }
-    if (this.info.individual) {
+    if (info.individual) {
       modes.push('Individual');
     }
-    if (this.info.strokeplay) {
+    if (info.strokeplay) {
       modes.push('Strokeplay');
     }
 

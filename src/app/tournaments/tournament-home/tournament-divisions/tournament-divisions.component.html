@@ -3,32 +3,38 @@
     <span class="text-2xl font-semibold">Divisions</span>
   </div>
 
-  <p-table #dt [value]="divisions()" dataKey="id" stripedRows>
-    <ng-template #header>
-      <tr>
-        <th class="text-center">Name</th>
-        <th>Tee</th>
-        <th>Track</th>
-        <th>Par</th>
-        <th>Rating</th>
-        <th>Slope</th>
-      </tr>
-    </ng-template>
-    <ng-template #body let-division>
-      <tr>
-        <td rowspan="2" class="text-center">{{ division.name }} ({{ division.gender[0] }})</td>
-        <td rowspan="2">{{ division.primary_tee_name }}</td>
-        <td>{{ division.primary_track_name }}</td>
-        <td>{{ division.primary_tee_par | number: '1.0-0' }}</td>
-        <td>{{ division.primary_tee_rating | number: '1.1-1' }}</td>
-        <td>{{ division.primary_tee_slope | number: '1.0-0' }}</td>
-      </tr>
-      <tr>
-        <td>{{ division.secondary_track_name }}</td>
-        <td>{{ division.secondary_tee_par | number: '1.0-0' }}</td>
-        <td>{{ division.secondary_tee_rating | number: '1.1-1' }}</td>
-        <td>{{ division.secondary_tee_slope | number: '1.0-0' }}</td>
-      </tr>
-    </ng-template>
-  </p-table>
+  @if (divisions(); as divisions) {
+    <p-table #dt [value]="divisions" dataKey="id" stripedRows>
+      <ng-template #header>
+        <tr>
+          <th class="text-center">Name</th>
+          <th>Tee</th>
+          <th>Track</th>
+          <th>Par</th>
+          <th>Rating</th>
+          <th>Slope</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-division>
+        <tr>
+          <td rowspan="2" class="text-center">{{ division.name }} ({{ division.gender[0] }})</td>
+          <td rowspan="2">{{ division.primary_tee_name }}</td>
+          <td>{{ division.primary_track_name }}</td>
+          <td>{{ division.primary_tee_par | number: '1.0-0' }}</td>
+          <td>{{ division.primary_tee_rating | number: '1.1-1' }}</td>
+          <td>{{ division.primary_tee_slope | number: '1.0-0' }}</td>
+        </tr>
+        <tr>
+          <td>{{ division.secondary_track_name }}</td>
+          <td>{{ division.secondary_tee_par | number: '1.0-0' }}</td>
+          <td>{{ division.secondary_tee_rating | number: '1.1-1' }}</td>
+          <td>{{ division.secondary_tee_slope | number: '1.0-0' }}</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  } @else {
+    <div class="px-4 pb-4 pt-2">
+      <app-table-skeleton [rows]="4" [cols]="6" label="Loading divisions" />
+    </div>
+  }
 </p-card>

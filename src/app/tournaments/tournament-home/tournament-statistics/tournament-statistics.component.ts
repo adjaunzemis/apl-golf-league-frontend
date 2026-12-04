@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, input } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, input, signal } from '@angular/core';
 import { TitleCasePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CardModule } from 'primeng/card';
@@ -8,6 +8,7 @@ import { ToggleButtonChangeEvent, ToggleButtonModule } from 'primeng/togglebutto
 import { CheckboxModule } from 'primeng/checkbox';
 
 import { TournamentStatistics } from 'src/app/shared/tournament.model';
+import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
 
 @Component({
   selector: 'app-tournament-statistics',
@@ -23,28 +24,27 @@ import { TournamentStatistics } from 'src/app/shared/tournament.model';
     TableModule,
     ToggleButtonModule,
     CheckboxModule,
+    TableSkeletonComponent,
   ],
 })
-export class TournamentStatisticsComponent implements OnInit {
-  readonly statistics = input.required<TournamentStatistics>();
+export class TournamentStatisticsComponent {
+  /** `undefined` while loading. */
+  readonly statistics = input<TournamentStatistics>();
 
-  displayStatistics: GolferStatistics[] = [];
-
-  scoringMode = 'gross';
+  readonly scoringMode = signal<'gross' | 'net'>('gross');
   labelScoringModeGross = 'Scoring Mode: Gross';
   labelScoringModeNet = 'Scoring Mode: Net';
 
-  ngOnInit(): void {
-    this.updateGolferStatistics();
-  }
-
-  updateGolferStatistics(): void {
-    this.displayStatistics = [];
-
-    for (const golfer of this.statistics().golfers) {
-      const golferScoring = this.scoringMode == 'gross' ? golfer.gross_scoring : golfer.net_scoring;
-
-      this.displayStatistics.push({
+  /** One row per golfer, using the gross or net scoring per the toggle; `undefined` while loading. */
+  readonly displayStatistics = computed<GolferStatistics[] | undefined>(() => {
+    const statistics = this.statistics();
+    if (!statistics) {
+      return undefined;
+    }
+    const mode = this.scoringMode();
+    return statistics.golfers.map((golfer) => {
+      const golferScoring = mode == 'gross' ? golfer.gross_scoring : golfer.net_scoring;
+      return {
         golfer_id: golfer.golfer_id,
         golfer_name: golfer.golfer_name,
         golfer_team_id: golfer.golfer_team_id,
@@ -67,17 +67,12 @@ export class TournamentStatisticsComponent implements OnInit {
         num_bogeys: golferScoring.num_bogeys,
         num_double_bogeys: golferScoring.num_double_bogeys,
         num_others: golferScoring.num_others,
-      });
-    }
-  }
+      };
+    });
+  });
 
   onChangeScoringMode(event: ToggleButtonChangeEvent): void {
-    if (event.checked) {
-      this.scoringMode = 'net';
-    } else {
-      this.scoringMode = 'gross';
-    }
-    this.updateGolferStatistics();
+    this.scoringMode.set(event.checked ? 'net' : 'gross');
   }
 }
 

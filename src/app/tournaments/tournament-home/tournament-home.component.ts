@@ -9,7 +9,6 @@ import {
 
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
 
 import { TournamentInfoComponent } from './tournament-info/tournament-info.component';
 import { TournamentDivisionsComponent } from './tournament-divisions/tournament-divisions.component';
@@ -33,7 +32,6 @@ import { RoundData } from 'src/app/shared/round.model';
   styleUrl: './tournament-home.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ProgressSpinnerModule,
     TournamentInfoComponent,
     TournamentDivisionsComponent,
     TournamentStandingsComponent,
@@ -100,6 +98,15 @@ export class TournamentHomeComponent implements OnInit, OnDestroy {
           '[TournamentHomeComponent] Processing route with query parameter: id=' + params.id,
         );
         const tournamentId = params.id;
+
+        // Back to "not loaded" so each section shows its skeleton until its own data arrives.
+        this.info = undefined;
+        this.divisions = undefined;
+        this.teams = undefined;
+        this.standings = undefined;
+        this.statistics = undefined;
+        this.selectedTeamRounds = undefined;
+        this.selectedTeamId = null;
 
         this.tournamentsService.getInfo(tournamentId);
         this.tournamentsService.getDivisions(tournamentId);

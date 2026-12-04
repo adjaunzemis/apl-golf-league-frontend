@@ -1,7 +1,8 @@
-import { Component, Input, ChangeDetectionStrategy, input } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input } from '@angular/core';
 import { LowerCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CardModule } from 'primeng/card';
+import { SkeletonModule } from 'primeng/skeleton';
 
 import { GolferData } from 'src/app/shared/golfer.model';
 import { Season } from 'src/app/shared/season.model';
@@ -11,9 +12,10 @@ import { Season } from 'src/app/shared/season.model';
   templateUrl: './golfer-info.component.html',
   styleUrl: './golfer-info.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LowerCasePipe, FormsModule, CardModule],
+  imports: [LowerCasePipe, FormsModule, CardModule, SkeletonModule],
 })
 export class GolferInfoComponent {
-  @Input({ required: true }) golfer!: GolferData;
+  /** `undefined` while loading. */
+  readonly golfer = input<GolferData>();
   readonly season = input<Season>();
 }

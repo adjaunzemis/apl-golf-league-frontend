@@ -7,16 +7,25 @@ import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 
 import { FlightTeam, FlightGolfer } from 'src/app/shared/flight.model';
+import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
 
 @Component({
   selector: 'app-flight-teams',
   templateUrl: './flight-teams.component.html',
   styleUrl: './flight-teams.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, CardModule, AccordionModule, TableModule, ButtonModule],
+  imports: [
+    DecimalPipe,
+    CardModule,
+    AccordionModule,
+    TableModule,
+    ButtonModule,
+    TableSkeletonComponent,
+  ],
 })
 export class FlightTeamsComponent {
-  readonly teams = input.required<FlightTeam[]>();
+  /** `undefined` while loading. */
+  readonly teams = input<FlightTeam[]>();
   @Input() substitutes: FlightGolfer[] = [];
   @Input() linkTeamHome = true;
   readonly linkGolferHome = input(true);
@@ -39,7 +48,7 @@ export class FlightTeamsComponent {
   }
 
   onTeamSelected(event: AccordionTabOpenEvent): void {
-    this.teamSelected.emit(this.teams()[event.index]);
+    this.teamSelected.emit(this.teams()?.[event.index] ?? null);
   }
 
   onTeamDeselected(): void {
@@ -55,7 +64,7 @@ export class FlightTeamsComponent {
   getFlightEmailList(): string {
     // TODO: Deduplicate emails
     let emailList = '';
-    for (const team of this.teams()) {
+    for (const team of this.teams() ?? []) {
       for (const golfer of team.golfers) {
         if (golfer.email) {
           emailList += golfer.email + ';';
