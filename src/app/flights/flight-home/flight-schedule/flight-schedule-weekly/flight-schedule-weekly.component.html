@@ -75,6 +75,8 @@
             />
           }
         </div>
+      } @else if (matchDetails.error()) {
+        <app-section-error message="Couldn't load scorecard" (retry)="matchDetails.retry()" />
       } @else {
         <!-- Scorecard-shaped placeholder: hole numbers, par/handicap and a row per golfer -->
         <app-table-skeleton class="py-2" [rows]="6" [cols]="12" label="Loading scorecard" />
