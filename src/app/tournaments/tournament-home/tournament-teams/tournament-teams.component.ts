@@ -7,15 +7,27 @@ import { TableModule } from 'primeng/table';
 
 import { TournamentTeam, TournamentTeamGolfer } from 'src/app/shared/tournament.model';
 import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-tournament-teams',
   templateUrl: './tournament-teams.component.html',
   styleUrl: './tournament-teams.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, CardModule, AccordionModule, TableModule, TableSkeletonComponent],
+  imports: [
+    DecimalPipe,
+    CardModule,
+    AccordionModule,
+    TableModule,
+    TableSkeletonComponent,
+    SectionErrorComponent,
+  ],
 })
 export class TournamentTeamsComponent {
+  /** The request failed: show a message with Retry instead of the skeleton. */
+  readonly error = input(false);
+  readonly retry = output();
+
   /** `undefined` while loading. */
   readonly teams = input<TournamentTeam[]>();
   readonly linkGolferHome = input(true);

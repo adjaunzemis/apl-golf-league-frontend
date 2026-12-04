@@ -1,14 +1,6 @@
-import {
-  Component,
-  inject,
-  OnDestroy,
-  OnInit,
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-} from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy, signal } from '@angular/core';
 
 import { ActivatedRoute } from '@angular/router';
-import { Subscription } from 'rxjs';
 
 import { TournamentInfoComponent } from './tournament-info/tournament-info.component';
 import { TournamentDivisionsComponent } from './tournament-divisions/tournament-divisions.component';
@@ -17,14 +9,7 @@ import { TournamentStandingsComponent } from './tournament-standings/tournament-
 import { TournamentStatisticsComponent } from './tournament-statistics/tournament-statistics.component';
 import { TournamentScorecardComponent } from './tournament-scorecard/tournament-scorecard.component';
 import { TournamentsService } from '../tournaments.service';
-import {
-  TournamentDivision,
-  TournamentInfo,
-  TournamentStandings,
-  TournamentStatistics,
-  TournamentTeam,
-} from 'src/app/shared/tournament.model';
-import { RoundData } from 'src/app/shared/round.model';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-tournament-home',
@@ -38,76 +23,34 @@ import { RoundData } from 'src/app/shared/round.model';
     TournamentStatisticsComponent,
     TournamentTeamsComponent,
     TournamentScorecardComponent,
+    SectionErrorComponent,
   ],
 })
-export class TournamentHomeComponent implements OnInit, OnDestroy {
-  private cdr = inject(ChangeDetectorRef);
-  info: TournamentInfo | undefined;
-  divisions: TournamentDivision[] | undefined;
-  teams: TournamentTeam[] | undefined;
-  standings: TournamentStandings | undefined;
-  statistics: TournamentStatistics | undefined;
-  selectedTeamRounds: RoundData[] | undefined;
-
-  selectedTeamId: number | null = null;
-
+export class TournamentHomeComponent implements OnInit {
   private route = inject(ActivatedRoute);
-
   private tournamentsService = inject(TournamentsService);
-  private infoSub: Subscription;
-  private divisionsSub: Subscription;
-  private teamsSub: Subscription;
-  private standingsSub: Subscription;
-  private statisticsSub: Subscription;
-  private roundsSub: Subscription;
+
+  // Each section reads its own request's state, so it shows a skeleton, its data or an error.
+  readonly info = this.tournamentsService.info;
+  readonly divisions = this.tournamentsService.divisions;
+  readonly teams = this.tournamentsService.teams;
+  readonly standings = this.tournamentsService.standings;
+  readonly statistics = this.tournamentsService.statistics;
+  /** Rounds for the team picked in the standings. */
+  readonly teamRounds = this.tournamentsService.teamRounds;
+
+  readonly selectedTeamId = signal<number | null>(null);
 
   ngOnInit(): void {
-    this.infoSub = this.tournamentsService.getInfoUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.info = result;
-    });
-    this.divisionsSub = this.tournamentsService.getDivisionsUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.divisions = result;
-    });
-    this.teamsSub = this.tournamentsService.getTeamsUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.teams = result;
-    });
-    this.standingsSub = this.tournamentsService.getStandingsUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.standings = result;
-    });
-    this.statisticsSub = this.tournamentsService
-      .getStatisticsUpdateListener()
-      .subscribe((result) => {
-        this.cdr.markForCheck();
-        this.statistics = result;
-      });
-    this.roundsSub = this.tournamentsService
-      .getRoundsForTeamUpdateListener()
-      .subscribe((result) => {
-        this.cdr.markForCheck();
-        this.selectedTeamRounds = result;
-      });
-
     this.route.queryParams.subscribe((params) => {
-      this.cdr.markForCheck();
       if (params && params.id) {
         console.log(
           '[TournamentHomeComponent] Processing route with query parameter: id=' + params.id,
         );
         const tournamentId = params.id;
 
-        // Back to "not loaded" so each section shows its skeleton until its own data arrives.
-        this.info = undefined;
-        this.divisions = undefined;
-        this.teams = undefined;
-        this.standings = undefined;
-        this.statistics = undefined;
-        this.selectedTeamRounds = undefined;
-        this.selectedTeamId = null;
-
+        // Each request clears its section, so it shows its skeleton until its own data arrives.
+        this.selectedTeamId.set(null);
         this.tournamentsService.getInfo(tournamentId);
         this.tournamentsService.getDivisions(tournamentId);
         this.tournamentsService.getTeams(tournamentId);
@@ -117,17 +60,8 @@ export class TournamentHomeComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void {
-    this.infoSub.unsubscribe();
-    this.divisionsSub.unsubscribe();
-    this.teamsSub.unsubscribe();
-    this.standingsSub.unsubscribe();
-    this.statisticsSub.unsubscribe();
-    this.roundsSub.unsubscribe();
-  }
-
   onTeamSelected(teamId: number) {
-    this.selectedTeamId = teamId;
-    this.tournamentsService.getRoundsForTeam(this.selectedTeamId);
+    this.selectedTeamId.set(teamId);
+    this.tournamentsService.getRoundsForTeam(teamId);
   }
 }

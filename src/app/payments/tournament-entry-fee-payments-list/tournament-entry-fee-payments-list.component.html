@@ -47,13 +47,21 @@
           <span class="text-lg font-semibold">Tournament</span>
           <p-select
             class="ring-1 ring-gray-300 ml-4 w-64"
-            [options]="tournaments"
+            [options]="tournaments()"
             [(ngModel)]="selectedTournament"
             optionLabel="name"
             placeholder="Select Tournament"
             (onChange)="onTournamentChange()"
+            [loading]="isLoadingTournaments"
             [disabled]="!selectedSeason"
           />
+          @if (tournamentList.error()) {
+            <app-section-error
+              class="w-auto"
+              message="Couldn't load tournaments"
+              (retry)="tournamentList.retry()"
+            />
+          }
         </div>
       </div>
     </div>

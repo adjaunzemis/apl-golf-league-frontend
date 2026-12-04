@@ -80,9 +80,13 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
   year = 0;
   private seasonsSub: Subscription;
 
-  tournaments: TournamentInfo[] = [];
+  /** Set once this dialog has asked for this season's tournaments; never offer another season's. */
+  private readonly requestedTournaments = signal(false);
+  readonly tournamentList = this.tournamentsService.list;
+  readonly tournaments = computed(() =>
+    this.requestedTournaments() ? (this.tournamentList.value() ?? []) : [],
+  );
   selectedTournament: TournamentInfo | null = null;
-  private tournamentsSub: Subscription;
 
   /** The chosen tournament's existing entry fee records, from PaymentsService. */
   readonly paymentInfo = this.paymentsService.tournamentEntryFeePaymentInfo;
@@ -103,7 +107,11 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
 
   typeOptions = ['Member Fee', 'Non-Member Fee'];
 
-  isLoadingTournaments = true;
+  get isLoadingTournaments(): boolean {
+    return (
+      !this.requestedTournaments() || (!this.tournamentList.value() && !this.tournamentList.error())
+    );
+  }
   /** A tournament is chosen and its payment records haven't arrived (or failed) yet. */
   get isLoadingPaymentInfoList(): boolean {
     return !!this.selectedTournament && !this.paymentInfo.value() && !this.paymentInfo.error();
@@ -114,14 +122,6 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.golfersService.getAllGolfers();
-
-    this.tournamentsSub = this.tournamentsService
-      .getListUpdateListener()
-      .subscribe((tournaments) => {
-        this.cdr.markForCheck();
-        this.tournaments = tournaments;
-        this.isLoadingTournaments = false;
-      });
 
     this.tournamentPaymentForm.controls.tournament.valueChanges.subscribe((tournament) => {
       this.cdr.markForCheck();
@@ -137,6 +137,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
       this.cdr.markForCheck();
       this.year = result.year;
       this.tournamentsService.getList(this.year);
+      this.requestedTournaments.set(true);
     });
 
     // Configure PayPal buttons
@@ -280,7 +281,6 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.tournamentsSub?.unsubscribe();
     this.seasonsSub?.unsubscribe();
   }
 

@@ -9,7 +9,7 @@
       <p-select
         id="tournament"
         formControlName="tournament"
-        [options]="tournaments"
+        [options]="tournaments()"
         [loading]="isLoadingTournaments"
         optionLabel="name"
         placeholder="Select a tournament"
@@ -21,6 +21,9 @@
         tournamentPaymentForm.get('tournament')?.hasError('required')
       ) {
         <small class="text-red-500"> Select a tournament </small>
+      }
+      @if (tournamentList.error()) {
+        <app-section-error message="Couldn't load tournaments" (retry)="tournamentList.retry()" />
       }
       @if (selectedTournament && paymentInfo.error()) {
         <app-section-error message="Couldn't load payment details" (retry)="paymentInfo.retry()" />

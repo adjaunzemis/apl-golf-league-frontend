@@ -3,6 +3,9 @@
     [header]="isEditMode() ? 'Edit Tournament' : 'Create New Tournament'"
     [style]="{ width: '100%', maxWidth: '900px' }"
   >
+    @if (isEditMode() && tournamentData.error()) {
+      <app-section-error message="Couldn't load this tournament" (retry)="tournamentData.retry()" />
+    }
     <form [formGroup]="tournamentForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <!-- Name -->

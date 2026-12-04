@@ -1,33 +1,59 @@
 <div class="flex flex-col gap-4 p-4">
   <!-- Row 1: Info (30%), Standings (40%), Divisions (30%) -->
   <div class="flex flex-col xl:flex-row gap-4 items-stretch justify-center">
-    <app-tournament-info class="w-full xl:w-[calc(30%-0.5rem)]" [info]="info" />
+    <app-tournament-info
+      class="w-full xl:w-[calc(30%-0.5rem)]"
+      [info]="info.value()"
+      [error]="info.error()"
+      (retry)="info.retry()"
+    />
     <app-tournament-standings
       class="w-full xl:w-[calc(40%-1rem)]"
-      [standings]="standings"
+      [standings]="standings.value()"
+      [error]="standings.error()"
+      (retry)="standings.retry()"
       (teamSelected)="onTeamSelected($event)"
     />
     <app-tournament-divisions
       class="hidden xl:block xl:w-[calc(30%-0.5rem)]"
-      [divisions]="divisions"
+      [divisions]="divisions.value()"
+      [error]="divisions.error()"
+      (retry)="divisions.retry()"
     />
   </div>
 
   <!-- Row 2: Selected Team Scorecard (Full Width) -->
-  @if (info && selectedTeamRounds) {
-    <div class="flex justify-center w-full">
-      <div class="w-full xl:w-2/3">
-        <app-tournament-scorecard [info]="info" [rounds]="selectedTeamRounds" />
-      </div>
-    </div>
+  @if (selectedTeamId() !== null) {
+    @if (teamRounds.error()) {
+      <app-section-error
+        class="xl:w-2/3 mx-auto"
+        message="Couldn't load this team's scorecard"
+        (retry)="teamRounds.retry()"
+      />
+    } @else if (info.value(); as tournament) {
+      @if (teamRounds.value(); as rounds) {
+        <div class="flex justify-center w-full">
+          <div class="w-full xl:w-2/3">
+            <app-tournament-scorecard [info]="tournament" [rounds]="rounds" />
+          </div>
+        </div>
+      }
+    }
   }
 
   <!-- Row 3: Teams (33%), Statistics (67%) -->
   <div class="flex flex-col xl:flex-row gap-4 items-stretch justify-center">
-    <app-tournament-teams class="w-full xl:w-[calc(33.333%-0.333rem)]" [teams]="teams" />
+    <app-tournament-teams
+      class="w-full xl:w-[calc(33.333%-0.333rem)]"
+      [teams]="teams.value()"
+      [error]="teams.error()"
+      (retry)="teams.retry()"
+    />
     <app-tournament-statistics
       class="w-full xl:w-[calc(66.666%-0.666rem)]"
-      [statistics]="statistics"
+      [statistics]="statistics.value()"
+      [error]="statistics.error()"
+      (retry)="statistics.retry()"
     />
   </div>
 </div>

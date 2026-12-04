@@ -32,7 +32,7 @@ describe('GolferHomeComponent', () => {
   let teams: FakeRequestState<TeamGolferData[]>;
   let rounds: FakeRequestState<RoundData[]>;
   let flights$: Subject<FlightInfo[]>;
-  let tournaments$: Subject<TournamentInfo[]>;
+  let tournaments: FakeRequestState<TournamentInfo[]>;
   let golfersService: Record<string, ReturnType<typeof vi.fn>>;
 
   const seasons: Season[] = [
@@ -56,7 +56,7 @@ describe('GolferHomeComponent', () => {
     teams = fakeRequestState();
     rounds = fakeRequestState();
     flights$ = new Subject();
-    tournaments$ = new Subject();
+    tournaments = fakeRequestState();
 
     golfersService = {
       resetGolferDetails: vi.fn(),
@@ -96,7 +96,7 @@ describe('GolferHomeComponent', () => {
         },
         {
           provide: TournamentsService,
-          useValue: { getList: vi.fn(), getListUpdateListener: () => tournaments$ },
+          useValue: { getList: vi.fn(() => tournaments.start()), list: tournaments.state },
         },
       ],
     });

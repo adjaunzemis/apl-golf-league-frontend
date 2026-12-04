@@ -4,10 +4,12 @@
       <span class="text-2xl font-semibold">Tournament Sign-Ups</span>
     </div>
 
-    @if (isLoading) {
+    @if (tournamentInfoList.error()) {
+      <app-section-error message="Couldn't load tournaments" (retry)="tournamentInfoList.retry()" />
+    } @else if (isLoading()) {
       <app-card-list-skeleton [count]="3" label="Loading tournaments" />
     } @else {
-      <p-dataview #dv [value]="tournaments">
+      <p-dataview #dv [value]="tournaments()">
         <ng-template #list let-items>
           <div class="grid grid-cols-12 gap-0 grid-nogutter p-4">
             @for (item of items; track item; let first = $first) {
@@ -72,7 +74,9 @@
       <div class="flex flex-col flex-stretch gap-4">
         <app-tournament-info [info]="selectedTournament" />
         <app-tournament-teams
-          [teams]="selectedTournamentTeams"
+          [teams]="tournamentTeams.value()"
+          [error]="tournamentTeams.error()"
+          (retry)="tournamentTeams.retry()"
           [linkGolferHome]="false"
           [teamMultiSelect]="false"
           [showTournamentEmailButton]="false"
@@ -82,8 +86,18 @@
       <div class="flex flex-col flex-stretch gap-4">
         <app-tournament-divisions
           class="hidden lg:block"
-          [divisions]="selectedTournamentDivisions"
+          [divisions]="tournamentDivisions.value()"
+          [error]="tournamentDivisions.error()"
+          (retry)="tournamentDivisions.retry()"
         />
+        @if (tournamentFreeAgents.error()) {
+          <p-card>
+            <app-section-error
+              message="Couldn't load free agents"
+              (retry)="tournamentFreeAgents.retry()"
+            />
+          </p-card>
+        }
         @if (allGolfers.error() && !golfers()) {
           <p-card>
             <app-section-error
@@ -92,25 +106,27 @@
             />
           </p-card>
         }
-        @if (selectedTournamentDivisions && golfers()) {
-          <app-tournament-team-create
-            [allowDelete]="isUserAdmin()"
-            [golferOptions]="golfers() ?? []"
-            [tournamentId]="selectedTournament.id"
-            [divisionOptions]="selectedTournamentDivisions"
-            [initialTeam]="selectedTeam"
-            (refreshTeamsForTournament)="refreshSelectedTournamentTeams($event)"
-          />
-        }
-        @if (selectedTournamentFreeAgents && selectedTournamentDivisions && golfers()) {
-          <app-free-agents-signup
-            [allowDelete]="isUserAdmin()"
-            [freeAgents]="selectedTournamentFreeAgents"
-            [golferOptions]="golfers() ?? []"
-            [tournamentId]="selectedTournament.id"
-            [divisionOptions]="selectedTournamentDivisions"
-            (refreshTeamsForTournament)="refreshSelectedTournamentTeams($event)"
-          />
+        @if (tournamentDivisions.value(); as divisions) {
+          @if (golfers(); as golferOptions) {
+            <app-tournament-team-create
+              [allowDelete]="isUserAdmin()"
+              [golferOptions]="golferOptions"
+              [tournamentId]="selectedTournament.id"
+              [divisionOptions]="divisions"
+              [initialTeam]="selectedTeam"
+              (refreshTeamsForTournament)="refreshSelectedTournamentTeams($event)"
+            />
+            @if (tournamentFreeAgents.value(); as freeAgents) {
+              <app-free-agents-signup
+                [allowDelete]="isUserAdmin()"
+                [freeAgents]="freeAgents"
+                [golferOptions]="golferOptions"
+                [tournamentId]="selectedTournament.id"
+                [divisionOptions]="divisions"
+                (refreshTeamsForTournament)="refreshSelectedTournamentTeams($event)"
+              />
+            }
+          }
         }
       </div>
     </div>

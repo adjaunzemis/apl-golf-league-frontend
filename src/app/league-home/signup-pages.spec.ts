@@ -33,27 +33,41 @@ describe.each([
     component: FlightSignupComponent as Type<unknown>,
     service: FlightsService,
     extraLists: ['Substitutes'],
+    signals: false,
   },
   {
     name: 'TournamentSignupComponent',
     component: TournamentSignupComponent as Type<unknown>,
     service: TournamentsService,
     extraLists: [],
+    signals: true,
   },
-])('$name', ({ component, service, extraLists }) => {
+])('$name', ({ component, service, extraLists, signals }) => {
   let fixture: ComponentFixture<unknown>;
   let el: HTMLElement;
   let golfers: FakeRequestState<Golfer[]>;
-  const lists: Record<string, Subject<object[]>> = {};
+  /** Delivers a response for one of the service's lists ('List', 'Teams', ...). */
+  let respond: (list: string, rows: object[]) => void;
 
   beforeEach(() => {
     golfers = fakeRequestState();
     const mock: Record<string, unknown> = {};
+    const lists: Record<string, (rows: object[]) => void> = {};
     for (const list of ['List', 'Teams', 'FreeAgents', 'Divisions', ...extraLists]) {
-      lists[list] = new Subject();
-      mock[`get${list}`] = vi.fn();
-      mock[`get${list}UpdateListener`] = () => lists[list];
+      if (signals) {
+        // e.g. getTeams() loads the service's `teams` RequestState
+        const state = fakeRequestState<object[]>({ loading: false });
+        mock[`get${list}`] = vi.fn(() => state.start());
+        mock[list.charAt(0).toLowerCase() + list.slice(1)] = state.state;
+        lists[list] = (rows) => state.respond(rows);
+      } else {
+        const list$ = new Subject<object[]>();
+        mock[`get${list}`] = vi.fn();
+        mock[`get${list}UpdateListener`] = () => list$;
+        lists[list] = (rows) => list$.next(rows);
+      }
     }
+    respond = (list, rows) => lists[list](rows);
     TestBed.configureTestingModule({
       imports: [component],
       providers: [
@@ -70,7 +84,7 @@ describe.each([
     fixture = TestBed.createComponent(component);
     el = fixture.nativeElement;
     fixture.detectChanges();
-    lists['List'].next([openEvent(1, 'Monday'), openEvent(2, 'Tuesday')]);
+    respond('List', [openEvent(1, 'Monday'), openEvent(2, 'Tuesday')]);
     fixture.detectChanges();
   });
 
@@ -88,8 +102,8 @@ describe.each([
     expect(busy('Loading teams')).not.toBeNull();
     expect(busy('Loading divisions')).not.toBeNull();
 
-    lists['Teams'].next([]);
-    lists['Divisions'].next([]);
+    respond('Teams', []);
+    respond('Divisions', []);
     fixture.detectChanges();
     expect(busy('Loading teams')).toBeNull();
     expect(busy('Loading divisions')).toBeNull();
@@ -97,8 +111,8 @@ describe.each([
 
   it('goes back to skeletons when a different event is picked', () => {
     pick('Monday');
-    lists['Teams'].next([]);
-    lists['Divisions'].next([]);
+    respond('Teams', []);
+    respond('Divisions', []);
     fixture.detectChanges();
 
     pick('Tuesday');

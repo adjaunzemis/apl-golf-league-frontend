@@ -1,10 +1,10 @@
 import {
   Component,
-  OnDestroy,
   OnInit,
   inject,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  computed,
   linkedSignal,
   signal,
 } from '@angular/core';
@@ -21,7 +21,6 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { FormsModule } from '@angular/forms';
-import { Subscription } from 'rxjs';
 import { MessageService } from 'primeng/api';
 
 import { PaymentsService } from '../payments.service';
@@ -56,7 +55,7 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './tournament-entry-fee-payments-list.component.css',
 })
-export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestroy {
+export class TournamentEntryFeePaymentsListComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private paymentsService = inject(PaymentsService);
   private seasonsService = inject(SeasonsService);
@@ -77,11 +76,19 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
   seasons: Season[] = [];
   selectedSeason: Season | null = null;
 
-  tournaments: TournamentInfo[] = [];
+  /** The selected season's tournaments; empty until this page has asked for them. */
+  private readonly requestedTournaments = signal(false);
+  readonly tournamentList = this.tournamentsService.list;
+  readonly tournaments = computed(() =>
+    this.requestedTournaments() ? (this.tournamentList.value() ?? []) : [],
+  );
   selectedTournament: TournamentInfo | null = null;
-  private tournamentsSub: Subscription;
 
-  isLoadingTournaments = false;
+  get isLoadingTournaments(): boolean {
+    return (
+      !this.requestedTournaments() || (!this.tournamentList.value() && !this.tournamentList.error())
+    );
+  }
   /** Waiting for the selected tournament's payments, or for the tournament list before then. */
   get isLoading(): boolean {
     return this.requested() ? this.paymentList.loading() : this.isLoadingTournaments;
@@ -103,7 +110,6 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
   ];
 
   ngOnInit(): void {
-    this.isLoadingTournaments = true;
     this.seasonsService.getSeasons().subscribe((seasons) => {
       this.cdr.markForCheck();
       this.seasons = seasons.sort((a, b) => b.year - a.year);
@@ -112,30 +118,16 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
         this.selectedSeason = activeSeason;
         if (this.selectedSeason) {
           this.tournamentsService.getList(this.selectedSeason.year);
+          this.requestedTournaments.set(true);
         }
       });
     });
-
-    this.tournamentsSub = this.tournamentsService
-      .getListUpdateListener()
-      .subscribe((tournaments) => {
-        this.cdr.markForCheck();
-        this.tournaments = tournaments;
-        this.isLoadingTournaments = false;
-      });
-  }
-
-  ngOnDestroy(): void {
-    if (this.tournamentsSub) {
-      this.tournamentsSub.unsubscribe();
-    }
   }
 
   onSeasonChange(): void {
     if (this.selectedSeason) {
       this.selectedTournament = null;
       this.requested.set(false);
-      this.isLoadingTournaments = true;
       this.tournamentsService.getList(this.selectedSeason.year);
     }
   }

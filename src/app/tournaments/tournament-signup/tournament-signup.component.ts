@@ -18,12 +18,7 @@ import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 
 import { TournamentsService } from '../tournaments.service';
-import {
-  TournamentDivision,
-  TournamentInfo,
-  TournamentTeam,
-  TournamentFreeAgentGolfer,
-} from 'src/app/shared/tournament.model';
+import { TournamentInfo, TournamentTeam } from 'src/app/shared/tournament.model';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { Season } from 'src/app/shared/season.model';
 import { Golfer } from 'src/app/shared/golfer.model';
@@ -60,7 +55,6 @@ import { FreeAgentsSignupComponent } from 'src/app/flights/flight-signup/free-ag
 })
 export class TournamentSignupComponent implements OnInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);
-  isLoading = true;
 
   currentDate = new Date();
 
@@ -72,18 +66,19 @@ export class TournamentSignupComponent implements OnInit, OnDestroy {
     return golfers && [...golfers].sort((a: Golfer, b: Golfer) => a.name.localeCompare(b.name));
   });
 
-  tournaments!: TournamentInfo[];
+  private tournamentsService = inject(TournamentsService);
+  /** The season's tournaments. (Not `list`: the template has a `#list` ref.) */
+  readonly tournamentInfoList = this.tournamentsService.list;
+  readonly tournaments = computed(() => this.tournamentInfoList.value() ?? []);
+  readonly isLoading = computed(
+    () => !this.tournamentInfoList.value() && !this.tournamentInfoList.error(),
+  );
 
   selectedTournament: TournamentInfo | undefined;
-  selectedTournamentTeams: TournamentTeam[] | undefined;
-  selectedTournamentFreeAgents: TournamentFreeAgentGolfer[] | undefined;
-  selectedTournamentDivisions: TournamentDivision[] | undefined;
-
-  private infoSub: Subscription;
-  private teamsSub: Subscription;
-  private freeAgentsSub: Subscription;
-  private divisionsSub: Subscription;
-  private tournamentsService = inject(TournamentsService);
+  // The selected tournament's sections; each request clears its own, so cards show skeletons.
+  readonly tournamentTeams = this.tournamentsService.teams;
+  readonly tournamentFreeAgents = this.tournamentsService.freeAgents;
+  readonly tournamentDivisions = this.tournamentsService.divisions;
 
   season!: Season;
 
@@ -108,29 +103,6 @@ export class TournamentSignupComponent implements OnInit, OnDestroy {
 
     this.golfersService.getAllGolfers();
 
-    this.infoSub = this.tournamentsService.getListUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.tournaments = [...result];
-      this.isLoading = false;
-    });
-
-    this.teamsSub = this.tournamentsService.getTeamsUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.selectedTournamentTeams = [...result];
-    });
-
-    this.freeAgentsSub = this.tournamentsService
-      .getFreeAgentsUpdateListener()
-      .subscribe((result) => {
-        this.cdr.markForCheck();
-        this.selectedTournamentFreeAgents = [...result];
-      });
-
-    this.divisionsSub = this.tournamentsService.getDivisionsUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.selectedTournamentDivisions = [...result];
-    });
-
     this.activeSeasonSub = this.seasonsService.getActiveSeason().subscribe((result) => {
       this.cdr.markForCheck();
       this.season = result;
@@ -142,16 +114,12 @@ export class TournamentSignupComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.userSub.unsubscribe();
-    this.infoSub.unsubscribe();
-    this.teamsSub.unsubscribe();
-    this.freeAgentsSub.unsubscribe();
-    this.divisionsSub.unsubscribe();
     this.activeSeasonSub.unsubscribe();
   }
 
   getEarliestSignupDate(): Date {
-    let d = this.tournaments[0].signup_start_date;
-    for (const f of this.tournaments) {
+    let d = this.tournaments()[0].signup_start_date;
+    for (const f of this.tournaments()) {
       if (f.signup_start_date < d) {
         d = f.signup_start_date;
       }
@@ -214,24 +182,23 @@ export class TournamentSignupComponent implements OnInit, OnDestroy {
       return;
     }
     if (this.selectedTournament?.id !== info.id) {
-      // A different tournament: its cards show skeletons until its own data arrives.
-      this.selectedTournamentTeams = undefined;
-      this.selectedTournamentFreeAgents = undefined;
-      this.selectedTournamentDivisions = undefined;
       this.selectedTeam = null;
     }
     this.selectedTournament = info;
+    // Each request clears its card, so it shows a skeleton until this tournament's data arrives.
     this.tournamentsService.getDivisions(info.id);
-    this.refreshSelectedTournamentTeams(info.id);
+    this.tournamentsService.getTeams(info.id);
+    this.tournamentsService.getFreeAgents(info.id);
   }
 
   handleTeamSelectionChange(team: TournamentTeam | null): void {
     this.selectedTeam = team;
   }
 
+  /** After a sign-up change: reload teams and free agents, keeping them on screen meanwhile. */
   refreshSelectedTournamentTeams(tournamentId: number): void {
-    this.tournamentsService.getTeams(tournamentId);
-    this.tournamentsService.getFreeAgents(tournamentId);
+    this.tournamentsService.getTeams(tournamentId, { keepValue: true });
+    this.tournamentsService.getFreeAgents(tournamentId, { keepValue: true });
   }
 
   isUserAdmin(): boolean {

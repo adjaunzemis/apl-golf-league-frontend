@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
-import { Subject, of } from 'rxjs';
+import { of } from 'rxjs';
 
 import { TournamentScorecardCreateComponent } from './tournament-scorecard-create.component';
 import { TournamentsService } from '../tournaments.service';
@@ -15,8 +15,8 @@ describe('TournamentScorecardCreateComponent loading states', () => {
   let component: TournamentScorecardCreateComponent;
   let el: HTMLElement;
 
-  let tournaments$: Subject<TournamentInfo[]>;
-  let tournament$: Subject<TournamentData>;
+  let tournaments: FakeRequestState<TournamentInfo[]>;
+  let tournament: FakeRequestState<TournamentData>;
   let courseDetails: FakeRequestState<Course>;
   let tournamentsService: Record<string, ReturnType<typeof vi.fn>>;
   let coursesService: Record<string, unknown>;
@@ -34,14 +34,12 @@ describe('TournamentScorecardCreateComponent loading states', () => {
   const course = { id: 21, name: 'Diamond Ridge', tracks: [] } as unknown as Course;
 
   beforeEach(() => {
-    tournaments$ = new Subject();
-    tournament$ = new Subject();
+    tournaments = fakeRequestState();
+    tournament = fakeRequestState({ loading: false });
     courseDetails = fakeRequestState({ loading: false });
     tournamentsService = {
-      getListUpdateListener: vi.fn(() => tournaments$),
-      getTournamentUpdateListener: vi.fn(() => tournament$),
-      getList: vi.fn(),
-      getTournament: vi.fn(),
+      getList: vi.fn(() => tournaments.start()),
+      getTournament: vi.fn(() => tournament.start()),
       postRounds: vi.fn(),
     };
     coursesService = {
@@ -52,7 +50,14 @@ describe('TournamentScorecardCreateComponent loading states', () => {
     TestBed.configureTestingModule({
       imports: [TournamentScorecardCreateComponent],
       providers: [
-        { provide: TournamentsService, useValue: tournamentsService },
+        {
+          provide: TournamentsService,
+          useValue: {
+            ...tournamentsService,
+            list: tournaments.state,
+            tournament: tournament.state,
+          },
+        },
         { provide: CoursesService, useValue: coursesService },
         {
           provide: SeasonsService,
@@ -78,19 +83,19 @@ describe('TournamentScorecardCreateComponent loading states', () => {
     expect(el.textContent).toContain('Post Tournament Scores');
     expect(el.querySelector('p-progress-spinner')).toBeNull();
 
-    tournaments$.next([scramble]);
+    tournaments.respond([scramble]);
     expect(component.loadingTournaments()).toBe(false);
   });
 
   it('keeps the form visible, with a skeleton team picker, while a chosen tournament loads', () => {
-    tournaments$.next([scramble]);
+    tournaments.respond([scramble]);
     chooseTournament();
 
     expect(tournamentsService['getTournament']).toHaveBeenCalledWith(8);
     expect(el.textContent).toContain('Post Tournament Scores');
     expect(el.querySelector('[aria-label="Loading teams"]')).not.toBeNull();
 
-    tournament$.next(scrambleData);
+    tournament.respond(scrambleData);
     fixture.detectChanges();
 
     expect(component.loadingTournament()).toBe(false);
@@ -99,9 +104,10 @@ describe('TournamentScorecardCreateComponent loading states', () => {
   });
 
   it('waits for the course before the scorecard can be posted', () => {
-    tournaments$.next([scramble]);
+    tournaments.respond([scramble]);
     chooseTournament();
-    tournament$.next(scrambleData);
+    tournament.respond(scrambleData);
+    fixture.detectChanges(); // the tournament is applied from an effect
 
     // The tournament's data arriving must not end the course's loading state
     expect(coursesService['getCourse']).toHaveBeenCalledWith(21);
@@ -114,9 +120,10 @@ describe('TournamentScorecardCreateComponent loading states', () => {
   });
 
   it("forgets the previous tournament's course when another tournament is chosen", () => {
-    tournaments$.next([scramble]);
+    tournaments.respond([scramble]);
     chooseTournament();
-    tournament$.next(scrambleData);
+    tournament.respond(scrambleData);
+    fixture.detectChanges(); // the tournament is applied from an effect
     courseDetails.respond(course);
     fixture.detectChanges();
     expect(component.course).toBe(course);
@@ -126,9 +133,10 @@ describe('TournamentScorecardCreateComponent loading states', () => {
   });
 
   it("shows an error with Retry when the tournament's course can't load", () => {
-    tournaments$.next([scramble]);
+    tournaments.respond([scramble]);
     chooseTournament();
-    tournament$.next(scrambleData);
+    tournament.respond(scrambleData);
+    fixture.detectChanges(); // the tournament is applied from an effect
     courseDetails.fail();
     fixture.detectChanges();
 
