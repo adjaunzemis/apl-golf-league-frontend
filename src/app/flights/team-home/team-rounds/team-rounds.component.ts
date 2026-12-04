@@ -1,4 +1,11 @@
-import { Component, ChangeDetectionStrategy, computed, input, viewChild } from '@angular/core';
+import {
+  Component,
+  ChangeDetectionStrategy,
+  computed,
+  input,
+  viewChild,
+  output,
+} from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { Table, TableModule } from 'primeng/table';
@@ -8,6 +15,7 @@ import { InputTextModule } from 'primeng/inputtext';
 
 import { RoundData } from 'src/app/shared/round.model';
 import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-team-rounds',
@@ -23,9 +31,14 @@ import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.c
     SelectModule,
     InputTextModule,
     TableSkeletonComponent,
+    SectionErrorComponent,
   ],
 })
 export class TeamRoundsComponent {
+  /** The request failed: show a message with Retry instead of the skeleton. */
+  readonly error = input(false);
+  readonly retry = output();
+
   /** `undefined` while loading. */
   readonly rounds = input<RoundData[]>();
   private readonly table = viewChild(Table);

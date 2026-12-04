@@ -1,4 +1,4 @@
-import { Component, Input, ChangeDetectionStrategy, computed, input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy, computed, input, output } from '@angular/core';
 import { DecimalPipe, LowerCasePipe } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { CardModule } from 'primeng/card';
@@ -6,15 +6,27 @@ import { SkeletonModule } from 'primeng/skeleton';
 
 import { FlightInfo, FlightStandingsTeam } from 'src/app/shared/flight.model';
 import { TeamData } from 'src/app/shared/team.model';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-team-info',
   templateUrl: './team-info.component.html',
   styleUrl: './team-info.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, LowerCasePipe, RouterModule, CardModule, SkeletonModule],
+  imports: [
+    DecimalPipe,
+    LowerCasePipe,
+    RouterModule,
+    CardModule,
+    SkeletonModule,
+    SectionErrorComponent,
+  ],
 })
 export class TeamInfoComponent {
+  /** The request failed: show a message with Retry instead of the skeleton. */
+  readonly error = input(false);
+  readonly retry = output();
+
   /** `undefined` while loading. */
   readonly flightInfo = input<FlightInfo>();
   /** `undefined` while loading. */

@@ -1,7 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 
 import { TeamsService } from './teams.service';
-import { api, collect, setupServiceTest } from '../testing/service-testing';
+import { api, setupServiceTest } from '../testing/service-testing';
 import { TeamCreate } from '../shared/team.model';
 import { Substitute } from '../shared/substitute.model';
 import { FlightFreeAgent, TournamentFreeAgent } from '../shared/free-agent.model';
@@ -91,14 +91,21 @@ describe('TeamsService', () => {
   });
 
   it('getFlightTeamData: GET teams/:id and normalise golfer roles to Title case', () => {
-    const emitted = collect(service.getFlightTeamDataUpdateListener());
     service.getFlightTeamData(5);
+    expect(service.flightTeam.loading()).toBe(true);
     http.expectOne(api('teams/5')).flush({
       id: 5,
       golfers: [{ role: 'CAPTAIN' }, { role: 'player' }, { role: null }],
     });
-    expect(emitted).toEqual([
-      { id: 5, golfers: [{ role: 'Captain' }, { role: 'Player' }, { role: null }] },
-    ]);
+    expect(service.flightTeam.value()).toEqual({
+      id: 5,
+      golfers: [{ role: 'Captain' }, { role: 'Player' }, { role: null }],
+    });
+  });
+
+  it('getFlightTeamData: flags an error when the team fails to load', () => {
+    service.getFlightTeamData(5);
+    http.expectOne(api('teams/5')).flush('down', { status: 500, statusText: 'Error' });
+    expect(service.flightTeam.error()).toBe(true);
   });
 });

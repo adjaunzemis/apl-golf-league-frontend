@@ -230,6 +230,8 @@
         </p-tabpanel>
       </p-tabpanels>
     </p-tabs>
+  } @else if (error()) {
+    <app-section-error message="Couldn't load statistics" (retry)="retry.emit()" />
   } @else {
     <div class="px-4 pb-4 pt-2">
       <app-table-skeleton [rows]="6" [cols]="8" label="Loading statistics" />

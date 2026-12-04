@@ -10,6 +10,8 @@
       [currentWeek]="currentWeek()"
       [numMatchesVisible]="2"
     />
+  } @else if (error()) {
+    <app-section-error message="Couldn't load schedule" (retry)="retry.emit()" />
   } @else {
     <div class="px-4 pb-4 pt-2">
       <app-table-skeleton [rows]="2" [cols]="3" label="Loading schedule" />
