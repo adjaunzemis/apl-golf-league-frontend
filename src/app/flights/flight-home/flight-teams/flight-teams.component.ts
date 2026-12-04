@@ -8,6 +8,7 @@ import { ButtonModule } from 'primeng/button';
 
 import { FlightTeam, FlightGolfer } from 'src/app/shared/flight.model';
 import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-flight-teams',
@@ -21,9 +22,14 @@ import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.c
     TableModule,
     ButtonModule,
     TableSkeletonComponent,
+    SectionErrorComponent,
   ],
 })
 export class FlightTeamsComponent {
+  /** The request failed: show a message with Retry instead of the skeleton. */
+  readonly error = input(false);
+  readonly retry = output();
+
   /** `undefined` while loading. */
   readonly teams = input<FlightTeam[]>();
   @Input() substitutes: FlightGolfer[] = [];

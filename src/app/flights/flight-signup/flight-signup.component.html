@@ -4,10 +4,12 @@
       <span class="text-2xl font-semibold">Flight Sign-Ups</span>
     </div>
 
-    @if (isLoading) {
+    @if (flightList.error()) {
+      <app-section-error message="Couldn't load flights" (retry)="flightList.retry()" />
+    } @else if (isLoading()) {
       <app-card-list-skeleton [count]="4" label="Loading flights" />
     } @else {
-      <p-dataview #dv [value]="flights">
+      <p-dataview #dv [value]="flights()">
         <ng-template #list let-items>
           <div class="grid grid-cols-12 gap-0 grid-nogutter p-4">
             @for (item of items; track item; let first = $first) {
@@ -71,7 +73,9 @@
       <div class="flex flex-col flex-stretch gap-4">
         <app-flight-info [info]="selectedFlight" />
         <app-flight-teams
-          [teams]="selectedFlightTeams"
+          [teams]="flightTeams.value()"
+          [error]="flightTeams.error()"
+          (retry)="flightTeams.retry()"
           [teamMultiSelect]="false"
           [linkTeamHome]="false"
           [linkGolferHome]="false"
@@ -80,7 +84,20 @@
         />
       </div>
       <div class="flex flex-col flex-stretch gap-4">
-        <app-flight-divisions class="hidden lg:block" [divisions]="selectedFlightDivisions" />
+        <app-flight-divisions
+          class="hidden lg:block"
+          [divisions]="flightDivisions.value()"
+          [error]="flightDivisions.error()"
+          (retry)="flightDivisions.retry()"
+        />
+        @if (flightFreeAgents.error() || flightSubstitutes.error()) {
+          <p-card>
+            <app-section-error
+              message="Couldn't load free agents and substitutes"
+              (retry)="retrySignupLists()"
+            />
+          </p-card>
+        }
         @if (allGolfers.error() && !golfers()) {
           <p-card>
             <app-section-error
@@ -89,36 +106,38 @@
             />
           </p-card>
         }
-        @if (selectedFlightDivisions && golfers()) {
-          <app-team-create
-            [allowSubstitutes]="isUserAdmin()"
-            [allowDelete]="isUserAdmin()"
-            [golferOptions]="golfers() ?? []"
-            [flightId]="selectedFlight.id"
-            [divisionOptions]="selectedFlightDivisions"
-            [initialTeam]="selectedTeam"
-            (refreshTeamsForFlight)="refreshSelectedFlightTeams($event)"
-          />
-        }
-        @if (selectedFlightFreeAgents && selectedFlightDivisions && golfers()) {
-          <app-free-agents-signup
-            [allowDelete]="isUserAdmin()"
-            [freeAgents]="selectedFlightFreeAgents"
-            [golferOptions]="golfers() ?? []"
-            [flightId]="selectedFlight.id"
-            [divisionOptions]="selectedFlightDivisions"
-            (refreshTeamsForFlight)="refreshSelectedFlightTeams($event)"
-          />
-        }
-        @if (selectedFlightSubstitutes && selectedFlightDivisions && golfers()) {
-          <app-substitutes-signup
-            [allowDelete]="isUserAdmin()"
-            [substitutes]="selectedFlightSubstitutes"
-            [golferOptions]="golfers() ?? []"
-            [flightId]="selectedFlight.id"
-            [divisionOptions]="selectedFlightDivisions"
-            (refreshTeamsForFlight)="refreshSelectedFlightTeams($event)"
-          />
+        @if (flightDivisions.value(); as divisions) {
+          @if (golfers(); as golferOptions) {
+            <app-team-create
+              [allowSubstitutes]="isUserAdmin()"
+              [allowDelete]="isUserAdmin()"
+              [golferOptions]="golferOptions"
+              [flightId]="selectedFlight.id"
+              [divisionOptions]="divisions"
+              [initialTeam]="selectedTeam"
+              (refreshTeamsForFlight)="refreshSelectedFlightTeams($event)"
+            />
+            @if (flightFreeAgents.value(); as freeAgents) {
+              <app-free-agents-signup
+                [allowDelete]="isUserAdmin()"
+                [freeAgents]="freeAgents"
+                [golferOptions]="golferOptions"
+                [flightId]="selectedFlight.id"
+                [divisionOptions]="divisions"
+                (refreshTeamsForFlight)="refreshSelectedFlightTeams($event)"
+              />
+            }
+            @if (flightSubstitutes.value(); as substitutes) {
+              <app-substitutes-signup
+                [allowDelete]="isUserAdmin()"
+                [substitutes]="substitutes"
+                [golferOptions]="golferOptions"
+                [flightId]="selectedFlight.id"
+                [divisionOptions]="divisions"
+                (refreshTeamsForFlight)="refreshSelectedFlightTeams($event)"
+              />
+            }
+          }
         }
       </div>
     </div>

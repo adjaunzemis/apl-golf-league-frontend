@@ -12,12 +12,8 @@ import { DialogService } from 'primeng/dynamicdialog';
 
 import { AuthService } from '../auth/auth.service';
 import { NotificationService } from '../notifications/notification.service';
-import { FlightsService } from '../flights/flights.service';
-import { FlightInfo } from '../shared/flight.model';
 import { User } from '../shared/user.model';
 import { environment } from 'src/environments/environment';
-import { SeasonsService } from '../seasons/seasons.service';
-import { Season } from '../shared/season.model';
 import { TeamCreateComponent } from '../teams/team-create/team-create.component';
 import { ThemeService } from '../theme/theme.service';
 import { LeagueDuesPaymentComponent } from '../payments/league-dues-payment/league-dues-payment.component';
@@ -45,19 +41,11 @@ export class HeaderComponent implements OnInit, OnDestroy {
   private userSub: Subscription;
   currentUser: User | null = null;
 
-  activeSeason: Season;
-  private activeSeasonSub: Subscription;
-
-  flights: FlightInfo[] = [];
-  private flightsSub: Subscription;
-
   items: MenuItem[] | undefined;
 
   public themeService = inject(ThemeService);
   private authService = inject(AuthService);
   private notificationService = inject(NotificationService);
-  private flightsService = inject(FlightsService);
-  private seasonsService = inject(SeasonsService);
   private teamCreateComponent = inject(TeamCreateComponent);
   private dialogService = inject(DialogService);
 
@@ -70,24 +58,10 @@ export class HeaderComponent implements OnInit, OnDestroy {
       this.currentUser = user;
       this.updateMenuItems();
     });
-
-    this.flightsSub = this.flightsService.getListUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.flights = result;
-    });
-
-    this.activeSeasonSub = this.seasonsService.getActiveSeason().subscribe((result) => {
-      this.cdr.markForCheck();
-      console.log(`[HeaderComponent] Received active season: year=${result.year}`);
-      this.activeSeason = result;
-      this.flightsService.getList(this.activeSeason.year);
-    });
   }
 
   ngOnDestroy(): void {
     this.userSub.unsubscribe();
-    this.flightsSub.unsubscribe();
-    this.activeSeasonSub.unsubscribe();
   }
 
   updateMenuItems(): void {

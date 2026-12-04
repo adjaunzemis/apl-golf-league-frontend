@@ -1,6 +1,6 @@
 import { Subject, of, throwError } from 'rxjs';
 
-import { RequestState } from './request-state';
+import { RequestState, retryFailed } from './request-state';
 
 describe('RequestState', () => {
   let state: RequestState<number[]>;
@@ -88,5 +88,15 @@ describe('RequestState', () => {
     const view = state.asReadonly();
     view.retry();
     expect(view.value()).toEqual([2]);
+  });
+});
+
+describe('retryFailed', () => {
+  it('retries only the states that failed', () => {
+    const ok = { error: () => false, retry: vi.fn() };
+    const failed = { error: () => true, retry: vi.fn() };
+    retryFailed(ok, failed);
+    expect(ok.retry).not.toHaveBeenCalled();
+    expect(failed.retry).toHaveBeenCalled();
   });
 });

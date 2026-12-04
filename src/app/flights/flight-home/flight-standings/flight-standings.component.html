@@ -34,6 +34,8 @@
         </tr>
       </ng-template>
     </p-table>
+  } @else if (error()) {
+    <app-section-error message="Couldn't load standings" (retry)="retry.emit()" />
   } @else {
     <div class="px-4 pb-4 pt-2">
       <app-table-skeleton [rows]="6" [cols]="4" label="Loading standings" />

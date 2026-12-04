@@ -19,7 +19,9 @@
     </div>
   </div>
 
-  @if (isLoading) {
+  @if (flightList.error()) {
+    <app-section-error message="Couldn't load flights" (retry)="flightList.retry()" />
+  } @else if (isLoading()) {
     <app-card-list-skeleton [count]="4" label="Loading flights" />
   } @else {
     <p-dataview #dv [value]="flights()">

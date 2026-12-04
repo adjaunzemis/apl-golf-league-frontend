@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { Subject, of } from 'rxjs';
+import { of } from 'rxjs';
 
 import { FlightMatchCreateComponent } from './flight-match-create.component';
 import { FlightsService } from '../flights.service';
@@ -16,8 +16,9 @@ describe('FlightMatchCreateComponent loading states', () => {
   let component: FlightMatchCreateComponent;
   let el: HTMLElement;
 
-  let flights$: Subject<FlightInfo[]>;
-  let flightData$: Subject<FlightData>;
+  let flights: FakeRequestState<FlightInfo[]>;
+  let flightDataState: FakeRequestState<FlightData>;
+  let substitutes: FakeRequestState<FlightGolfer[]>;
   let courses: FakeRequestState<Course[]>;
   let courseDetails: FakeRequestState<Course>;
   let flightsService: Record<string, ReturnType<typeof vi.fn>>;
@@ -37,17 +38,15 @@ describe('FlightMatchCreateComponent loading states', () => {
   } as unknown as FlightData;
 
   beforeEach(() => {
-    flights$ = new Subject();
-    flightData$ = new Subject();
+    flights = fakeRequestState({ loading: false });
+    flightDataState = fakeRequestState({ loading: false });
+    substitutes = fakeRequestState({ loading: false });
     courses = fakeRequestState();
     courseDetails = fakeRequestState({ loading: false });
     flightsService = {
-      getListUpdateListener: vi.fn(() => flights$),
-      getDataUpdateListener: vi.fn(() => flightData$),
-      getSubstitutesUpdateListener: vi.fn(() => new Subject<FlightGolfer[]>()),
-      getList: vi.fn(),
-      getData: vi.fn(),
-      getSubstitutes: vi.fn(),
+      getList: vi.fn(() => flights.start()),
+      getData: vi.fn(() => flightDataState.start()),
+      getSubstitutes: vi.fn(() => substitutes.start()),
     };
     coursesService = {
       courses: courses.state,
@@ -59,7 +58,15 @@ describe('FlightMatchCreateComponent loading states', () => {
     TestBed.configureTestingModule({
       imports: [FlightMatchCreateComponent],
       providers: [
-        { provide: FlightsService, useValue: flightsService },
+        {
+          provide: FlightsService,
+          useValue: {
+            ...flightsService,
+            list: flights.state,
+            data: flightDataState.state,
+            substitutes: substitutes.state,
+          },
+        },
         { provide: CoursesService, useValue: coursesService },
         { provide: MatchesService, useValue: { postMatchRounds: vi.fn() } },
         { provide: SeasonsService, useValue: { getActiveSeason: () => of({ year: 2027 }) } },
@@ -89,7 +96,7 @@ describe('FlightMatchCreateComponent loading states', () => {
   });
 
   it('tracks each list separately, so one arriving early does not end the other', () => {
-    flights$.next([flightInfo]);
+    flights.respond([flightInfo]);
     fixture.detectChanges();
 
     expect(component.loadingFlights()).toBe(false);
@@ -103,7 +110,7 @@ describe('FlightMatchCreateComponent loading states', () => {
 
   it('keeps the form visible, with skeleton team rows, while a chosen flight loads', () => {
     courses.respond([homeCourse]);
-    flights$.next([flightInfo]);
+    flights.respond([flightInfo]);
     chooseFlight();
 
     expect(flightsService['getData']).toHaveBeenCalledWith(3);
@@ -111,7 +118,7 @@ describe('FlightMatchCreateComponent loading states', () => {
     expect(el.textContent).toContain('Match Scorecard');
     expect(el.querySelector('[aria-label="Loading team 1"]')).not.toBeNull();
 
-    flightData$.next(flightData);
+    flightDataState.respond(flightData);
     fixture.detectChanges();
 
     expect(component.loadingFlight()).toBe(false);
@@ -120,9 +127,10 @@ describe('FlightMatchCreateComponent loading states', () => {
   });
 
   it("selects the flight's home course once the course list arrives, even if the flight came first", () => {
-    flights$.next([flightInfo]);
+    flights.respond([flightInfo]);
     chooseFlight();
-    flightData$.next(flightData);
+    flightDataState.respond(flightData);
+    fixture.detectChanges(); // applied from an effect
     expect(coursesService['getCourse']).not.toHaveBeenCalled();
 
     courses.respond([homeCourse]);
@@ -146,5 +154,26 @@ describe('FlightMatchCreateComponent loading states', () => {
     expect(alert.textContent).toContain("Couldn't load courses");
     (alert.querySelector('button') as HTMLButtonElement).click();
     expect(courses.state.retry).toHaveBeenCalled();
+  });
+
+  it("adds the flight's substitutes to its teams once, without changing the service's data", () => {
+    const team = { id: 1, name: 'Birdies', year: 2027, golfers: [] };
+    const withTeam = { ...flightData, teams: [team] } as unknown as FlightData;
+    courses.respond([homeCourse]);
+    flights.respond([flightInfo]);
+    chooseFlight();
+    flightDataState.respond(withTeam);
+    fixture.detectChanges();
+    expect(flightsService['getSubstitutes']).toHaveBeenCalledWith(3);
+
+    const sub = { golfer_id: 9, name: 'Sam Sub', division: 'Middle' } as FlightGolfer;
+    substitutes.respond([sub]);
+    fixture.detectChanges();
+    substitutes.respond([sub]); // e.g. a refresh of the same list
+    fixture.detectChanges();
+
+    const golfers = component.selectedFlight.teams?.[0]?.golfers ?? [];
+    expect(golfers.map((g) => g.golfer_name)).toEqual(['Sam Sub']);
+    expect(team.golfers).toEqual([]); // the service's copy is untouched
   });
 });

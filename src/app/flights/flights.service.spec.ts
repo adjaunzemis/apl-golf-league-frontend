@@ -3,9 +3,8 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { FlightsService } from './flights.service';
 import {
   api,
-  collect,
-  expectLoadEmits,
-  ListenerCase,
+  expectLoadHolds,
+  RequestStateCase,
   setupServiceTest,
 } from '../testing/service-testing';
 import { FlightCreate, FlightData, FlightInfo } from '../shared/flight.model';
@@ -17,58 +16,67 @@ describe('FlightsService', () => {
   beforeEach(() => ({ service, http } = setupServiceTest(FlightsService)));
   afterEach(() => http.verify());
 
-  const cases: ListenerCase<FlightsService>[] = [
+  const cases: RequestStateCase<FlightsService>[] = [
     {
       name: 'getInfo',
       load: (s) => s.getInfo(7),
-      listener: (s) => s.getInfoUpdateListener(),
+      state: (s) => s.info,
       url: 'flights/info/7',
     },
     {
       name: 'getDivisions',
       load: (s) => s.getDivisions(7),
-      listener: (s) => s.getDivisionsUpdateListener(),
+      state: (s) => s.divisions,
       url: 'flights/divisions/7',
     },
     {
       name: 'getTeams',
       load: (s) => s.getTeams(7),
-      listener: (s) => s.getTeamsUpdateListener(),
+      state: (s) => s.teams,
       url: 'flights/teams/7',
     },
     {
       name: 'getSubstitutes',
       load: (s) => s.getSubstitutes(7),
-      listener: (s) => s.getSubstitutesUpdateListener(),
+      state: (s) => s.substitutes,
       url: 'flights/substitutes/7',
     },
     {
       name: 'getFreeAgents',
       load: (s) => s.getFreeAgents(7),
-      listener: (s) => s.getFreeAgentsUpdateListener(),
+      state: (s) => s.freeAgents,
       url: 'flights/free-agents/7',
     },
     {
       name: 'getStandings',
       load: (s) => s.getStandings(7),
-      listener: (s) => s.getStandingsUpdateListener(),
+      state: (s) => s.standings,
       url: 'flights/standings/7',
     },
     {
       name: 'getStatistics',
       load: (s) => s.getStatistics(7),
-      listener: (s) => s.getStatisticsUpdateListener(),
+      state: (s) => s.statistics,
       url: 'flights/statistics/7',
     },
     {
       name: 'getMatches',
       load: (s) => s.getMatches(7),
-      listener: (s) => s.getMatchesUpdateListener(),
+      state: (s) => s.matches,
       url: 'flights/matches/7',
     },
   ];
 
-  it.each(cases)('$name: GET $url and emit the response', (c) => expectLoadEmits(service, http, c));
+  it.each(cases)('$name: GET $url and hold the response', (c) => expectLoadHolds(service, http, c));
+
+  it('getTeams: can refresh without going back to loading', () => {
+    service.getTeams(5);
+    http.expectOne(api('flights/teams/5')).flush([{ id: 1 }]);
+    service.getTeams(5, { keepValue: true });
+    expect(service.teams.value()).toEqual([{ id: 1 }]);
+    http.expectOne(api('flights/teams/5')).flush([{ id: 1 }, { id: 2 }]);
+    expect(service.teams.value()).toHaveLength(2);
+  });
 
   describe('getList', () => {
     const raw = {
@@ -79,11 +87,10 @@ describe('FlightsService', () => {
     };
 
     it('requests the given year and converts date strings to Dates', () => {
-      const emitted = collect(service.getListUpdateListener());
       service.getList(2026);
       http.expectOne(api('flights/?year=2026&')).flush([raw]);
 
-      const [list] = emitted as FlightInfo[][];
+      const list = service.list.value() as FlightInfo[];
       expect(list).toHaveLength(1);
       expect(list[0].start_date).toEqual(new Date('2026-05-01'));
       expect(list[0].signup_start_date).toEqual(new Date('2026-03-01'));
@@ -97,7 +104,6 @@ describe('FlightsService', () => {
   });
 
   it('getData: GET flights/:id and converts date strings to Dates', () => {
-    const emitted = collect(service.getDataUpdateListener());
     service.getData(3);
     http.expectOne(api('flights/3')).flush({
       id: 3,
@@ -106,7 +112,7 @@ describe('FlightsService', () => {
       signup_stop_date: '2026-04-15',
     });
 
-    const [data] = emitted as FlightData[];
+    const data = service.data.value() as FlightData;
     expect(data.start_date).toEqual(new Date('2026-05-01'));
     expect(data.signup_start_date).toEqual(new Date('2026-03-01'));
     expect(data.signup_stop_date).toEqual(new Date('2026-04-15'));

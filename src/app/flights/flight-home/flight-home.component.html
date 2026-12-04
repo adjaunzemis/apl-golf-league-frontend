@@ -1,25 +1,53 @@
 <div class="flex flex-col gap-4 p-4">
   <!-- Row 1: Info (30%), Standings (40%), Divisions (30%) -->
   <div class="flex flex-col xl:flex-row gap-4 items-stretch justify-center">
-    <app-flight-info class="w-full xl:w-[calc(30%-0.5rem)]" [info]="info" />
+    <app-flight-info
+      class="w-full xl:w-[calc(30%-0.5rem)]"
+      [info]="info.value()"
+      [error]="info.error()"
+      (retry)="info.retry()"
+    />
     @if (!isPlayoff()) {
-      <app-flight-standings class="w-full xl:w-[calc(40%-1rem)]" [standings]="standings" />
+      <app-flight-standings
+        class="w-full xl:w-[calc(40%-1rem)]"
+        [standings]="standings.value()"
+        [error]="standings.error()"
+        (retry)="standings.retry()"
+      />
     }
-    <app-flight-divisions class="hidden xl:block xl:w-[calc(30%-0.5rem)]" [divisions]="divisions" />
+    <app-flight-divisions
+      class="hidden xl:block xl:w-[calc(30%-0.5rem)]"
+      [divisions]="divisions.value()"
+      [error]="divisions.error()"
+      (retry)="divisions.retry()"
+    />
   </div>
 
   <!-- Row 2: Schedule (Full Width) -->
   <div class="flex justify-center w-full">
-    <app-flight-schedule class="w-full" [info]="info" [matches]="matches" />
+    <app-flight-schedule
+      class="w-full"
+      [info]="info.value()"
+      [matches]="matches.value()"
+      [error]="scheduleError()"
+      (retry)="retrySchedule()"
+    />
   </div>
 
   <!-- Row 3: Teams (33%), Statistics (67%) -->
   <div class="flex flex-col xl:flex-row gap-4 items-stretch justify-center">
     <app-flight-teams
       class="w-full xl:w-[calc(33.333%-0.333rem)]"
-      [teams]="teams"
-      [substitutes]="substitutes ?? []"
+      [teams]="teams.value()"
+      [substitutes]="substitutes.value() ?? []"
+      [error]="teams.error()"
+      (retry)="teams.retry()"
     />
-    <app-flight-statistics class="w-full xl:w-[calc(66.666%-0.666rem)]" [statistics]="statistics" />
+    <app-flight-statistics
+      class="w-full xl:w-[calc(66.666%-0.666rem)]"
+      [statistics]="statistics.value()"
+      [error]="statistics.error()"
+      (retry)="statistics.retry()"
+    />
   </div>
 </div>

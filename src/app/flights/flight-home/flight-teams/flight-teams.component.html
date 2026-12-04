@@ -108,6 +108,8 @@
         </p-accordion-panel>
       }
     </p-accordion>
+  } @else if (error()) {
+    <app-section-error message="Couldn't load teams" (retry)="retry.emit()" />
   } @else {
     <div class="px-4 pb-4">
       <app-table-skeleton [rows]="6" [cols]="1" [header]="false" label="Loading teams" />

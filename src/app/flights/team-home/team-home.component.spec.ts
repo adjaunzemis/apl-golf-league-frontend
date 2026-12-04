@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 
 import { TeamHomeComponent } from './team-home.component';
 import { TeamsService } from 'src/app/teams/teams.service';
@@ -23,7 +23,7 @@ describe('TeamHomeComponent', () => {
   let el: HTMLElement;
   let params$: BehaviorSubject<Record<string, string>>;
   let teamData: FakeRequestState<FlightTeamDataWithMatches>;
-  let updates: Record<string, Subject<unknown>>;
+  let states: Record<string, FakeRequestState<unknown>>;
   let flightsService: Record<string, ReturnType<typeof vi.fn>>;
   let teamsService: { getFlightTeamData: ReturnType<typeof vi.fn> };
 
@@ -45,12 +45,14 @@ describe('TeamHomeComponent', () => {
     params$ = new BehaviorSubject<Record<string, string>>({ id: '12' });
     teamData = fakeRequestState();
     teamsService = { getFlightTeamData: vi.fn(() => teamData.start()) };
-    updates = {};
+    states = {};
     flightsService = {};
+    const provided: Record<string, unknown> = {};
     for (const name of ['Info', 'Standings', 'Statistics', 'Matches']) {
-      updates[name] = new Subject();
-      flightsService[`get${name}`] = vi.fn();
-      flightsService[`get${name}UpdateListener`] = vi.fn(() => updates[name]);
+      const state = fakeRequestState<unknown>();
+      states[name] = state;
+      flightsService[`get${name}`] = vi.fn(() => state.start());
+      provided[name.toLowerCase()] = state.state;
     }
 
     TestBed.configureTestingModule({
@@ -62,7 +64,7 @@ describe('TeamHomeComponent', () => {
           provide: TeamsService,
           useValue: { ...teamsService, flightTeam: teamData.state },
         },
-        { provide: FlightsService, useValue: flightsService },
+        { provide: FlightsService, useValue: { ...flightsService, ...provided } },
       ],
     });
     fixture = TestBed.createComponent(TeamHomeComponent);
@@ -110,15 +112,16 @@ describe('TeamHomeComponent', () => {
 
   it("keeps only this team's statistics and fills in the flight sections", () => {
     teamData.respond(team);
-    updates['Info'].next({
+    render(); // the team arrives and its flight sections are requested
+    states['Info'].respond({
       id: 4,
       name: 'Monday Flight',
       year: 2027,
       weeks: 18,
       start_date: new Date(2027, 3, 1),
     } as FlightInfo);
-    updates['Matches'].next([]);
-    updates['Statistics'].next({
+    states['Matches'].respond([]);
+    states['Statistics'].respond({
       flight_id: 4,
       golfers: [{ golfer_team_id: 12 }, { golfer_team_id: 99 }],
     } as unknown as FlightStatistics);
@@ -128,7 +131,7 @@ describe('TeamHomeComponent', () => {
     for (const label of sections) {
       expect(busy(label), label).toBeNull();
     }
-    expect(fixture.componentInstance.statistics?.golfers.length).toBe(1);
+    expect(fixture.componentInstance.statistics()?.golfers.length).toBe(1);
   });
 
   it("shows an error with Retry in every section when the team can't load", () => {
@@ -144,5 +147,20 @@ describe('TeamHomeComponent', () => {
 
     (el.querySelector('[role="alert"] button') as HTMLButtonElement).click();
     expect(teamData.state.retry).toHaveBeenCalled();
+  });
+
+  it('shows an error in just the card whose flight section failed, retrying only that', () => {
+    teamData.respond(team);
+    render();
+    states['Statistics'].fail();
+    render();
+
+    const alerts = Array.from(el.querySelectorAll('[role="alert"]'));
+    expect(alerts.map((a) => a.textContent?.trim())).toEqual([
+      expect.stringContaining("Couldn't load statistics"),
+    ]);
+    (alerts[0].querySelector('button') as HTMLButtonElement).click();
+    expect(states['Statistics'].state.retry).toHaveBeenCalled();
+    expect(teamData.state.retry).not.toHaveBeenCalled();
   });
 });

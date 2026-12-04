@@ -1,14 +1,6 @@
-import {
-  Component,
-  inject,
-  OnDestroy,
-  OnInit,
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-} from '@angular/core';
+import { Component, computed, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 
 import { ActivatedRoute } from '@angular/router';
-import { Subscription } from 'rxjs';
 
 import { FlightInfoComponent } from './flight-info/flight-info.component';
 import { FlightDivisionsComponent } from './flight-divisions/flight-divisions.component';
@@ -16,15 +8,6 @@ import { FlightStandingsComponent } from './flight-standings/flight-standings.co
 import { FlightTeamsComponent } from './flight-teams/flight-teams.component';
 import { FlightScheduleComponent } from './flight-schedule/flight-schedule.component';
 import { FlightsService } from '../flights.service';
-import {
-  FlightDivision,
-  FlightInfo,
-  FlightStandings,
-  FlightStatistics,
-  FlightTeam,
-  FlightGolfer,
-} from 'src/app/shared/flight.model';
-import { MatchSummary } from 'src/app/shared/match.model';
 import { FlightStatisticsComponent } from './flight-statistics/flight-statistics.component';
 
 @Component({
@@ -41,74 +24,29 @@ import { FlightStatisticsComponent } from './flight-statistics/flight-statistics
     FlightScheduleComponent,
   ],
 })
-export class FlightHomeComponent implements OnInit, OnDestroy {
-  private cdr = inject(ChangeDetectorRef);
-  info: FlightInfo | undefined;
-  divisions: FlightDivision[] | undefined;
-  teams: FlightTeam[] | undefined;
-  substitutes: FlightGolfer[] | undefined;
-  standings: FlightStandings | undefined;
-  statistics: FlightStatistics | undefined;
-  matches: MatchSummary[] | undefined;
-
+export class FlightHomeComponent implements OnInit {
   private route = inject(ActivatedRoute);
-
   private flightsService = inject(FlightsService);
-  private infoSub: Subscription;
-  private teamsSub: Subscription;
-  private substitutesSub: Subscription;
-  private standingsSub: Subscription;
-  private statisticsSub: Subscription;
-  private matchesSub: Subscription;
-  private divisionsSub: Subscription;
+
+  // Each section reads its own request's state, so it shows a skeleton, its data or an error.
+  readonly info = this.flightsService.info;
+  readonly divisions = this.flightsService.divisions;
+  readonly teams = this.flightsService.teams;
+  readonly substitutes = this.flightsService.substitutes;
+  readonly standings = this.flightsService.standings;
+  readonly statistics = this.flightsService.statistics;
+  readonly matches = this.flightsService.matches;
+
+  /** The schedule needs both the flight's info (weeks, dates) and its matches. */
+  readonly scheduleError = computed(() => this.info.error() || this.matches.error());
 
   ngOnInit(): void {
-    this.infoSub = this.flightsService.getInfoUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.info = result;
-    });
-    // Playoff flights hide standings (TODO: add a playoff bracket component). Subscribe up front
-    // anyway, so standings that arrive before the info aren't missed.
-    this.standingsSub = this.flightsService.getStandingsUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.standings = result;
-    });
-    this.divisionsSub = this.flightsService.getDivisionsUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.divisions = result;
-    });
-    this.teamsSub = this.flightsService.getTeamsUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.teams = result;
-    });
-    this.substitutesSub = this.flightsService.getSubstitutesUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.substitutes = result;
-    });
-    this.statisticsSub = this.flightsService.getStatisticsUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.statistics = result;
-    });
-    this.matchesSub = this.flightsService.getMatchesUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.matches = result;
-    });
-
     this.route.queryParams.subscribe((params) => {
-      this.cdr.markForCheck();
       if (params && params.id) {
         console.log('[FlightHomeComponent] Processing route with query parameter: id=' + params.id);
         const flightId = params.id;
 
-        // Back to "not loaded" so each section shows its skeleton until its own data arrives.
-        this.info = undefined;
-        this.divisions = undefined;
-        this.teams = undefined;
-        this.substitutes = undefined;
-        this.standings = undefined;
-        this.statistics = undefined;
-        this.matches = undefined;
-
+        // Each request clears its section, so it shows its skeleton until its own data arrives.
         this.flightsService.getInfo(flightId);
         this.flightsService.getDivisions(flightId);
         this.flightsService.getTeams(flightId);
@@ -120,18 +58,14 @@ export class FlightHomeComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void {
-    this.infoSub.unsubscribe();
-    this.divisionsSub.unsubscribe();
-    this.teamsSub.unsubscribe();
-    this.substitutesSub.unsubscribe();
-    this.standingsSub.unsubscribe();
-    this.statisticsSub.unsubscribe();
-    this.matchesSub.unsubscribe();
+  /** Retries whichever of the schedule's two requests failed. */
+  retrySchedule(): void {
+    if (this.info.error()) this.info.retry();
+    if (this.matches.error()) this.matches.retry();
   }
 
-  /** Playoff flights have no standings table. Unknown (false) until the info loads. */
+  /** Playoff flights have no standings table (TODO: add a playoff bracket). False until known. */
   isPlayoff(): boolean {
-    return !!this.info?.name.toLowerCase().includes('playoff');
+    return !!this.info.value()?.name.toLowerCase().includes('playoff');
   }
 }

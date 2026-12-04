@@ -85,12 +85,20 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
 
   // One flag per request, so each part of the form waits only for its own data (#278)
-  readonly loadingFlights = signal(true);
+  /** The season's flights and the chosen flight's data and substitutes, from FlightsService. */
+  readonly flightList = this.flightsService.list;
+  readonly flightData = this.flightsService.data;
+  private readonly flightSubstitutes = this.flightsService.substitutes;
+  /** The flight whose substitutes were last requested and not yet added to its teams. */
+  private substitutesPendingFor: number | null = null;
+  readonly loadingFlights = computed(
+    () => !this.requestedFlights() || (!this.flightList.value() && !this.flightList.error()),
+  );
   /** The course list and the chosen course's details, from CoursesService. */
   readonly courseList = this.coursesService.courses;
   readonly courseDetails = this.coursesService.course;
   readonly loadingCourses = computed(() => !this.courseList.value() && !this.courseList.error());
-  readonly loadingFlight = signal(false);
+  readonly loadingFlight = computed(() => this.flightData.loading());
   readonly loadingCourse = computed(() => this.courseDetails.loading());
   readonly loadingAny = computed(
     () =>
@@ -109,14 +117,15 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
   selectedDate: Date = new Date();
 
   private flightId: number | null;
-  private flightInfoSub: Subscription;
-  flightOptions: FlightInfo[] = [];
+  /** Set once this page has asked for this season's flights; never offer another season's. */
+  private readonly requestedFlights = signal(false);
+  readonly flightOptions = computed(() =>
+    this.requestedFlights() ? (this.flightList.value() ?? []) : [],
+  );
   selectedFlightInfo: FlightInfo;
 
-  private flightDataSub: Subscription;
   selectedFlight: FlightData;
 
-  private substituesSub: Subscription;
   substitutes: FlightGolfer[];
 
   readonly courseOptions = computed(() =>
@@ -154,6 +163,108 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
   roundIdx = 0;
 
   constructor() {
+    // The flight list arrived: pick the flight named in the URL, if any
+    effect(() => {
+      const flights = this.flightOptions();
+      untracked(() => {
+        if (this.flightId && !this.selectedFlightInfo) {
+          const flightInfo = flights.find((info) => info.id == this.flightId);
+          if (flightInfo) {
+            this.cdr.markForCheck();
+            this.selectedFlightInfo = flightInfo;
+            this.loadFlightData();
+          }
+        }
+      });
+    });
+
+    // The chosen flight's data arrived (or reloaded after posting): set up teams and weeks.
+    // It's copied, because the teams' golfer lists are sorted and get substitutes added.
+    effect(() => {
+      const data = this.flightData.value();
+      untracked(() => {
+        if (!data || data.id !== this.selectedFlightInfo?.id) return;
+        this.cdr.markForCheck();
+        this.selectedFlight = structuredClone(data);
+
+        this.selectFlightHomeCourse();
+
+        if (this.selectedFlight.teams) {
+          for (const team of this.selectedFlight.teams) {
+            team.golfers.sort((a, b) => {
+              if (a.role < b.role) {
+                return -1;
+              } else if (a.role > b.role) {
+                return 1;
+              }
+
+              if (a.golfer_name < b.golfer_name) {
+                return -1;
+              } else if (a.golfer_name > b.golfer_name) {
+                return 1;
+              }
+
+              return 0;
+            });
+          }
+        }
+
+        this.substitutesPendingFor = this.selectedFlight.id;
+        this.flightsService.getSubstitutes(this.selectedFlight.id);
+
+        this.setWeekOptions();
+        this.selectedWeek = this.determineCurrentWeek();
+        this.setSelectedWeekMatches();
+
+        this.clearSelectedTeam(1);
+        this.clearSelectedTeam(2);
+      });
+    });
+
+    // The flight's substitutes arrived: add them once to each team's golfer list
+    effect(() => {
+      const result = this.flightSubstitutes.value();
+      untracked(() => {
+        if (
+          !result ||
+          !this.selectedFlight ||
+          this.substitutesPendingFor !== this.selectedFlight.id
+        ) {
+          return;
+        }
+        this.substitutesPendingFor = null;
+        this.cdr.markForCheck();
+        this.substitutes = [...result];
+        this.substitutes.sort((a, b) => {
+          if (a.name < b.name) {
+            return -1;
+          } else if (a.name > b.name) {
+            return 1;
+          }
+          return 0;
+        });
+
+        // Add substitutes to each team golfer list
+        if (this.substitutes.length > 0 && this.selectedFlight.teams) {
+          for (const team of this.selectedFlight.teams) {
+            for (const golfer of this.substitutes) {
+              team.golfers.push({
+                team_id: team.id,
+                team_name: team.name,
+                golfer_id: golfer.golfer_id,
+                golfer_name: golfer.name,
+                golfer_email: golfer.email,
+                division_name: golfer.division,
+                role: 'Substitute',
+                handicap_index: golfer.handicap_index,
+                year: team.year,
+              });
+            }
+          }
+        }
+      });
+    });
+
     // The flight's data may have arrived first, before its home course could be matched
     effect(() => {
       this.courseOptions();
@@ -188,95 +299,6 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
       this.flightId = Number(paramsFlightId);
     }
 
-    this.flightInfoSub = this.flightsService.getListUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      console.log(`[FlightMatchCreateComponent] Received current flights list`);
-      this.flightOptions = result;
-      this.loadingFlights.set(false);
-      if (this.flightId) {
-        for (const flightInfo of this.flightOptions) {
-          if (flightInfo.id == this.flightId) {
-            this.selectedFlightInfo = flightInfo;
-            this.loadFlightData();
-            break;
-          }
-        }
-      }
-    });
-
-    this.substituesSub = this.flightsService.getSubstitutesUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      console.log(`[FlightMatchCreateComponent] Received substitutes list`);
-      this.substitutes = [...result];
-      this.substitutes.sort((a, b) => {
-        if (a.name < b.name) {
-          return -1;
-        } else if (a.name > b.name) {
-          return 1;
-        }
-        return 0;
-      });
-
-      // Add substitutes to each team golfer list
-      if (this.substitutes.length > 0 && this.selectedFlight.teams) {
-        for (const team of this.selectedFlight.teams) {
-          for (const golfer of this.substitutes) {
-            team.golfers.push({
-              team_id: team.id,
-              team_name: team.name,
-              golfer_id: golfer.golfer_id,
-              golfer_name: golfer.name,
-              golfer_email: golfer.email,
-              division_name: golfer.division,
-              role: 'Substitute',
-              handicap_index: golfer.handicap_index,
-              year: team.year,
-            });
-          }
-        }
-      }
-    });
-
-    this.flightDataSub = this.flightsService.getDataUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      console.log(
-        `[FlightMatchCreateComponent] Received data for flight: ${result.name} (${result.year})`,
-      );
-      this.selectedFlight = result;
-      this.loadingFlight.set(false);
-
-      this.selectFlightHomeCourse();
-
-      if (this.selectedFlight.teams) {
-        for (const team of this.selectedFlight.teams) {
-          team.golfers.sort((a, b) => {
-            if (a.role < b.role) {
-              return -1;
-            } else if (a.role > b.role) {
-              return 1;
-            }
-
-            if (a.golfer_name < b.golfer_name) {
-              return -1;
-            } else if (a.golfer_name > b.golfer_name) {
-              return 1;
-            }
-
-            return 0;
-          });
-        }
-      }
-
-      this.flightsService.getSubstitutes(this.selectedFlightInfo.id);
-
-      this.setWeekOptions();
-      this.selectedWeek = this.determineCurrentWeek();
-      this.setSelectedWeekMatches();
-
-      this.clearSelectedTeam(1);
-      this.clearSelectedTeam(2);
-    });
-
     this.seasonsSub = this.seasonsService.getActiveSeason().subscribe((result) => {
       this.cdr.markForCheck();
       this.currentYear = result.year;
@@ -287,9 +309,6 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.flightInfoSub.unsubscribe();
-    this.substituesSub.unsubscribe();
-    this.flightDataSub.unsubscribe();
     this.seasonsSub.unsubscribe();
   }
 
@@ -342,8 +361,8 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
   }
 
   private getFlightOptions(): void {
-    this.loadingFlights.set(true);
     this.flightsService.getList(this.currentYear);
+    this.requestedFlights.set(true);
   }
 
   onSelectedFlightChanged(selection: SelectChangeEvent): void {
@@ -356,7 +375,6 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     console.log(
       `[FlightMatchCreateComponent] Selected flight: ${this.selectedFlightInfo.name} (${this.selectedFlightInfo.year})`,
     );
-    this.loadingFlight.set(true);
     this.flightsService.getData(this.selectedFlightInfo.id);
   }
 
