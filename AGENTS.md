@@ -31,7 +31,10 @@ Defines architecture, UI patterns, and expectations for the Angular frontend.
 - Handle all API communication
 - No HTTP calls inside components
 - Strongly type all API responses
-- Expose state as signals: a private writable signal with a public `asReadonly()`, plus a `loading` signal; use `finalize` and a handled error so a failure ends loading
+- Expose each API resource as a `RequestState` (`src/app/shared/request-state.ts`): a private `new RequestState<T>()` with a public `asReadonly()`, giving components `value()`, `loading()`, `error()` and `retry()`
+  - Load with `state.load(() => this.http.get(...))`; it cancels a superseded request, so a slow response for the previous season can't overwrite the new one. Pass `{ keepValue: true }` for a refresh of the same data
+  - Components read the signals directly: no `Subscription`, `markForCheck()` or `ngOnDestroy` for service data. Copy a list before sorting it (`[...list].sort()`; `p-table` sorts in place), since every page shares the service's array
+  - In specs, mock the state with `fakeRequestState()` from `testing/component-testing.ts`
   - Older services still use a Subject and `getXUpdateListener()`; move them to signals when you touch them (#261)
 
 ---
@@ -76,7 +79,7 @@ Defines architecture, UI patterns, and expectations for the Angular frontend.
 - Refresh (content already showing): keep the content and use a subtle indicator (`p-table [loading]` overlay, `p-select [loading]`)
 - Actions (save, submit, post): keep the button's `[loading]` spinner
 - Forms: never blank the form while a dependency loads; skeleton or disable only the dependent part, and disable submit until its data has loaded
-- Errors: show a short message inside the failed section, not a blank page or a skeleton that never resolves
+- Errors: show a short message inside the failed section, not a blank page or a skeleton that never resolves: `<app-section-error message="Couldn't load teams" (retry)="teams.retry()" />` (the error interceptor has already shown a toast with the reason)
 - Accessibility: loading sections set `aria-busy="true"` and a label naming what's loading (the presets do this)
 
 ---
