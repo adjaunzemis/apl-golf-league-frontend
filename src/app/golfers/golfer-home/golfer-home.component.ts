@@ -17,7 +17,6 @@ import { TagModule } from 'primeng/tag';
 import { GolferInfoComponent } from './golfer-info/golfer-info.component';
 import { GolfersService } from '../golfers.service';
 import { Season } from 'src/app/shared/season.model';
-import { RoundData } from 'src/app/shared/round.model';
 import { RoundsService } from 'src/app/rounds/rounds.service';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { GolferTeamsComponent } from './golfer-teams/golfer-teams.component';
@@ -52,17 +51,16 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
   golferId: number;
 
   private golfersService = inject(GolfersService);
+  private roundsService = inject(RoundsService);
   readonly golfer = this.golfersService.golfer;
   readonly teams = this.golfersService.golferTeams;
   readonly scoringRecord = this.golfersService.golferScoringRecord;
   readonly statistics = this.golfersService.golferStatistics;
+  readonly rounds = this.roundsService.rounds;
 
   private dataSub: Subscription;
   seasons: Season[];
   selectedSeason: Season | undefined;
-
-  private roundsSub: Subscription;
-  rounds: RoundData[] | undefined;
 
   private flightInfoSub: Subscription;
   flightInfo: FlightInfo[] | undefined;
@@ -70,7 +68,6 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
   private tournamentInfoSub: Subscription;
   tournamentInfo: TournamentInfo[] | undefined;
 
-  private roundsService = inject(RoundsService);
   private seasonsService = inject(SeasonsService);
   private flightsService = inject(FlightsService);
   private tournamentsService = inject(TournamentsService);
@@ -80,6 +77,7 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // The service outlives this page; don't show the previously viewed golfer while this one loads.
     this.golfersService.resetGolferDetails();
+    this.roundsService.resetRounds();
 
     this.dataSub = combineLatest([
       this.seasonsService.getSeasons(),
@@ -119,11 +117,6 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
       }
     });
 
-    this.roundsSub = this.roundsService.getRoundUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.rounds = result;
-    });
-
     this.flightInfoSub = this.flightsService.getListUpdateListener().subscribe((result) => {
       this.cdr.markForCheck();
       this.flightInfo = [...result];
@@ -137,7 +130,6 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.dataSub) this.dataSub.unsubscribe();
-    this.roundsSub.unsubscribe();
     this.flightInfoSub.unsubscribe();
     this.tournamentInfoSub.unsubscribe();
   }
@@ -159,8 +151,7 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
       );
 
       // Back to "not loaded" so each section shows its skeleton until its own data arrives.
-      // (The golfersService sections do this themselves when requested.)
-      this.rounds = undefined;
+      // (Sections backed by a service RequestState do this themselves when requested.)
       this.flightInfo = undefined;
       this.tournamentInfo = undefined;
 

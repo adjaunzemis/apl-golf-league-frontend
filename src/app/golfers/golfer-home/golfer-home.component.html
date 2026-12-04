@@ -62,5 +62,10 @@
   </div>
 
   <!-- Column 3: Rounds (40% total width on XL) -->
-  <app-golfer-rounds class="w-full xl:w-[calc(40%-0.5rem)]" [rounds]="rounds" />
+  <app-golfer-rounds
+    class="w-full xl:w-[calc(40%-0.5rem)]"
+    [rounds]="rounds.value()"
+    [error]="rounds.error()"
+    (retry)="rounds.retry()"
+  />
 </div>

@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, input } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { InputTextModule } from 'primeng/inputtext';
@@ -8,6 +8,7 @@ import { ToggleButtonChangeEvent, ToggleButtonModule } from 'primeng/togglebutto
 import { RoundData } from 'src/app/shared/round.model';
 import { InitialsPipe } from 'src/app/shared/initials.pipe';
 import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-golfer-rounds',
@@ -23,9 +24,14 @@ import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.c
     InputTextModule,
     InitialsPipe,
     TableSkeletonComponent,
+    SectionErrorComponent,
   ],
 })
 export class GolferRoundsComponent {
+  /** The request failed: show a message with Retry instead of the skeleton. */
+  readonly error = input(false);
+  readonly retry = output();
+
   /** `undefined` while loading. */
   readonly rounds = input<RoundData[]>();
   readonly pagination = input(true);
