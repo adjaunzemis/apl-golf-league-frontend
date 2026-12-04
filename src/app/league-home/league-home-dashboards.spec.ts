@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Type, signal } from '@angular/core';
+import { Type } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 
@@ -12,7 +12,7 @@ import { OfficersService } from 'src/app/officers/officers.service';
 import { AuthService } from 'src/app/auth/auth.service';
 import { Season } from 'src/app/shared/season.model';
 import { Committee, Officer } from 'src/app/shared/officer.model';
-import { fakeRequestState } from 'src/app/testing/component-testing';
+import { FakeRequestState, fakeRequestState } from 'src/app/testing/component-testing';
 
 /**
  * The home page dashboards show a skeleton list, not a spinner, while their list loads (#282), and
@@ -107,12 +107,10 @@ describe.each([
 describe('OfficersDashboardComponent loading (#282)', () => {
   let fixture: ComponentFixture<OfficersDashboardComponent>;
   let el: HTMLElement;
-  const officers = signal<Officer[]>([]);
-  const loading = signal(true);
+  let officers: FakeRequestState<Officer[]>;
 
   beforeEach(() => {
-    officers.set([]);
-    loading.set(true);
+    officers = fakeRequestState();
     TestBed.configureTestingModule({
       imports: [OfficersDashboardComponent],
       providers: [
@@ -120,8 +118,7 @@ describe('OfficersDashboardComponent loading (#282)', () => {
         {
           provide: OfficersService,
           useValue: {
-            officers: officers.asReadonly(),
-            loading: loading.asReadonly(),
+            officers: officers.state,
             getOfficersList: vi.fn(),
           },
         },
@@ -140,12 +137,18 @@ describe('OfficersDashboardComponent loading (#282)', () => {
   });
 
   it('shows the officers once they load', () => {
-    officers.set([
+    officers.respond([
       { id: 1, name: 'Sam', role: 'President', committee: Committee.LEAGUE } as Officer,
     ]);
-    loading.set(false);
     fixture.detectChanges();
     expect(busy(el, 'Loading officers')).toBeNull();
     expect(el.textContent).toContain('President');
+  });
+
+  it('shows an error with Retry when the officers fail to load', () => {
+    officers.fail();
+    fixture.detectChanges();
+    expect(busy(el, 'Loading officers')).toBeNull();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain("Couldn't load officers");
   });
 });

@@ -24,8 +24,9 @@ describe('SeasonSetupComponent', () => {
     'getSeasons' | 'createSeason' | 'setActiveSeason',
     ReturnType<typeof vi.fn>
   >;
+  let officers: FakeRequestState<Officer[]>;
   let officersService: Record<
-    'getOfficersListObservable' | 'createOfficer' | 'updateOfficer',
+    'getOfficersList' | 'createOfficer' | 'updateOfficer',
     ReturnType<typeof vi.fn>
   >;
   let golfers: FakeRequestState<Golfer[]>;
@@ -52,8 +53,9 @@ describe('SeasonSetupComponent', () => {
       createSeason: vi.fn(() => of({ year: 2028 })),
       setActiveSeason: vi.fn(() => of({ year: 2027 })),
     };
+    officers = fakeRequestState({ loading: false });
     officersService = {
-      getOfficersListObservable: vi.fn(() => of([])),
+      getOfficersList: vi.fn(() => officers.respond([])),
       createOfficer: vi.fn(() => of({})),
       updateOfficer: vi.fn(() => of({})),
     };
@@ -64,7 +66,10 @@ describe('SeasonSetupComponent', () => {
       imports: [SeasonSetupComponent],
       providers: [
         { provide: SeasonsService, useValue: seasonsService },
-        { provide: OfficersService, useValue: officersService },
+        {
+          provide: OfficersService,
+          useValue: { ...officersService, officers: officers.state },
+        },
         {
           provide: GolfersService,
           useValue: { getAllGolfers: vi.fn(), allGolfers: golfers.state },
@@ -82,7 +87,7 @@ describe('SeasonSetupComponent', () => {
     it('lists seasons newest first and shows officers for the active one', () => {
       expect(component.seasons.map((s) => s.year)).toEqual([2027, 2026, 2025]);
       expect(component.selectedYearForOfficers).toBe(2026);
-      expect(officersService.getOfficersListObservable).toHaveBeenCalledWith(2026);
+      expect(officersService.getOfficersList).toHaveBeenCalledWith(2026);
       expect(component.loading).toBe(false);
     });
 
@@ -200,6 +205,29 @@ describe('SeasonSetupComponent', () => {
       fixture.detectChanges();
       expect(seasonsTable.querySelector('[aria-label="Loading seasons"]')).toBeNull();
       expect(seasonsTable.querySelectorAll('tbody tr').length).toBe(3);
+    });
+
+    it('shows an error with Retry in the seasons table when they fail to load', () => {
+      seasonsService.getSeasons.mockReturnValueOnce(throwError(() => apiError('down', 500)));
+      component.seasons = [];
+      component.loadSeasons();
+      fixture.detectChanges();
+
+      const seasonsTable = (fixture.nativeElement as HTMLElement).querySelector('p-table')!;
+      const alert = seasonsTable.querySelector('[role="alert"]')!;
+      expect(alert.textContent).toContain("Couldn't load seasons");
+      (alert.querySelector('button') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(seasonsTable.querySelectorAll('tbody tr').length).toBe(3);
+    });
+
+    it('shows an error with Retry in the officers table when they fail to load', () => {
+      officers.fail();
+      fixture.detectChanges();
+      const officersTable = (fixture.nativeElement as HTMLElement).querySelectorAll('p-table')[1];
+      expect(officersTable.querySelector('[role="alert"]')?.textContent).toContain(
+        "Couldn't load officers",
+      );
     });
 
     it('renders a row for each season in the seasons table', () => {

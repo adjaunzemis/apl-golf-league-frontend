@@ -8,7 +8,9 @@
     </a>
   </div>
 
-  @if (isLoading()) {
+  @if (officerList.error()) {
+    <app-section-error message="Couldn't load officers" (retry)="officerList.retry()" />
+  } @else if (isLoading()) {
     <div
       class="flex flex-row items-center justify-between p-4"
       role="status"
