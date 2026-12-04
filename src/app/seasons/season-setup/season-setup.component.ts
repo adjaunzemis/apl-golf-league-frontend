@@ -4,6 +4,7 @@ import {
   inject,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  computed,
 } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
@@ -23,7 +24,6 @@ import { NotificationService } from '../../notifications/notification.service';
 import { OfficersService } from '../../officers/officers.service';
 import { Committee, Officer } from '../../shared/officer.model';
 import { GolfersService } from '../../golfers/golfers.service';
-import { Golfer } from '../../shared/golfer.model';
 import { TableSkeletonComponent } from '../../shared/skeleton/table-skeleton.component';
 
 @Component({
@@ -55,7 +55,6 @@ export class SeasonSetupComponent implements OnInit {
   // Officer Management
   officers: Officer[] = [];
   selectedYearForOfficers: number;
-  golfers: Golfer[] = [];
   committees = Object.values(Committee);
   displayOfficerDialog = false;
   editingOfficer: Officer | null = null;
@@ -70,11 +69,13 @@ export class SeasonSetupComponent implements OnInit {
   private seasonsService = inject(SeasonsService);
   private officersService = inject(OfficersService);
   private golfersService = inject(GolfersService);
+  /** Golfers to link an officer to. */
+  readonly golfers = computed(() => this.golfersService.allGolfers.value() ?? []);
   private notificationService = inject(NotificationService);
 
   ngOnInit(): void {
     this.loadSeasons();
-    this.loadGolfers();
+    this.golfersService.getAllGolfers();
   }
 
   loadSeasons(): void {
@@ -95,14 +96,6 @@ export class SeasonSetupComponent implements OnInit {
         this.notificationService.showError('Error', 'Failed to load seasons');
         this.loading = false;
       },
-    });
-  }
-
-  loadGolfers(): void {
-    this.golfersService.getAllGolfers();
-    this.golfersService.getAllGolfersUpdateListener().subscribe((golfers) => {
-      this.cdr.markForCheck();
-      this.golfers = golfers;
     });
   }
 
@@ -175,7 +168,7 @@ export class SeasonSetupComponent implements OnInit {
     }
 
     if (this.newOfficer.golfer_id) {
-      const golfer = this.golfers.find((g) => g.id === this.newOfficer.golfer_id);
+      const golfer = this.golfers().find((g) => g.id === this.newOfficer.golfer_id);
       if (golfer) {
         this.newOfficer.name = golfer.name;
         this.newOfficer.email = golfer.email;

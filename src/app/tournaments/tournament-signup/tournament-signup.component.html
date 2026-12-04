@@ -88,21 +88,29 @@
             [divisions]="selectedTournamentDivisions"
           />
         }
-        @if (selectedTournamentDivisions && golfers) {
+        @if (allGolfers.error() && !golfers()) {
+          <p-card>
+            <app-section-error
+              message="Couldn't load golfers for sign-up"
+              (retry)="allGolfers.retry()"
+            />
+          </p-card>
+        }
+        @if (selectedTournamentDivisions && golfers()) {
           <app-tournament-team-create
             [allowDelete]="isUserAdmin()"
-            [golferOptions]="golfers"
+            [golferOptions]="golfers() ?? []"
             [tournamentId]="selectedTournament.id"
             [divisionOptions]="selectedTournamentDivisions"
             [initialTeam]="selectedTeam"
             (refreshTeamsForTournament)="refreshSelectedTournamentTeams($event)"
           />
         }
-        @if (selectedTournamentFreeAgents && selectedTournamentDivisions && golfers) {
+        @if (selectedTournamentFreeAgents && selectedTournamentDivisions && golfers()) {
           <app-free-agents-signup
             [allowDelete]="isUserAdmin()"
             [freeAgents]="selectedTournamentFreeAgents"
-            [golferOptions]="golfers"
+            [golferOptions]="golfers() ?? []"
             [tournamentId]="selectedTournament.id"
             [divisionOptions]="selectedTournamentDivisions"
             (refreshTeamsForTournament)="refreshSelectedTournamentTeams($event)"

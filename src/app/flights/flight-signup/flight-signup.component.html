@@ -85,32 +85,40 @@
         @if (selectedFlightDivisions) {
           <app-flight-divisions class="hidden lg:block" [divisions]="selectedFlightDivisions" />
         }
-        @if (selectedFlightDivisions && golfers) {
+        @if (allGolfers.error() && !golfers()) {
+          <p-card>
+            <app-section-error
+              message="Couldn't load golfers for sign-up"
+              (retry)="allGolfers.retry()"
+            />
+          </p-card>
+        }
+        @if (selectedFlightDivisions && golfers()) {
           <app-team-create
             [allowSubstitutes]="isUserAdmin()"
             [allowDelete]="isUserAdmin()"
-            [golferOptions]="golfers"
+            [golferOptions]="golfers() ?? []"
             [flightId]="selectedFlight.id"
             [divisionOptions]="selectedFlightDivisions"
             [initialTeam]="selectedTeam"
             (refreshTeamsForFlight)="refreshSelectedFlightTeams($event)"
           />
         }
-        @if (selectedFlightFreeAgents && selectedFlightDivisions && golfers) {
+        @if (selectedFlightFreeAgents && selectedFlightDivisions && golfers()) {
           <app-free-agents-signup
             [allowDelete]="isUserAdmin()"
             [freeAgents]="selectedFlightFreeAgents"
-            [golferOptions]="golfers"
+            [golferOptions]="golfers() ?? []"
             [flightId]="selectedFlight.id"
             [divisionOptions]="selectedFlightDivisions"
             (refreshTeamsForFlight)="refreshSelectedFlightTeams($event)"
           />
         }
-        @if (selectedFlightSubstitutes && selectedFlightDivisions && golfers) {
+        @if (selectedFlightSubstitutes && selectedFlightDivisions && golfers()) {
           <app-substitutes-signup
             [allowDelete]="isUserAdmin()"
             [substitutes]="selectedFlightSubstitutes"
-            [golferOptions]="golfers"
+            [golferOptions]="golfers() ?? []"
             [flightId]="selectedFlight.id"
             [divisionOptions]="selectedFlightDivisions"
             (refreshTeamsForFlight)="refreshSelectedFlightTeams($event)"

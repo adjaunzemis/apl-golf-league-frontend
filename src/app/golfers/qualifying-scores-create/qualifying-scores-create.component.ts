@@ -2,13 +2,12 @@ import {
   Component,
   inject,
   OnInit,
-  OnDestroy,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  computed,
 } from '@angular/core';
 import { DecimalPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Subscription } from 'rxjs';
 
 import { CardModule } from 'primeng/card';
 import { SelectModule } from 'primeng/select';
@@ -29,6 +28,7 @@ import {
   QualifyingRoundEntryComponent,
   RoundEntryData,
 } from './qualifying-round-entry/qualifying-round-entry.component';
+import { SectionErrorComponent } from '../../shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-qualifying-scores-create',
@@ -47,21 +47,22 @@ import {
     DatePickerModule,
     InputTextModule,
     QualifyingRoundEntryComponent,
+    SectionErrorComponent,
   ],
   templateUrl: './qualifying-scores-create.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './qualifying-scores-create.component.css',
 })
-export class QualifyingScoresCreateComponent implements OnInit, OnDestroy {
+export class QualifyingScoresCreateComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private golfersService = inject(GolfersService);
   private notificationService = inject(NotificationService);
 
   QualifyingScoreType = QualifyingScoreType;
 
-  golferOptions: Golfer[] = [];
+  readonly allGolfers = this.golfersService.allGolfers;
+  readonly golferOptions = computed(() => this.allGolfers.value() ?? []);
   selectedGolfer: Golfer | null = null;
-  private golfersSub: Subscription;
 
   qualifyingScoreType: QualifyingScoreType = QualifyingScoreType.OFFICIAL_HANDICAP_INDEX;
   qualifyingScoreTypeOptions = [
@@ -80,17 +81,7 @@ export class QualifyingScoresCreateComponent implements OnInit, OnDestroy {
   round2Valid = false;
 
   ngOnInit(): void {
-    this.golfersSub = this.golfersService.getAllGolfersUpdateListener().subscribe((golfers) => {
-      this.cdr.markForCheck();
-      this.golferOptions = golfers;
-    });
     this.golfersService.getAllGolfers();
-  }
-
-  ngOnDestroy(): void {
-    if (this.golfersSub) {
-      this.golfersSub.unsubscribe();
-    }
   }
 
   get hasHandicap(): boolean {

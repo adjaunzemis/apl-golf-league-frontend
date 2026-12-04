@@ -213,7 +213,7 @@
     <div class="flex flex-col gap-1">
       <label for="golfer" class="font-bold">Select Golfer</label>
       <p-select
-        [options]="golfers"
+        [options]="golfers()"
         [(ngModel)]="newOfficer.golfer_id"
         optionLabel="name"
         optionValue="id"

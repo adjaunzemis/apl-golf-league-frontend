@@ -1,15 +1,7 @@
-import {
-  Component,
-  OnDestroy,
-  OnInit,
-  inject,
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-} from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy, computed } from '@angular/core';
 import { LowerCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Subscription } from 'rxjs';
 import { CardModule } from 'primeng/card';
 import { TableModule, TableRowSelectEvent } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
@@ -18,6 +10,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { GolfersService } from '../golfers.service';
 import { Golfer, GolferAffiliation } from '../../shared/golfer.model';
 import { TableSkeletonComponent } from '../../shared/skeleton/table-skeleton.component';
+import { SectionErrorComponent } from '../../shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-golfer-search',
@@ -32,19 +25,18 @@ import { TableSkeletonComponent } from '../../shared/skeleton/table-skeleton.com
     TagModule,
     TableSkeletonComponent,
     InputTextModule,
+    SectionErrorComponent,
   ],
 })
-export class GolferSearchComponent implements OnInit, OnDestroy {
-  private cdr = inject(ChangeDetectorRef);
-  isLoading = true;
-
-  golfers: Golfer[] = [];
-  private golfersSub: Subscription;
-
-  affiliations!: GolferAffiliation[];
-
+export class GolferSearchComponent implements OnInit {
   private golfersService = inject(GolfersService);
   private router = inject(Router);
+
+  readonly allGolfers = this.golfersService.allGolfers;
+  /** A copy for the table, which sorts its rows in place. */
+  readonly golfers = computed(() => [...(this.allGolfers.value() ?? [])]);
+
+  affiliations!: GolferAffiliation[];
 
   ngOnInit(): void {
     this.affiliations = [
@@ -54,17 +46,7 @@ export class GolferSearchComponent implements OnInit, OnDestroy {
       GolferAffiliation.NON_APL_EMPLOYEE,
     ];
 
-    this.golfersSub = this.golfersService.getAllGolfersUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.golfers = [...result];
-      this.isLoading = false;
-    });
-
     this.golfersService.getAllGolfers();
-  }
-
-  ngOnDestroy(): void {
-    this.golfersSub.unsubscribe();
   }
 
   getAffiliationColor(affiliation: GolferAffiliation) {

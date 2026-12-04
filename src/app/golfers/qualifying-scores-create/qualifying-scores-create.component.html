@@ -6,7 +6,8 @@
         <label for="golfer" class="font-semibold">Select Golfer</label>
         <p-select
           inputId="golfer"
-          [options]="golferOptions"
+          [options]="golferOptions()"
+          [loading]="allGolfers.loading()"
           [(ngModel)]="selectedGolfer"
           optionLabel="name"
           [filter]="true"
@@ -25,6 +26,9 @@
             </div>
           </ng-template>
         </p-select>
+        @if (allGolfers.error() && !allGolfers.value()) {
+          <app-section-error message="Couldn't load golfers" (retry)="allGolfers.retry()" />
+        }
       </div>
 
       <!-- Handicap Index Info (if already has one) -->
