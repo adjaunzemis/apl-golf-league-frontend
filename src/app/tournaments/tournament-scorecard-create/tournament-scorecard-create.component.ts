@@ -7,7 +7,6 @@ import {
   ChangeDetectorRef,
   computed,
   effect,
-  signal,
   untracked,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -76,8 +75,13 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
   private messageService = inject(MessageService);
 
   // One flag per request, so each part of the form waits only for its own data (#278)
-  readonly loadingTournaments = signal(true);
-  readonly loadingTournament = signal(false);
+  /** The season's tournaments and the chosen tournament's data, from TournamentsService. */
+  readonly tournamentInfoList = this.tournamentsService.list;
+  readonly tournamentData = this.tournamentsService.tournament;
+  readonly loadingTournaments = computed(
+    () => !this.tournamentInfoList.value() && !this.tournamentInfoList.error(),
+  );
+  readonly loadingTournament = computed(() => this.tournamentData.loading());
   /** The tournament's course, from CoursesService. */
   readonly courseDetails = this.coursesService.course;
   readonly loadingCourse = computed(() => this.courseDetails.loading());
@@ -90,7 +94,7 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
   seasons: Season[] = [];
   selectedSeason: Season | null = null;
 
-  tournaments: TournamentInfo[] = [];
+  readonly tournaments = computed(() => this.tournamentInfoList.value() ?? []);
   selectedTournamentInfo: TournamentInfo | null = null;
   selectedTournamentData: TournamentData | null = null;
 
@@ -131,54 +135,49 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
         this.tournamentsService.getList(season.year);
       }),
     );
-
-    this.subscriptions.add(
-      this.tournamentsService.getListUpdateListener().subscribe((list) => {
-        this.cdr.markForCheck();
-        this.tournaments = list;
-        this.loadingTournaments.set(false);
-      }),
-    );
-
-    this.subscriptions.add(
-      this.tournamentsService.getTournamentUpdateListener().subscribe((data) => {
-        this.cdr.markForCheck();
-        this.selectedTournamentData = data;
-        this.loadingTournament.set(false);
-        if (data.course_id) {
-          this.coursesService.getCourse(data.course_id);
-        }
-
-        // Map teams from TournamentData (TournamentTeamData[]) to our local format (TournamentTeam[])
-        if (data.teams) {
-          this.teams = data.teams.map((ttd) => ({
-            tournament_id: ttd.tournament_id,
-            team_id: ttd.id,
-            name: ttd.name,
-            golfers: ttd.golfers.map((g) => ({
-              golfer_id: g.golfer_id,
-              name: g.golfer_name,
-              role: g.role,
-              division: g.division_name,
-              handicap_index: g.handicap_index,
-              email: g.golfer_email,
-            })),
-            rounds: ttd.rounds,
-          }));
-        }
-        if (this.selectedTeam) {
-          // Refresh selection if it was already selected
-          const updatedTeam = this.teams.find((t) => t.team_id === this.selectedTeam?.team_id);
-          if (updatedTeam) {
-            this.selectedTeam = updatedTeam;
-            this.initializeRounds();
-          }
-        }
-      }),
-    );
   }
 
   constructor() {
+    // The chosen tournament's data (teams, course) has loaded, or reloaded after posting scores
+    effect(() => {
+      const data = this.tournamentData.value();
+      untracked(() => {
+        if (data && data.id === this.selectedTournamentInfo?.id) {
+          this.cdr.markForCheck();
+          this.selectedTournamentData = data;
+          if (data.course_id) {
+            this.coursesService.getCourse(data.course_id);
+          }
+
+          // Map teams from TournamentData (TournamentTeamData[]) to our local format (TournamentTeam[])
+          if (data.teams) {
+            this.teams = data.teams.map((ttd) => ({
+              tournament_id: ttd.tournament_id,
+              team_id: ttd.id,
+              name: ttd.name,
+              golfers: ttd.golfers.map((g) => ({
+                golfer_id: g.golfer_id,
+                name: g.golfer_name,
+                role: g.role,
+                division: g.division_name,
+                handicap_index: g.handicap_index,
+                email: g.golfer_email,
+              })),
+              rounds: ttd.rounds,
+            }));
+          }
+          if (this.selectedTeam) {
+            // Refresh selection if it was already selected
+            const updatedTeam = this.teams.find((t) => t.team_id === this.selectedTeam?.team_id);
+            if (updatedTeam) {
+              this.selectedTeam = updatedTeam;
+              this.initializeRounds();
+            }
+          }
+        }
+      });
+    });
+
     // The chosen tournament's course has loaded: build the scorecard rows from it
     effect(() => {
       const course = this.courseDetails.value();
@@ -202,10 +201,7 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
     this.selectedSeason = event.value;
     this.clearTournamentSelection();
     if (this.selectedSeason) {
-      this.loadingTournaments.set(true);
       this.tournamentsService.getList(this.selectedSeason.year);
-    } else {
-      this.tournaments = [];
     }
   }
 
@@ -214,7 +210,6 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
     this.course = null; // so rounds are never built from the previous tournament's course
     this.clearTeamSelection();
     if (this.selectedTournamentInfo) {
-      this.loadingTournament.set(true);
       this.tournamentsService.getTournament(this.selectedTournamentInfo.id);
     }
   }
@@ -460,7 +455,9 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
         });
         // Refresh full tournament data to show updated submission status
         if (this.selectedTournamentInfo) {
-          this.tournamentsService.getTournament(this.selectedTournamentInfo.id);
+          this.tournamentsService.getTournament(this.selectedTournamentInfo.id, {
+            keepValue: true,
+          });
         }
         this.selectedTeam = null;
         this.rounds = [];

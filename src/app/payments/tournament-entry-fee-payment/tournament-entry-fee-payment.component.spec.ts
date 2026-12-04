@@ -1,4 +1,3 @@
-import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
@@ -30,7 +29,7 @@ describe('TournamentEntryFeePaymentComponent', () => {
   let component: TournamentEntryFeePaymentComponent;
   let paypal: ReturnType<typeof installFakePayPal>;
   let golfers: FakeRequestState<Golfer[]>;
-  let tournaments$: Subject<TournamentInfo[]>;
+  let tournaments: FakeRequestState<TournamentInfo[]>;
   let paymentInfo: FakeRequestState<TournamentEntryFeePaymentInfo[]>;
   let paymentsService: Record<string, ReturnType<typeof vi.fn>>;
   let tournamentsService: Record<string, ReturnType<typeof vi.fn>>;
@@ -47,15 +46,14 @@ describe('TournamentEntryFeePaymentComponent', () => {
   beforeEach(() => {
     paypal = installFakePayPal();
     golfers = fakeRequestState();
-    tournaments$ = new Subject();
+    tournaments = fakeRequestState({ loading: false });
     paymentInfo = fakeRequestState({ loading: false });
     paymentsService = {
       getTournamentEntryFeePaymentInfoList: vi.fn(() => paymentInfo.start()),
       postTournamentEntryFeePaypalTransaction: vi.fn(() => of({})),
     };
     tournamentsService = {
-      getListUpdateListener: vi.fn(() => tournaments$),
-      getList: vi.fn(),
+      getList: vi.fn(() => tournaments.start()),
     };
     dialogRef = { close: vi.fn() };
     notifications = mockNotificationService();
@@ -67,7 +65,10 @@ describe('TournamentEntryFeePaymentComponent', () => {
           provide: PaymentsService,
           useValue: { ...paymentsService, tournamentEntryFeePaymentInfo: paymentInfo.state },
         },
-        { provide: TournamentsService, useValue: tournamentsService },
+        {
+          provide: TournamentsService,
+          useValue: { ...tournamentsService, list: tournaments.state },
+        },
         {
           provide: GolfersService,
           useValue: { allGolfers: golfers.state, getAllGolfers: vi.fn() },
@@ -86,7 +87,7 @@ describe('TournamentEntryFeePaymentComponent', () => {
       { id: 1, name: 'Alice', affiliation: GolferAffiliation.APL_EMPLOYEE },
       { id: 2, name: 'Bob', affiliation: GolferAffiliation.NON_APL_EMPLOYEE },
     ]);
-    tournaments$.next([scramble]);
+    tournaments.respond([scramble]);
   });
 
   afterEach(() => paypal.uninstall());
@@ -97,14 +98,14 @@ describe('TournamentEntryFeePaymentComponent', () => {
 
   it("loads the active season's tournaments", () => {
     expect(tournamentsService['getList']).toHaveBeenCalledWith(2027);
-    expect(component.tournaments).toEqual([scramble]);
+    expect(component.tournaments()).toEqual([scramble]);
     expect(component.isLoadingTournaments).toBe(false);
   });
 
   it('shows the tournament picker and Cancel while the tournaments load', () => {
-    component.isLoadingTournaments = true;
-    fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+    tournaments.start();
     fixture.detectChanges();
+    expect(component.isLoadingTournaments).toBe(true);
 
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('p-progressspinner')).toBeNull();

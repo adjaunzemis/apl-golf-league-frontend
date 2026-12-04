@@ -1,7 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { Observable, Subject } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { TournamentInput } from '../shared/match.model';
 import { RoundData, RoundSummary } from '../shared/round.model';
 
@@ -16,87 +15,60 @@ import {
   TournamentTeam,
 } from '../shared/tournament.model';
 import { environment } from './../../environments/environment';
+import { RequestState } from '../shared/request-state';
 
 @Injectable({
   providedIn: 'root',
 })
 export class TournamentsService {
   private http = inject(HttpClient);
-  private router = inject(Router);
 
-  private tournamentsList: TournamentInfo[] = [];
-  private tournamentsListUpdated = new Subject<TournamentInfo[]>();
+  private readonly _list = new RequestState<TournamentInfo[]>();
+  /** The season's tournaments, from `getList()`. One list is shared by every page that asks. */
+  readonly list = this._list.asReadonly();
 
-  private tournamentInfo: TournamentInfo;
-  private tournamentInfoUpdated = new Subject<TournamentInfo>();
+  private readonly _tournament = new RequestState<TournamentData>();
+  /** Full data (teams, rounds, divisions) for the tournament from `getTournament()`. */
+  readonly tournament = this._tournament.asReadonly();
 
-  private tournamentDivisions: TournamentDivision[];
-  private tournamentDivisionsUpdated = new Subject<TournamentDivision[]>();
-
-  private tournamentTeams: TournamentTeam[];
-  private tournamentTeamsUpdated = new Subject<TournamentTeam[]>();
-
-  private tournamentFreeAgents: TournamentFreeAgentGolfer[];
-  private tournamentFreeAgentsUpdated = new Subject<TournamentFreeAgentGolfer[]>();
-
-  private tournamentStandings: TournamentStandings;
-  private tournamentStandingsUpdated = new Subject<TournamentStandings>();
-
-  private tournamentStatistics: TournamentStatistics;
-  private tournamentStatisticsUpdated = new Subject<TournamentStatistics>();
-
-  private tournamentRoundsForTeam: RoundData[];
-  private tournamentRoundsForTeamUpdated = new Subject<RoundData[]>();
-
-  private tournamentData: TournamentData;
-  private tournamentDataUpdated = new Subject<TournamentData>();
+  // The tournament page and sign-up: one tournament's sections, each loaded on its own.
+  private readonly _info = new RequestState<TournamentInfo>();
+  readonly info = this._info.asReadonly();
+  private readonly _divisions = new RequestState<TournamentDivision[]>();
+  readonly divisions = this._divisions.asReadonly();
+  private readonly _teams = new RequestState<TournamentTeam[]>();
+  readonly teams = this._teams.asReadonly();
+  private readonly _freeAgents = new RequestState<TournamentFreeAgentGolfer[]>();
+  readonly freeAgents = this._freeAgents.asReadonly();
+  private readonly _standings = new RequestState<TournamentStandings>();
+  readonly standings = this._standings.asReadonly();
+  private readonly _statistics = new RequestState<TournamentStatistics>();
+  readonly statistics = this._statistics.asReadonly();
+  private readonly _teamRounds = new RequestState<RoundData[]>();
+  /** Every team's rounds in the tournament, from `getRoundsForTeam()`. */
+  readonly teamRounds = this._teamRounds.asReadonly();
 
   getList(year?: number): void {
     let queryParams = ``;
     if (year) {
       queryParams = `?year=${year}&`;
     }
-    this.http
-      .get<TournamentInfo[]>(environment.apiUrl + 'tournaments/' + queryParams)
-      .subscribe((result) => {
-        this.tournamentsList = [...result];
-        this.tournamentsList.map((tournament) => {
-          if (tournament.date) {
-            tournament.date = new Date(tournament.date);
-          }
-          if (tournament.signup_start_date) {
-            tournament.signup_start_date = new Date(tournament.signup_start_date);
-          }
-          if (tournament.signup_stop_date) {
-            tournament.signup_stop_date = new Date(tournament.signup_stop_date);
-          }
-        });
-        this.tournamentsListUpdated.next([...this.tournamentsList]);
-      });
+    this._list.load(() =>
+      this.http
+        .get<TournamentInfo[]>(environment.apiUrl + 'tournaments/' + queryParams)
+        .pipe(map((result) => result.map(withDates))),
+    );
   }
 
-  getListUpdateListener(): Observable<TournamentInfo[]> {
-    return this.tournamentsListUpdated.asObservable();
-  }
-
-  getTournament(id: number): void {
-    this.http.get<TournamentData>(environment.apiUrl + `tournaments/${id}`).subscribe((result) => {
-      this.tournamentData = result;
-      if (this.tournamentData.date) {
-        this.tournamentData.date = new Date(this.tournamentData.date);
-      }
-      if (this.tournamentData.signup_start_date) {
-        this.tournamentData.signup_start_date = new Date(this.tournamentData.signup_start_date);
-      }
-      if (this.tournamentData.signup_stop_date) {
-        this.tournamentData.signup_stop_date = new Date(this.tournamentData.signup_stop_date);
-      }
-      this.tournamentDataUpdated.next(this.tournamentData);
-    });
-  }
-
-  getTournamentUpdateListener(): Observable<TournamentData> {
-    return this.tournamentDataUpdated.asObservable();
+  /** Loads a tournament's full data. Pass `keepValue` to refresh it without going back to loading. */
+  getTournament(id: number, options: { keepValue?: boolean } = {}): void {
+    this._tournament.load(
+      () =>
+        this.http
+          .get<TournamentData>(environment.apiUrl + `tournaments/${id}`)
+          .pipe(map(withDates)),
+      options,
+    );
   }
 
   createTournament(tournament: TournamentCreate): Observable<TournamentInfo> {
@@ -118,92 +90,62 @@ export class TournamentsService {
   }
 
   getInfo(id: number): void {
-    this.http
-      .get<TournamentInfo>(environment.apiUrl + `tournaments/info/${id}`)
-      .subscribe((result) => {
-        this.tournamentInfo = result;
-        this.tournamentInfoUpdated.next(result);
-      });
-  }
-
-  getInfoUpdateListener(): Observable<TournamentInfo> {
-    return this.tournamentInfoUpdated.asObservable();
+    this._info.load(() =>
+      this.http.get<TournamentInfo>(environment.apiUrl + `tournaments/info/${id}`),
+    );
   }
 
   getDivisions(id: number): void {
-    this.http
-      .get<TournamentDivision[]>(environment.apiUrl + `tournaments/divisions/${id}`)
-      .subscribe((result) => {
-        this.tournamentDivisions = result;
-        this.tournamentDivisionsUpdated.next([...this.tournamentDivisions]);
-      });
+    this._divisions.load(() =>
+      this.http.get<TournamentDivision[]>(environment.apiUrl + `tournaments/divisions/${id}`),
+    );
   }
 
-  getDivisionsUpdateListener(): Observable<TournamentDivision[]> {
-    return this.tournamentDivisionsUpdated.asObservable();
+  /** Loads the tournament's teams. Pass `keepValue` to refresh them without going back to loading. */
+  getTeams(id: number, options: { keepValue?: boolean } = {}): void {
+    this._teams.load(
+      () => this.http.get<TournamentTeam[]>(environment.apiUrl + `tournaments/teams/${id}`),
+      options,
+    );
   }
 
-  getTeams(id: number): void {
-    this.http
-      .get<TournamentTeam[]>(environment.apiUrl + `tournaments/teams/${id}`)
-      .subscribe((result) => {
-        this.tournamentTeams = result;
-        this.tournamentTeamsUpdated.next(result);
-      });
-  }
-
-  getTeamsUpdateListener(): Observable<TournamentTeam[]> {
-    return this.tournamentTeamsUpdated.asObservable();
-  }
-
-  getFreeAgents(id: number): void {
-    this.http
-      .get<TournamentFreeAgentGolfer[]>(environment.apiUrl + `tournaments/free-agents/${id}`)
-      .subscribe((result) => {
-        this.tournamentFreeAgents = result;
-        this.tournamentFreeAgentsUpdated.next(result);
-      });
-  }
-
-  getFreeAgentsUpdateListener(): Observable<TournamentFreeAgentGolfer[]> {
-    return this.tournamentFreeAgentsUpdated.asObservable();
+  getFreeAgents(id: number, options: { keepValue?: boolean } = {}): void {
+    this._freeAgents.load(
+      () =>
+        this.http.get<TournamentFreeAgentGolfer[]>(
+          environment.apiUrl + `tournaments/free-agents/${id}`,
+        ),
+      options,
+    );
   }
 
   getStandings(id: number): void {
-    this.http
-      .get<TournamentStandings>(environment.apiUrl + `tournaments/standings/${id}`)
-      .subscribe((result) => {
-        this.tournamentStandings = result;
-        this.tournamentStandingsUpdated.next(result);
-      });
-  }
-
-  getStandingsUpdateListener(): Observable<TournamentStandings> {
-    return this.tournamentStandingsUpdated.asObservable();
+    this._standings.load(() =>
+      this.http.get<TournamentStandings>(environment.apiUrl + `tournaments/standings/${id}`),
+    );
   }
 
   getStatistics(id: number): void {
-    this.http
-      .get<TournamentStatistics>(environment.apiUrl + `tournaments/statistics/${id}`)
-      .subscribe((result) => {
-        this.tournamentStatistics = result;
-        this.tournamentStatisticsUpdated.next(result);
-      });
-  }
-
-  getStatisticsUpdateListener(): Observable<TournamentStatistics> {
-    return this.tournamentStatisticsUpdated.asObservable();
+    this._statistics.load(() =>
+      this.http.get<TournamentStatistics>(environment.apiUrl + `tournaments/statistics/${id}`),
+    );
   }
 
   getRoundsForTeam(id: number): void {
-    this.http
-      .get<RoundData[]>(environment.apiUrl + `tournaments/team-rounds/${id}`)
-      .subscribe((result) => {
-        this.tournamentRoundsForTeam = result;
-        this.tournamentRoundsForTeamUpdated.next([...result]);
-      });
+    this._teamRounds.load(() =>
+      this.http.get<RoundData[]>(environment.apiUrl + `tournaments/team-rounds/${id}`),
+    );
   }
-  getRoundsForTeamUpdateListener(): Observable<RoundData[]> {
-    return this.tournamentRoundsForTeamUpdated.asObservable();
-  }
+}
+
+/** The API sends dates as strings; the pages expect Date objects. */
+function withDates<
+  T extends Pick<TournamentInfo, 'date' | 'signup_start_date' | 'signup_stop_date'>,
+>(tournament: T): T {
+  return {
+    ...tournament,
+    date: tournament.date && new Date(tournament.date),
+    signup_start_date: tournament.signup_start_date && new Date(tournament.signup_start_date),
+    signup_stop_date: tournament.signup_stop_date && new Date(tournament.signup_stop_date),
+  };
 }

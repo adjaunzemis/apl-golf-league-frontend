@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { Subject, of, throwError } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { TournamentCreateComponent } from './tournament-create.component';
 import { TournamentsService } from '../tournaments.service';
@@ -20,11 +20,11 @@ describe('TournamentCreateComponent', () => {
   let component: TournamentCreateComponent;
   let tournamentsService: {
     getTournament: ReturnType<typeof vi.fn>;
-    getTournamentUpdateListener: () => Subject<TournamentData>;
+    tournament: FakeRequestState<TournamentData>['state'];
     createTournament: ReturnType<typeof vi.fn>;
     updateTournament: ReturnType<typeof vi.fn>;
   };
-  let tournament$: Subject<TournamentData>;
+  let tournamentData: FakeRequestState<TournamentData>;
   let courseDetails: FakeRequestState<Course>;
   let router: { navigate: ReturnType<typeof vi.fn> };
   let notifications: ReturnType<typeof mockNotificationService>;
@@ -42,11 +42,11 @@ describe('TournamentCreateComponent', () => {
   } as unknown as Course;
 
   const setup = async (routeId: string | null) => {
-    tournament$ = new Subject();
+    tournamentData = fakeRequestState({ loading: false });
     courseDetails = fakeRequestState();
     tournamentsService = {
-      getTournament: vi.fn(),
-      getTournamentUpdateListener: () => tournament$,
+      getTournament: vi.fn(() => tournamentData.start()),
+      tournament: tournamentData.state,
       createTournament: vi.fn(() => of({ id: 12 })),
       updateTournament: vi.fn(() => of({ id: 12 })),
     };
@@ -205,7 +205,7 @@ describe('TournamentCreateComponent', () => {
 
     it('loads the tournament and updates it with its id', () => {
       expect(tournamentsService.getTournament).toHaveBeenCalledWith(12);
-      tournament$.next({
+      tournamentData.respond({
         id: 12,
         name: 'Spring Scramble',
         year: 2026,
@@ -229,12 +229,25 @@ describe('TournamentCreateComponent', () => {
           { id: 3, name: 'Open', gender: "Men's", primary_tee_id: 701, secondary_tee_id: 701 },
         ],
       } as unknown as TournamentData);
+      fixture.detectChanges(); // the form fills in from an effect
 
+      expect(component.isLoading()).toBe(false);
       expect(component.tournamentForm.value.bestball).toBe(2);
       component.onSubmit();
       expect(tournamentsService.updateTournament).toHaveBeenCalledWith(
         expect.objectContaining({ id: 12, bestball: 2, shotgun: true }),
       );
+    });
+
+    it("shows an error with Retry when the tournament can't load", () => {
+      expect(component.isLoading()).toBe(true);
+      tournamentData.fail();
+      fixture.detectChanges();
+      expect(component.isLoading()).toBe(false);
+      const alert = (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')!;
+      expect(alert.textContent).toContain("Couldn't load this tournament");
+      (alert.querySelector('button') as HTMLButtonElement).click();
+      expect(tournamentData.state.retry).toHaveBeenCalled();
     });
   });
 });

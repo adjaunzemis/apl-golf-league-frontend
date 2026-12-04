@@ -1,18 +1,23 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { DatePipe, LowerCasePipe } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { SkeletonModule } from 'primeng/skeleton';
 
 import { TournamentInfo } from 'src/app/shared/tournament.model';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-tournament-info',
   templateUrl: './tournament-info.component.html',
   styleUrl: './tournament-info.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, LowerCasePipe, CardModule, SkeletonModule],
+  imports: [DatePipe, LowerCasePipe, CardModule, SkeletonModule, SectionErrorComponent],
 })
 export class TournamentInfoComponent {
+  /** The request failed: show a message with Retry instead of the skeleton. */
+  readonly error = input(false);
+  readonly retry = output();
+
   /** `undefined` while loading. */
   @Input() info: TournamentInfo | undefined;
 

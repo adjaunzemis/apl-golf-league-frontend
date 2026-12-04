@@ -3,9 +3,8 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { TournamentsService } from './tournaments.service';
 import {
   api,
-  collect,
-  expectLoadEmits,
-  ListenerCase,
+  expectLoadHolds,
+  RequestStateCase,
   setupServiceTest,
 } from '../testing/service-testing';
 import { TournamentCreate, TournamentData, TournamentInfo } from '../shared/tournament.model';
@@ -18,56 +17,64 @@ describe('TournamentsService', () => {
   beforeEach(() => ({ service, http } = setupServiceTest(TournamentsService)));
   afterEach(() => http.verify());
 
-  const cases: ListenerCase<TournamentsService>[] = [
+  const cases: RequestStateCase<TournamentsService>[] = [
     {
       name: 'getInfo',
       load: (s) => s.getInfo(5),
-      listener: (s) => s.getInfoUpdateListener(),
+      state: (s) => s.info,
       url: 'tournaments/info/5',
     },
     {
       name: 'getDivisions',
       load: (s) => s.getDivisions(5),
-      listener: (s) => s.getDivisionsUpdateListener(),
+      state: (s) => s.divisions,
       url: 'tournaments/divisions/5',
     },
     {
       name: 'getTeams',
       load: (s) => s.getTeams(5),
-      listener: (s) => s.getTeamsUpdateListener(),
+      state: (s) => s.teams,
       url: 'tournaments/teams/5',
     },
     {
       name: 'getFreeAgents',
       load: (s) => s.getFreeAgents(5),
-      listener: (s) => s.getFreeAgentsUpdateListener(),
+      state: (s) => s.freeAgents,
       url: 'tournaments/free-agents/5',
     },
     {
       name: 'getStandings',
       load: (s) => s.getStandings(5),
-      listener: (s) => s.getStandingsUpdateListener(),
+      state: (s) => s.standings,
       url: 'tournaments/standings/5',
     },
     {
       name: 'getStatistics',
       load: (s) => s.getStatistics(5),
-      listener: (s) => s.getStatisticsUpdateListener(),
+      state: (s) => s.statistics,
       url: 'tournaments/statistics/5',
     },
     {
       name: 'getRoundsForTeam',
       load: (s) => s.getRoundsForTeam(5),
-      listener: (s) => s.getRoundsForTeamUpdateListener(),
+      state: (s) => s.teamRounds,
       url: 'tournaments/team-rounds/5',
     },
   ];
 
-  it.each(cases)('$name: GET $url and emit the response', (c) => expectLoadEmits(service, http, c));
+  it.each(cases)('$name: GET $url and hold the response', (c) => expectLoadHolds(service, http, c));
+
+  it('getTeams: can refresh without going back to loading', () => {
+    service.getTeams(5);
+    http.expectOne(api('tournaments/teams/5')).flush([{ team_id: 1 }]);
+    service.getTeams(5, { keepValue: true });
+    expect(service.teams.value()).toEqual([{ team_id: 1 }]);
+    http.expectOne(api('tournaments/teams/5')).flush([{ team_id: 1 }, { team_id: 2 }]);
+    expect(service.teams.value()).toHaveLength(2);
+  });
 
   describe('getList', () => {
     it('requests the given year and converts present date strings to Dates', () => {
-      const emitted = collect(service.getListUpdateListener());
       service.getList(2026);
       http.expectOne(api('tournaments/?year=2026&')).flush([
         {
@@ -79,7 +86,7 @@ describe('TournamentsService', () => {
         { id: 2 },
       ]);
 
-      const [list] = emitted as TournamentInfo[][];
+      const list = service.list.value() as TournamentInfo[];
       expect(list[0].date).toEqual(new Date('2026-06-01'));
       expect(list[0].signup_start_date).toEqual(new Date('2026-04-01'));
       expect(list[0].signup_stop_date).toEqual(new Date('2026-05-15'));
@@ -94,11 +101,10 @@ describe('TournamentsService', () => {
   });
 
   it('getTournament: GET tournaments/:id and converts date strings to Dates', () => {
-    const emitted = collect(service.getTournamentUpdateListener());
     service.getTournament(9);
     http.expectOne(api('tournaments/9')).flush({ id: 9, date: '2026-06-01' });
 
-    const [data] = emitted as TournamentData[];
+    const data = service.tournament.value() as TournamentData;
     expect(data.date).toEqual(new Date('2026-06-01'));
   });
 

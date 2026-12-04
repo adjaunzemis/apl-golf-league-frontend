@@ -5,6 +5,7 @@ import {
   signal,
   computed,
   effect,
+  untracked,
   OnDestroy,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -78,7 +79,17 @@ export class TournamentCreateComponent implements OnInit, OnDestroy {
     const course = this.courseDetails.value();
     return course && course.id === this.selectedCourseId() ? courseTeeOptions(course) : [];
   });
-  isLoading = signal(false);
+  /** The tournament being edited, from TournamentsService. */
+  readonly tournamentData = this.tournamentsService.tournament;
+  private readonly saving = signal(false);
+  /** Saving, or (when editing) waiting for the tournament to load. */
+  readonly isLoading = computed(
+    () =>
+      this.saving() ||
+      (this.isEditMode() && !this.tournamentData.value() && !this.tournamentData.error()),
+  );
+  /** The form is filled from the loaded tournament once, so later reloads never overwrite edits. */
+  private populated = false;
   isEditMode = signal(false);
   tournamentId: number | null = null;
 
@@ -90,6 +101,18 @@ export class TournamentCreateComponent implements OnInit, OnDestroy {
   private subscriptions = new Subscription();
 
   constructor() {
+    // Edit mode: fill the form once this tournament's data has loaded
+    effect(() => {
+      const data = this.tournamentData.value();
+      untracked(() => {
+        if (data && data.id === this.tournamentId && !this.populated) {
+          this.populated = true;
+          this.cdr.markForCheck();
+          this.populateForm(data);
+        }
+      });
+    });
+
     // When tees are loaded or cleared, update all division tee controls
     effect(() => {
       const currentTees = this.tees();
@@ -164,25 +187,7 @@ export class TournamentCreateComponent implements OnInit, OnDestroy {
   }
 
   private loadTournamentData(id: number) {
-    this.isLoading.set(true);
     this.tournamentsService.getTournament(id);
-    this.subscriptions.add(
-      this.tournamentsService.getTournamentUpdateListener().subscribe({
-        next: (data: TournamentData) => {
-          this.cdr.markForCheck();
-          if (data && data.id === id) {
-            this.populateForm(data);
-            this.isLoading.set(false);
-          }
-        },
-        error: (err) => {
-          this.cdr.markForCheck();
-          this.isLoading.set(false);
-          this.notificationService.showError('Error', 'Failed to load tournament data');
-          console.error(err);
-        },
-      }),
-    );
   }
 
   private populateForm(tournament: TournamentData) {
@@ -307,7 +312,7 @@ export class TournamentCreateComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.isLoading.set(true);
+    this.saving.set(true);
     const tournamentData: TournamentCreate = this.tournamentForm.getRawValue();
 
     // Adjust dates to ET
@@ -326,13 +331,13 @@ export class TournamentCreateComponent implements OnInit, OnDestroy {
       this.tournamentsService.updateTournament(tournamentData).subscribe({
         next: (res) => {
           this.cdr.markForCheck();
-          this.isLoading.set(false);
+          this.saving.set(false);
           this.notificationService.showSuccess('Success', 'Tournament updated successfully!');
           this.router.navigate(['/tournament'], { queryParams: { id: res.id } });
         },
         error: (err) => {
           this.cdr.markForCheck();
-          this.isLoading.set(false);
+          this.saving.set(false);
           const errorMsg = err.error?.detail || err.message || 'An unknown error occurred';
           this.notificationService.showError('Error', `Failed to update tournament: ${errorMsg}`);
         },
@@ -341,13 +346,13 @@ export class TournamentCreateComponent implements OnInit, OnDestroy {
       this.tournamentsService.createTournament(tournamentData).subscribe({
         next: (res) => {
           this.cdr.markForCheck();
-          this.isLoading.set(false);
+          this.saving.set(false);
           this.notificationService.showSuccess('Success', 'Tournament created successfully!');
           this.router.navigate(['/tournament'], { queryParams: { id: res.id } });
         },
         error: (err) => {
           this.cdr.markForCheck();
-          this.isLoading.set(false);
+          this.saving.set(false);
           const errorMsg = err.error?.detail || err.message || 'An unknown error occurred';
           this.notificationService.showError('Error', `Failed to create tournament: ${errorMsg}`);
         },

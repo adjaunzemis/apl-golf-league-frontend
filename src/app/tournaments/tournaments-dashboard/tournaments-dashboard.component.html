@@ -19,7 +19,9 @@
     </div>
   </div>
 
-  @if (isLoading) {
+  @if (tournamentList.error()) {
+    <app-section-error message="Couldn't load tournaments" (retry)="tournamentList.retry()" />
+  } @else if (isLoading()) {
     <app-card-list-skeleton [count]="4" label="Loading tournaments" />
   } @else {
     <p-dataview #dv [value]="tournaments()">

@@ -3,7 +3,6 @@ import {
   computed,
   inject,
   OnChanges,
-  OnDestroy,
   OnInit,
   signal,
   SimpleChanges,
@@ -13,7 +12,6 @@ import {
 } from '@angular/core';
 import { DatePipe, NgClass } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { Subscription } from 'rxjs';
 import { CardModule } from 'primeng/card';
 import { DataViewModule } from 'primeng/dataview';
 import { CardListSkeletonComponent } from 'src/app/shared/skeleton/card-list-skeleton.component';
@@ -24,6 +22,7 @@ import { TournamentInfo } from '../../shared/tournament.model';
 import { TournamentsService } from '../tournaments.service';
 import { Season } from 'src/app/shared/season.model';
 import { AuthService } from 'src/app/auth/auth.service';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-tournaments-dashboard',
@@ -39,17 +38,19 @@ import { AuthService } from 'src/app/auth/auth.service';
     CardListSkeletonComponent,
     ButtonModule,
     TooltipModule,
+    SectionErrorComponent,
   ],
 })
-export class TournamentsDashboardComponent implements OnInit, OnDestroy, OnChanges {
+export class TournamentsDashboardComponent implements OnInit, OnChanges {
   private cdr = inject(ChangeDetectorRef);
-  isLoading = true;
 
   readonly season = input.required<Season>();
 
-  tournaments = signal<TournamentInfo[]>([]);
-  private tournamentsSub: Subscription;
   private tournamentsService = inject(TournamentsService);
+  /** The season's tournaments, from TournamentsService. */
+  readonly tournamentList = this.tournamentsService.list;
+  readonly tournaments = computed(() => this.tournamentList.value() ?? []);
+  readonly isLoading = computed(() => !this.tournamentList.value() && !this.tournamentList.error());
   private authService = inject(AuthService);
 
   user = signal(this.authService.user.value);
@@ -59,27 +60,15 @@ export class TournamentsDashboardComponent implements OnInit, OnDestroy, OnChang
   });
 
   ngOnInit(): void {
-    this.tournamentsSub = this.tournamentsService.getListUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      console.log(`[TournamentsDashboardComponent] Received list of ${result.length} tournaments`);
-      this.tournaments.set([...result]);
-      this.isLoading = false;
-    });
-
     this.authService.user.subscribe((u) => {
       this.cdr.markForCheck();
       this.user.set(u);
     });
   }
 
-  ngOnDestroy(): void {
-    this.tournamentsSub.unsubscribe();
-  }
-
   ngOnChanges(changes: SimpleChanges): void {
     const season = this.season();
     if (changes['season'] && season) {
-      this.isLoading = true;
       this.tournamentsService.getList(season.year);
     }
   }

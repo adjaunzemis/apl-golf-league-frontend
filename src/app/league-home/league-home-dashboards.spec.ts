@@ -12,6 +12,7 @@ import { OfficersService } from 'src/app/officers/officers.service';
 import { AuthService } from 'src/app/auth/auth.service';
 import { Season } from 'src/app/shared/season.model';
 import { Committee, Officer } from 'src/app/shared/officer.model';
+import { fakeRequestState } from 'src/app/testing/component-testing';
 
 /**
  * The home page dashboards show a skeleton list, not a spinner, while their list loads (#282), and
@@ -30,6 +31,8 @@ describe.each([
     title: 'Flights',
     button: 'Secretaries',
     label: 'Loading flights',
+    signals: false,
+    error: "Couldn't load flights",
   },
   {
     name: 'TournamentsDashboardComponent',
@@ -38,21 +41,37 @@ describe.each([
     title: 'Tournaments',
     button: 'Organizers',
     label: 'Loading tournaments',
+    signals: true,
+    error: "Couldn't load tournaments",
   },
-])('$name loading (#282)', ({ component, service, title, button, label }) => {
+])('$name loading (#282)', ({ component, service, title, button, label, signals, error }) => {
   let fixture: ComponentFixture<unknown>;
   let el: HTMLElement;
-  let list$: Subject<object[]>;
   let getList: ReturnType<typeof vi.fn>;
+  let respond: (rows: object[]) => void;
+  let fail: () => void;
 
   beforeEach(() => {
-    list$ = new Subject();
-    getList = vi.fn();
+    // Services already on signals expose a RequestState; the rest still use an update listener.
+    let mock: object;
+    if (signals) {
+      const list = fakeRequestState<object[]>({ loading: false });
+      getList = vi.fn(() => list.start());
+      mock = { getList, list: list.state };
+      respond = (rows) => list.respond(rows);
+      fail = () => list.fail();
+    } else {
+      const list$ = new Subject<object[]>();
+      getList = vi.fn();
+      mock = { getList, getListUpdateListener: () => list$ };
+      respond = (rows) => list$.next(rows);
+      fail = () => undefined;
+    }
     TestBed.configureTestingModule({
       imports: [component],
       providers: [
         provideRouter([]),
-        { provide: service, useValue: { getList, getListUpdateListener: () => list$ } },
+        { provide: service, useValue: mock },
         { provide: AuthService, useValue: { user: new BehaviorSubject(null) } },
       ],
     });
@@ -71,14 +90,14 @@ describe.each([
   });
 
   it('replaces the skeleton with the list once it loads', () => {
-    list$.next([{ id: 1, name: 'Monday', year: 2027, logo_url: 'x.png', course: 'Course' }]);
+    respond([{ id: 1, name: 'Monday', year: 2027, logo_url: 'x.png', course: 'Course' }]);
     fixture.detectChanges();
     expect(busy(el, label)).toBeNull();
     expect(el.textContent).toContain('Monday');
   });
 
   it('goes back to the skeleton when the season changes', () => {
-    list$.next([{ id: 1, name: 'Monday', year: 2027, logo_url: 'x.png', course: 'Course' }]);
+    respond([{ id: 1, name: 'Monday', year: 2027, logo_url: 'x.png', course: 'Course' }]);
     fixture.detectChanges();
 
     fixture.componentRef.setInput('season', season2026);
@@ -87,6 +106,13 @@ describe.each([
     expect(getList).toHaveBeenLastCalledWith(2026);
     expect(busy(el, label)).not.toBeNull();
     expect(el.textContent).toContain(title);
+  });
+
+  it.runIf(signals)('shows an error with Retry when the list fails to load', () => {
+    fail();
+    fixture.detectChanges();
+    expect(busy(el, label)).toBeNull();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain(error);
   });
 });
 

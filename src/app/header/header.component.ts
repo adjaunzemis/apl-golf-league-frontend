@@ -15,8 +15,6 @@ import { NotificationService } from '../notifications/notification.service';
 import { FlightsService } from '../flights/flights.service';
 import { FlightInfo } from '../shared/flight.model';
 import { User } from '../shared/user.model';
-import { TournamentsService } from '../tournaments/tournaments.service';
-import { TournamentInfo } from '../shared/tournament.model';
 import { environment } from 'src/environments/environment';
 import { SeasonsService } from '../seasons/seasons.service';
 import { Season } from '../shared/season.model';
@@ -53,9 +51,6 @@ export class HeaderComponent implements OnInit, OnDestroy {
   flights: FlightInfo[] = [];
   private flightsSub: Subscription;
 
-  tournaments: TournamentInfo[] = [];
-  private tournamentsSub: Subscription;
-
   items: MenuItem[] | undefined;
 
   public themeService = inject(ThemeService);
@@ -63,7 +58,6 @@ export class HeaderComponent implements OnInit, OnDestroy {
   private notificationService = inject(NotificationService);
   private flightsService = inject(FlightsService);
   private seasonsService = inject(SeasonsService);
-  private tournamentsService = inject(TournamentsService);
   private teamCreateComponent = inject(TeamCreateComponent);
   private dialogService = inject(DialogService);
 
@@ -82,17 +76,11 @@ export class HeaderComponent implements OnInit, OnDestroy {
       this.flights = result;
     });
 
-    this.tournamentsSub = this.tournamentsService.getListUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.tournaments = result;
-    });
-
     this.activeSeasonSub = this.seasonsService.getActiveSeason().subscribe((result) => {
       this.cdr.markForCheck();
       console.log(`[HeaderComponent] Received active season: year=${result.year}`);
       this.activeSeason = result;
       this.flightsService.getList(this.activeSeason.year);
-      this.tournamentsService.getList(this.activeSeason.year);
     });
   }
 
@@ -100,7 +88,6 @@ export class HeaderComponent implements OnInit, OnDestroy {
     this.userSub.unsubscribe();
     this.flightsSub.unsubscribe();
     this.activeSeasonSub.unsubscribe();
-    this.tournamentsSub.unsubscribe();
   }
 
   updateMenuItems(): void {

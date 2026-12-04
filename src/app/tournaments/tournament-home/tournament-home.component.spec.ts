@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 
 import { TournamentHomeComponent } from './tournament-home.component';
 import { TournamentsService } from '../tournaments.service';
@@ -11,7 +11,12 @@ import {
   TournamentStatistics,
   TournamentTeam,
 } from 'src/app/shared/tournament.model';
-import { stubResizeObserver } from 'src/app/testing/component-testing';
+import {
+  FakeRequestState,
+  fakeRequestState,
+  stubResizeObserver,
+} from 'src/app/testing/component-testing';
+import { RoundData } from 'src/app/shared/round.model';
 
 /**
  * Tournament home loads each section on its own (#281): every card shows its title and a skeleton
@@ -22,36 +27,32 @@ describe('TournamentHomeComponent', () => {
   let el: HTMLElement;
   let params$: BehaviorSubject<Record<string, string>>;
 
-  let info$: Subject<TournamentInfo>;
-  let divisions$: Subject<TournamentDivision[]>;
-  let teams$: Subject<TournamentTeam[]>;
-  let standings$: Subject<TournamentStandings>;
-  let statistics$: Subject<TournamentStatistics>;
+  let info: FakeRequestState<TournamentInfo>;
+  let divisions: FakeRequestState<TournamentDivision[]>;
+  let teams: FakeRequestState<TournamentTeam[]>;
+  let standings: FakeRequestState<TournamentStandings>;
+  let statistics: FakeRequestState<TournamentStatistics>;
+  let teamRounds: FakeRequestState<RoundData[]>;
   let service: Record<string, ReturnType<typeof vi.fn>>;
 
   beforeAll(() => stubResizeObserver());
 
   beforeEach(() => {
     params$ = new BehaviorSubject<Record<string, string>>({ id: '8' });
-    info$ = new Subject();
-    divisions$ = new Subject();
-    teams$ = new Subject();
-    standings$ = new Subject();
-    statistics$ = new Subject();
+    info = fakeRequestState();
+    divisions = fakeRequestState();
+    teams = fakeRequestState();
+    standings = fakeRequestState();
+    statistics = fakeRequestState();
+    teamRounds = fakeRequestState({ loading: false });
 
     service = {
-      getInfo: vi.fn(),
-      getInfoUpdateListener: vi.fn(() => info$),
-      getDivisions: vi.fn(),
-      getDivisionsUpdateListener: vi.fn(() => divisions$),
-      getTeams: vi.fn(),
-      getTeamsUpdateListener: vi.fn(() => teams$),
-      getStandings: vi.fn(),
-      getStandingsUpdateListener: vi.fn(() => standings$),
-      getStatistics: vi.fn(),
-      getStatisticsUpdateListener: vi.fn(() => statistics$),
-      getRoundsForTeam: vi.fn(),
-      getRoundsForTeamUpdateListener: vi.fn(() => new Subject()),
+      getInfo: vi.fn(() => info.start()),
+      getDivisions: vi.fn(() => divisions.start()),
+      getTeams: vi.fn(() => teams.start()),
+      getStandings: vi.fn(() => standings.start()),
+      getStatistics: vi.fn(() => statistics.start()),
+      getRoundsForTeam: vi.fn(() => teamRounds.start()),
     };
 
     TestBed.configureTestingModule({
@@ -59,7 +60,18 @@ describe('TournamentHomeComponent', () => {
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { queryParams: params$ } },
-        { provide: TournamentsService, useValue: service },
+        {
+          provide: TournamentsService,
+          useValue: {
+            ...service,
+            info: info.state,
+            divisions: divisions.state,
+            teams: teams.state,
+            standings: standings.state,
+            statistics: statistics.state,
+            teamRounds: teamRounds.state,
+          },
+        },
       ],
     });
     fixture = TestBed.createComponent(TournamentHomeComponent);
@@ -89,21 +101,21 @@ describe('TournamentHomeComponent', () => {
   });
 
   it('fills in each section as its own data arrives', () => {
-    teams$.next([{ team_id: 1, name: 'Fore Play', golfers: [] } as unknown as TournamentTeam]);
+    teams.respond([{ team_id: 1, name: 'Fore Play', golfers: [] } as unknown as TournamentTeam]);
     render();
     expect(busy('Loading teams')).toBeNull();
     expect(el.textContent).toContain('Fore Play');
     expect(busy('Loading tournament')).not.toBeNull();
     expect(busy('Loading standings')).not.toBeNull();
 
-    info$.next({ id: 8, name: 'Spring Scramble', year: 2027 } as TournamentInfo);
+    info.respond({ id: 8, name: 'Spring Scramble', year: 2027 } as TournamentInfo);
     render();
     expect(busy('Loading tournament')).toBeNull();
     expect(el.textContent).toContain('Spring Scramble (2027)');
 
-    standings$.next({ tournament_id: 8, teams: [], golfers: [] });
-    statistics$.next({ tournament_id: 8, golfers: [] });
-    divisions$.next([]);
+    standings.respond({ tournament_id: 8, teams: [], golfers: [] });
+    statistics.respond({ tournament_id: 8, golfers: [] });
+    divisions.respond([]);
     render();
     for (const label of sections) {
       expect(busy(label), label).toBeNull();
@@ -111,7 +123,7 @@ describe('TournamentHomeComponent', () => {
   });
 
   it('goes back to skeletons when switching to another tournament', () => {
-    info$.next({ id: 8, name: 'Spring Scramble', year: 2027 } as TournamentInfo);
+    info.respond({ id: 8, name: 'Spring Scramble', year: 2027 } as TournamentInfo);
     render();
 
     params$.next({ id: '9' });
@@ -120,5 +132,29 @@ describe('TournamentHomeComponent', () => {
     expect(service['getInfo']).toHaveBeenLastCalledWith('9');
     expect(el.textContent).not.toContain('Spring Scramble');
     expect(busy('Loading tournament')).not.toBeNull();
+  });
+
+  it('shows an error with Retry in just the section that failed', () => {
+    standings.fail();
+    info.respond({ id: 8, name: 'Spring Scramble', year: 2027 } as TournamentInfo);
+    render();
+
+    const alerts = Array.from(el.querySelectorAll('[role="alert"]'));
+    expect(alerts.map((a) => a.textContent?.trim())).toEqual([
+      expect.stringContaining("Couldn't load standings"),
+    ]);
+    expect(el.textContent).toContain('Spring Scramble');
+    expect(busy('Loading teams')).not.toBeNull();
+
+    (alerts[0].querySelector('button') as HTMLButtonElement).click();
+    expect(standings.state.retry).toHaveBeenCalled();
+  });
+
+  it("shows an error for a picked team's scorecard that fails to load", () => {
+    fixture.componentInstance.onTeamSelected(3);
+    teamRounds.fail();
+    render();
+    expect(service['getRoundsForTeam']).toHaveBeenCalledWith(3);
+    expect(el.textContent).toContain("Couldn't load this team's scorecard");
   });
 });

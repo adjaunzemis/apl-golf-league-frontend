@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Type } from '@angular/core';
 import { MessageService } from 'primeng/api';
-import { Subject, of } from 'rxjs';
+import { of } from 'rxjs';
 
 import { LeagueDuesPaymentsListComponent } from './league-dues-payments-list/league-dues-payments-list.component';
 import { TournamentEntryFeePaymentsListComponent } from './tournament-entry-fee-payments-list/tournament-entry-fee-payments-list.component';
@@ -72,7 +72,7 @@ describe.each([
         },
         {
           provide: TournamentsService,
-          useValue: { getList: vi.fn(), getListUpdateListener: () => new Subject() },
+          useValue: { getList: vi.fn(), list: fakeRequestState<object[]>().state },
         },
         { provide: MessageService, useValue: { add: vi.fn() } },
       ],
