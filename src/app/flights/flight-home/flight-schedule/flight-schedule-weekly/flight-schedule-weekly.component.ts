@@ -1,12 +1,4 @@
-import {
-  Component,
-  inject,
-  OnDestroy,
-  OnInit,
-  ChangeDetectionStrategy,
-  input,
-  ChangeDetectorRef,
-} from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy, input } from '@angular/core';
 import { DatePipe, NgClass } from '@angular/common';
 import { CarouselModule } from 'primeng/carousel';
 import { TableModule } from 'primeng/table';
@@ -15,8 +7,8 @@ import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.c
 import { FlightInfo } from 'src/app/shared/flight.model';
 import { MatchData, MatchSummary } from 'src/app/shared/match.model';
 import { MatchesService } from 'src/app/matches/matches.service';
-import { Subscription } from 'rxjs';
 import { MatchScorecardComponent } from 'src/app/matches/match-scorecard/match-scorecard.component';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-flight-schedule-weekly',
@@ -30,10 +22,10 @@ import { MatchScorecardComponent } from 'src/app/matches/match-scorecard/match-s
     TableModule,
     TableSkeletonComponent,
     MatchScorecardComponent,
+    SectionErrorComponent,
   ],
 })
-export class FlightScheduleWeeklyComponent implements OnInit, OnDestroy {
-  private cdr = inject(ChangeDetectorRef);
+export class FlightScheduleWeeklyComponent implements OnInit {
   readonly info = input.required<FlightInfo>();
   readonly matches = input.required<MatchSummary[]>();
   readonly currentWeek = input.required<number>();
@@ -43,17 +35,18 @@ export class FlightScheduleWeeklyComponent implements OnInit, OnDestroy {
   weeklyMatches: MatchWeekData[] = [];
 
   selectedMatch: MatchSummary | undefined;
-  selectedMatchData: MatchData | undefined;
 
   private matchesService = inject(MatchesService);
-  private matchSub: Subscription;
+  /** The match details from MatchesService, which may be for a match picked on another page. */
+  readonly matchDetails = this.matchesService.match;
+
+  /** The selected match's details (scorecard); `undefined` until they load. */
+  get selectedMatchData(): MatchData | undefined {
+    const data = this.matchDetails.value();
+    return data && data.match_id === this.selectedMatch?.match_id ? data : undefined;
+  }
 
   ngOnInit(): void {
-    this.matchSub = this.matchesService.getMatchUpdateListener().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.selectedMatchData = result;
-    });
-
     for (let week = 1; week <= this.info().weeks; week++) {
       this.matchesPerWeek[week.toString()] = [];
     }
@@ -68,10 +61,6 @@ export class FlightScheduleWeeklyComponent implements OnInit, OnDestroy {
         matches: this.matchesPerWeek[week.toString()],
       };
     }
-  }
-
-  ngOnDestroy(): void {
-    this.matchSub.unsubscribe();
   }
 
   isWinnerHome(match: MatchSummary): boolean {
@@ -116,10 +105,9 @@ export class FlightScheduleWeeklyComponent implements OnInit, OnDestroy {
     if (!this.selectedMatch) {
       return; // no match to load
     }
-    if (this.selectedMatchData && this.selectedMatch.match_id == this.selectedMatchData.match_id) {
+    if (this.selectedMatchData) {
       return; // this match is already loaded
     }
-    this.selectedMatchData = undefined;
     this.matchesService.getMatch(this.selectedMatch.match_id);
   }
 
