@@ -29,6 +29,7 @@
           <p-select
             id="course"
             [options]="courses()"
+            [loading]="courseList.loading()"
             formControlName="course_id"
             optionLabel="name"
             optionValue="id"
@@ -39,6 +40,15 @@
             tournamentForm.get('course_id')?.touched && tournamentForm.get('course_id')?.invalid
           ) {
             <p-message severity="error">Course is required</p-message>
+          }
+          @if (courseList.error() && !courseList.value()) {
+            <app-section-error message="Couldn't load courses" (retry)="courseList.retry()" />
+          }
+          @if (courseDetails.error()) {
+            <app-section-error
+              message="Couldn't load this course's tees"
+              (retry)="courseDetails.retry()"
+            />
           }
         </div>
 

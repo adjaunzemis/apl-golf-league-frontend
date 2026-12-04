@@ -45,10 +45,13 @@ export interface FakeRequestState<T> {
   fail(): void;
 }
 
-/** A `FakeRequestState` that starts out loading. `state.retry` is a spy that restarts loading. */
-export function fakeRequestState<T>(): FakeRequestState<T> {
+/**
+ * A `FakeRequestState` that starts out loading (or idle, with `{ loading: false }`, like a request
+ * that hasn't been made yet). `state.retry` is a spy that restarts loading.
+ */
+export function fakeRequestState<T>({ loading: startLoading = true } = {}): FakeRequestState<T> {
   const value = signal<T | undefined>(undefined);
-  const loading = signal(true);
+  const loading = signal(startLoading);
   const error = signal(false);
   const start = () => {
     value.set(undefined);

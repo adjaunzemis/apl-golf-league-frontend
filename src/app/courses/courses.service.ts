@@ -1,10 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, Subject } from 'rxjs';
+import { Observable } from 'rxjs';
 
 import { environment } from './../../environments/environment';
 import { Course, CourseData } from '../shared/course.model';
 import { Tee } from '../shared/tee.model';
+import { RequestState } from '../shared/request-state';
 
 @Injectable({
   providedIn: 'root',
@@ -12,40 +13,27 @@ import { Tee } from '../shared/tee.model';
 export class CoursesService {
   private http = inject(HttpClient);
 
-  private courses: Course[] = [];
-  private coursesUpdated = new Subject<{ courses: Course[]; courseCount: number }>();
+  private readonly _courses = new RequestState<Course[]>();
+  /** The course list from `getCourses()`. */
+  readonly courses = this._courses.asReadonly();
 
-  private selectedCourse: Course;
-  private selectedCourseUpdated = new Subject<Course>();
+  private readonly _course = new RequestState<Course>();
+  /** The course most recently requested with `getCourse()`, with its tracks and tees. */
+  readonly course = this._course.asReadonly();
 
-  private selectedTee: Tee;
-  private selectedTeeUpdated = new Subject<Tee>();
-
+  /** Loads the course list, keeping the current list on screen meanwhile. */
   getCourses(include_inactive = false): void {
-    this.http
-      .get<Course[]>(environment.apiUrl + `courses/?include_inactive=${include_inactive}`)
-      .subscribe((coursesData) => {
-        this.courses = coursesData;
-        this.coursesUpdated.next({
-          courses: [...this.courses],
-          courseCount: this.courses.length,
-        });
-      });
-  }
-
-  getCoursesUpdateListener(): Observable<{ courses: Course[]; courseCount: number }> {
-    return this.coursesUpdated.asObservable();
+    this._courses.load(
+      () =>
+        this.http.get<Course[]>(
+          environment.apiUrl + `courses/?include_inactive=${include_inactive}`,
+        ),
+      { keepValue: true },
+    );
   }
 
   getCourse(id: number): void {
-    this.http.get<Course>(environment.apiUrl + 'courses/' + id).subscribe((courseData) => {
-      this.selectedCourse = courseData;
-      this.selectedCourseUpdated.next(courseData);
-    });
-  }
-
-  getSelectedCourseUpdateListener(): Observable<Course> {
-    return this.selectedCourseUpdated.asObservable();
+    this._course.load(() => this.http.get<Course>(environment.apiUrl + 'courses/' + id));
   }
 
   createCourse(courseData: CourseData): Observable<Course> {
@@ -55,15 +43,11 @@ export class CoursesService {
   updateCourse(courseData: CourseData): Observable<Course> {
     return this.http.put<Course>(environment.apiUrl + `courses/${courseData.id}`, courseData);
   }
+}
 
-  getTee(id: number): void {
-    this.http.get<Tee>(environment.apiUrl + `courses/tees/${id}`).subscribe((teeData) => {
-      this.selectedTee = teeData;
-      this.selectedTeeUpdated.next(teeData);
-    });
-  }
-
-  getSelectedTeeUpdated(): Observable<Tee> {
-    return this.selectedTeeUpdated.asObservable();
-  }
+/** Every tee on a course, named "Track - Tee (Color)", for a tee picker. */
+export function courseTeeOptions(course: Course): Tee[] {
+  return course.tracks.flatMap((track) =>
+    track.tees.map((tee) => ({ ...tee, name: `${track.name} - ${tee.name} (${tee.color})` })),
+  );
 }

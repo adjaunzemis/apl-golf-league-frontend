@@ -8,6 +8,7 @@ import { SeasonsService } from '../../seasons/seasons.service';
 import { CoursesService } from '../../courses/courses.service';
 import { TournamentData, TournamentInfo } from '../../shared/tournament.model';
 import { Course } from '../../shared/course.model';
+import { FakeRequestState, fakeRequestState } from 'src/app/testing/component-testing';
 
 describe('TournamentScorecardCreateComponent loading states', () => {
   let fixture: ComponentFixture<TournamentScorecardCreateComponent>;
@@ -16,9 +17,9 @@ describe('TournamentScorecardCreateComponent loading states', () => {
 
   let tournaments$: Subject<TournamentInfo[]>;
   let tournament$: Subject<TournamentData>;
-  let course$: Subject<Course>;
+  let courseDetails: FakeRequestState<Course>;
   let tournamentsService: Record<string, ReturnType<typeof vi.fn>>;
-  let coursesService: Record<string, ReturnType<typeof vi.fn>>;
+  let coursesService: Record<string, unknown>;
 
   const season = { year: 2027, is_active: true };
   const scramble = { id: 8, name: 'Spring Scramble' } as TournamentInfo;
@@ -35,7 +36,7 @@ describe('TournamentScorecardCreateComponent loading states', () => {
   beforeEach(() => {
     tournaments$ = new Subject();
     tournament$ = new Subject();
-    course$ = new Subject();
+    courseDetails = fakeRequestState({ loading: false });
     tournamentsService = {
       getListUpdateListener: vi.fn(() => tournaments$),
       getTournamentUpdateListener: vi.fn(() => tournament$),
@@ -44,8 +45,8 @@ describe('TournamentScorecardCreateComponent loading states', () => {
       postRounds: vi.fn(),
     };
     coursesService = {
-      getSelectedCourseUpdateListener: vi.fn(() => course$),
-      getCourse: vi.fn(),
+      course: courseDetails.state,
+      getCourse: vi.fn(() => courseDetails.start()),
     };
 
     TestBed.configureTestingModule({
@@ -107,7 +108,7 @@ describe('TournamentScorecardCreateComponent loading states', () => {
     expect(component.loadingCourse()).toBe(true);
     expect(component.loadingAny()).toBe(true);
 
-    course$.next(course);
+    courseDetails.respond(course);
     expect(component.loadingCourse()).toBe(false);
     expect(component.loadingAny()).toBe(false);
   });
@@ -116,10 +117,24 @@ describe('TournamentScorecardCreateComponent loading states', () => {
     tournaments$.next([scramble]);
     chooseTournament();
     tournament$.next(scrambleData);
-    course$.next(course);
+    courseDetails.respond(course);
+    fixture.detectChanges();
     expect(component.course).toBe(course);
 
     chooseTournament();
     expect(component.course).toBeNull();
+  });
+
+  it("shows an error with Retry when the tournament's course can't load", () => {
+    tournaments$.next([scramble]);
+    chooseTournament();
+    tournament$.next(scrambleData);
+    courseDetails.fail();
+    fixture.detectChanges();
+
+    const alert = el.querySelector('[role="alert"]')!;
+    expect(alert.textContent).toContain("Couldn't load this tournament's course");
+    (alert.querySelector('button') as HTMLButtonElement).click();
+    expect(courseDetails.state.retry).toHaveBeenCalled();
   });
 });
