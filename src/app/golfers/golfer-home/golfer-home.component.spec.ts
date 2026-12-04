@@ -16,6 +16,7 @@ import { FlightInfo } from 'src/app/shared/flight.model';
 import { TournamentInfo } from 'src/app/shared/tournament.model';
 import { ScoringRecordRound } from 'src/app/shared/handicap.model';
 import { Season } from 'src/app/shared/season.model';
+import { FakeRequestState, fakeRequestState } from 'src/app/testing/component-testing';
 
 /**
  * Golfer home loads each section on its own (#281): the layout and season picker show straight
@@ -25,10 +26,10 @@ describe('GolferHomeComponent', () => {
   let fixture: ComponentFixture<GolferHomeComponent>;
   let el: HTMLElement;
 
-  let golfer$: Subject<GolferData>;
-  let scoringRecord$: Subject<ScoringRecordRound[]>;
-  let statistics$: Subject<GolferStatistics>;
-  let teams$: Subject<TeamGolferData[]>;
+  let golfer: FakeRequestState<GolferData>;
+  let scoringRecord: FakeRequestState<ScoringRecordRound[]>;
+  let statistics: FakeRequestState<GolferStatistics>;
+  let teams: FakeRequestState<TeamGolferData[]>;
   let rounds$: Subject<RoundData[]>;
   let flights$: Subject<FlightInfo[]>;
   let tournaments$: Subject<TournamentInfo[]>;
@@ -39,7 +40,7 @@ describe('GolferHomeComponent', () => {
     { year: 2027, is_active: true },
   ] as Season[];
 
-  const golfer = { golfer_id: 7, name: 'Alice Smith', affiliation: 'APL Employee' } as GolferData;
+  const alice = { golfer_id: 7, name: 'Alice Smith', affiliation: 'APL Employee' } as GolferData;
   const team = {
     team_id: 3,
     team_name: 'Birdie Hunters',
@@ -49,23 +50,20 @@ describe('GolferHomeComponent', () => {
   } as TeamGolferData;
 
   beforeEach(() => {
-    golfer$ = new Subject();
-    scoringRecord$ = new Subject();
-    statistics$ = new Subject();
-    teams$ = new Subject();
+    golfer = fakeRequestState();
+    scoringRecord = fakeRequestState();
+    statistics = fakeRequestState();
+    teams = fakeRequestState();
     rounds$ = new Subject();
     flights$ = new Subject();
     tournaments$ = new Subject();
 
     golfersService = {
-      getGolfer: vi.fn(),
-      getGolferUpdateListener: vi.fn(() => golfer$),
-      getGolferHandicapScoringRecord: vi.fn(),
-      getGolferHandicapScoringRecordUpdateListener: vi.fn(() => scoringRecord$),
-      getGolferStatistics: vi.fn(),
-      getGolferStatisticsUpdateListener: vi.fn(() => statistics$),
-      getGolferTeamData: vi.fn(),
-      getGolferTeamDataUpdateListener: vi.fn(() => teams$),
+      resetGolferDetails: vi.fn(),
+      getGolfer: vi.fn(() => golfer.start()),
+      getGolferHandicapScoringRecord: vi.fn(() => scoringRecord.start()),
+      getGolferStatistics: vi.fn(() => statistics.start()),
+      getGolferTeamData: vi.fn(() => teams.start()),
     };
 
     TestBed.configureTestingModule({
@@ -73,7 +71,16 @@ describe('GolferHomeComponent', () => {
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { queryParams: new BehaviorSubject({ id: '7' }) } },
-        { provide: GolfersService, useValue: golfersService },
+        {
+          provide: GolfersService,
+          useValue: {
+            ...golfersService,
+            golfer: golfer.state,
+            golferScoringRecord: scoringRecord.state,
+            golferStatistics: statistics.state,
+            golferTeams: teams.state,
+          },
+        },
         { provide: SeasonsService, useValue: { getSeasons: () => of(seasons) } },
         {
           provide: RoundsService,
@@ -98,6 +105,7 @@ describe('GolferHomeComponent', () => {
   const render = () => fixture.detectChanges();
 
   it('requests the golfer and the active season straight away', () => {
+    expect(golfersService['resetGolferDetails']).toHaveBeenCalled();
     expect(golfersService['getGolfer']).toHaveBeenCalledWith(7, expect.any(Date));
     expect(golfersService['getGolferTeamData']).toHaveBeenCalledWith(7, 2027);
   });
@@ -122,13 +130,13 @@ describe('GolferHomeComponent', () => {
   });
 
   it('fills in each section as its own data arrives', () => {
-    golfer$.next(golfer);
+    golfer.respond(alice);
     render();
     expect(busy('Loading golfer')).toBeNull();
     expect(el.textContent).toContain('Alice Smith');
     expect(busy('Loading teams')).not.toBeNull(); // still waiting on its own request
 
-    teams$.next([team]);
+    teams.respond([team]);
     render();
     expect(busy('Loading teams')).toBeNull();
     expect(el.textContent).toContain('Birdie Hunters');
@@ -136,7 +144,7 @@ describe('GolferHomeComponent', () => {
   });
 
   it("shows a team before the flight list arrives, with a placeholder for the flight's logo", () => {
-    teams$.next([team]);
+    teams.respond([team]);
     render();
     expect(el.textContent).toContain('Birdie Hunters');
     expect(el.querySelector('app-golfer-teams img')).toBeNull();
@@ -165,14 +173,17 @@ describe('GolferHomeComponent', () => {
       num_double_bogeys: 9,
       num_others: 4,
     };
-    statistics$.next({
+    statistics.respond({
       num_rounds: 4,
       num_holes: 36,
       gross_scoring: scoring,
       net_scoring: scoring,
     } as GolferStatistics);
-    golfer$.next({ ...golfer, handicap_index_data: { active_handicap_index: 12.3 } } as GolferData);
-    scoringRecord$.next([
+    golfer.respond({
+      ...alice,
+      handicap_index_data: { active_handicap_index: 12.3 },
+    } as GolferData);
+    scoringRecord.respond([
       { round_id: 1, date_played: new Date(2027, 4, 3), score_differential: 14.1 },
     ] as ScoringRecordRound[]);
     render();
@@ -187,7 +198,7 @@ describe('GolferHomeComponent', () => {
   });
 
   it('shows an empty state, not a skeleton, when a section has no data', () => {
-    teams$.next([]);
+    teams.respond([]);
     rounds$.next([]);
     render();
     expect(busy('Loading teams')).toBeNull();
@@ -196,7 +207,7 @@ describe('GolferHomeComponent', () => {
   });
 
   it('keeps the season picker and section headers while a new season loads', () => {
-    teams$.next([team]);
+    teams.respond([team]);
     rounds$.next([]);
     render();
 
@@ -212,5 +223,40 @@ describe('GolferHomeComponent', () => {
     expect(el.textContent).not.toContain('Birdie Hunters');
     expect(busy('Loading teams')).not.toBeNull();
     expect(busy('Loading rounds')).not.toBeNull();
+  });
+
+  describe('when a section fails to load', () => {
+    const alert = (text: string) =>
+      Array.from(el.querySelectorAll('[role="alert"]')).find((a) => a.textContent?.includes(text));
+
+    it('shows a message with Retry in that section only', () => {
+      teams.fail();
+      render();
+      expect(alert("Couldn't load teams")).toBeTruthy();
+      expect(busy('Loading teams')).toBeNull();
+      expect(busy('Loading statistics')).not.toBeNull(); // other sections carry on
+
+      (alert("Couldn't load teams")!.querySelector('button') as HTMLButtonElement).click();
+      render();
+      expect(teams.state.retry).toHaveBeenCalled();
+      expect(busy('Loading teams')).not.toBeNull();
+    });
+
+    it.each([
+      ['golfer', () => golfer.fail(), "Couldn't load golfer"],
+      ['statistics', () => statistics.fail(), "Couldn't load statistics"],
+      ['scoring record', () => scoringRecord.fail(), "Couldn't load scoring record"],
+    ])('shows an error for the %s', (_name, fail, message) => {
+      fail();
+      render();
+      expect(alert(message)).toBeTruthy();
+    });
+
+    it("drops the handicap index skeleton when the golfer can't load", () => {
+      golfer.fail();
+      render();
+      expect(busy('Loading handicap index')).toBeNull();
+      expect(el.textContent).toContain('Index: --');
+    });
   });
 });

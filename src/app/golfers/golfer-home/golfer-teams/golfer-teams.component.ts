@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, input } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -11,6 +11,7 @@ import { TeamGolferData } from 'src/app/shared/golfer.model';
 import { TournamentInfo } from 'src/app/shared/tournament.model';
 import { FlightInfo } from 'src/app/shared/flight.model';
 import { CardListSkeletonComponent } from 'src/app/shared/skeleton/card-list-skeleton.component';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-golfer-teams',
@@ -26,11 +27,15 @@ import { CardListSkeletonComponent } from 'src/app/shared/skeleton/card-list-ske
     SkeletonModule,
     TagModule,
     CardListSkeletonComponent,
+    SectionErrorComponent,
   ],
 })
 export class GolferTeamsComponent {
   /** `undefined` while loading. */
   readonly teams = input<TeamGolferData[]>();
+  /** The request failed: show a message with Retry instead of the skeleton. */
+  readonly error = input(false);
+  readonly retry = output();
   /** Flight and tournament lists, used only for team logos; `undefined` while loading. */
   readonly flightInfo = input<FlightInfo[]>();
   readonly tournamentInfo = input<TournamentInfo[]>();

@@ -1,7 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { Observable, Subject, tap } from 'rxjs';
+import { Observable, of, tap } from 'rxjs';
 
 import {
   Golfer,
@@ -13,90 +12,62 @@ import {
 import { QualifyingScore } from '../shared/qualifying-score.model';
 import { environment } from './../../environments/environment';
 import { ScoringRecordRound } from '../shared/handicap.model';
+import { RequestState } from '../shared/request-state';
 
 @Injectable({
   providedIn: 'root',
 })
 export class GolfersService {
   private http = inject(HttpClient);
-  private router = inject(Router);
 
-  private allGolfers: Golfer[] = [];
-  private allGolfersUpdated = new Subject<Golfer[]>();
+  private readonly _allGolfers = new RequestState<Golfer[]>();
+  /** Every golfer, from `getAllGolfers()`. */
+  readonly allGolfers = this._allGolfers.asReadonly();
 
-  private golfersData: GolferData[] = [];
-  private golfersDataUpdated = new Subject<{ numGolfers: number; golfers: GolferData[] }>();
+  // The golfer page: the golfer most recently requested, and their data for the selected year.
+  private readonly _golfer = new RequestState<GolferData>();
+  readonly golfer = this._golfer.asReadonly();
+  private readonly _golferTeams = new RequestState<TeamGolferData[]>();
+  readonly golferTeams = this._golferTeams.asReadonly();
+  private readonly _golferScoringRecord = new RequestState<ScoringRecordRound[]>();
+  readonly golferScoringRecord = this._golferScoringRecord.asReadonly();
+  private readonly _golferStatistics = new RequestState<GolferStatistics>();
+  readonly golferStatistics = this._golferStatistics.asReadonly();
 
   // Caching
   private golferDataCache = new Map<string, GolferData>();
-  private golferDataUpdated = new Subject<GolferData>();
-
   private golferTeamDataCache = new Map<string, TeamGolferData[]>();
-  private golferTeamDataUpdated = new Subject<TeamGolferData[]>();
-
   private golferHandicapScoringRecordCache = new Map<string, ScoringRecordRound[]>();
-  private golferHandicapScoringRecordUpdated = new Subject<ScoringRecordRound[]>();
-
   private golferStatisticsCache = new Map<string, GolferStatistics>();
-  private golferStatisticsUpdated = new Subject<GolferStatistics>();
 
+  /** Loads every golfer. Always asks the server, keeping the current list on screen meanwhile. */
   getAllGolfers(): void {
-    // We always want to fetch the latest list of golfers from the server
-    this.http.get<Golfer[]>(environment.apiUrl + 'golfers/info').subscribe((result) => {
-      this.allGolfers = result;
-      this.allGolfersUpdated.next([...this.allGolfers]);
+    this._allGolfers.load(() => this.http.get<Golfer[]>(environment.apiUrl + 'golfers/info'), {
+      keepValue: true,
     });
-  }
-
-  getAllGolfersUpdateListener(): Observable<Golfer[]> {
-    return this.allGolfersUpdated.asObservable();
-  }
-
-  getGolfers(offset: number, limit: number, year?: number): void {
-    let queryParams = `?`;
-    if (year) {
-      queryParams = `year=${year}&`;
-    }
-    queryParams += `offset=${offset}&limit=${limit}`;
-    this.http
-      .get<{
-        num_golfers: number;
-        golfers: GolferData[];
-      }>(environment.apiUrl + 'golfers/' + queryParams)
-      .subscribe((result) => {
-        this.golfersData = result.golfers;
-        this.golfersDataUpdated.next({
-          numGolfers: result.num_golfers,
-          golfers: [...this.golfersData],
-        });
-      });
-  }
-
-  getGolfersUpdateListener(): Observable<{ golfers: GolferData[]; numGolfers: number }> {
-    return this.golfersDataUpdated.asObservable();
   }
 
   getGolfer(id: number, max_date?: Date): void {
     const dateStr = max_date ? max_date.toISOString().split('T')[0] : 'no-date';
-    const cacheKey = `${id}-${dateStr}`;
-
-    if (this.golferDataCache.has(cacheKey)) {
-      this.golferDataUpdated.next(this.golferDataCache.get(cacheKey)!);
-      return;
-    }
-
     let params = `${id}`;
     if (max_date) {
-      params += `?max_date=${max_date.toISOString().split('T')[0]}`;
+      params += `?max_date=${dateStr}`;
     }
-    this.http.get<GolferData>(environment.apiUrl + `golfers/` + params).subscribe((result) => {
-      this.golferDataCache.set(cacheKey, result);
-      this.golferDataUpdated.next(result);
-    });
+    this._golfer.load(() =>
+      cached(
+        this.golferDataCache,
+        `${id}-${dateStr}`,
+        this.http.get<GolferData>(environment.apiUrl + `golfers/` + params),
+      ),
+    );
   }
 
-  getGolferUpdateListener(): Observable<GolferData> {
-    return this.golferDataUpdated.asObservable();
+  /** Clears the golfer page's data, so a newly opened golfer page never shows the previous golfer. */
+  resetGolferDetails(): void {
+    this._golfer.reset();
+    this._golferTeams.reset();
+    this._golferScoringRecord.reset();
+    this._golferStatistics.reset();
   }
 
   createGolfer(
@@ -120,7 +91,6 @@ export class GolfersService {
   }
 
   private clearCache(): void {
-    this.allGolfers = [];
     this.golferDataCache.clear();
     this.golferTeamDataCache.clear();
     this.golferHandicapScoringRecordCache.clear();
@@ -128,22 +98,13 @@ export class GolfersService {
   }
 
   getGolferTeamData(id: number, year: number): void {
-    const cacheKey = `${id}-${year}`;
-    if (this.golferTeamDataCache.has(cacheKey)) {
-      this.golferTeamDataUpdated.next([...this.golferTeamDataCache.get(cacheKey)!]);
-      return;
-    }
-
-    this.http
-      .get<TeamGolferData[]>(environment.apiUrl + `golfers/${id}/teams?year=${year}`)
-      .subscribe((result) => {
-        this.golferTeamDataCache.set(cacheKey, result);
-        this.golferTeamDataUpdated.next([...result]);
-      });
-  }
-
-  getGolferTeamDataUpdateListener(): Observable<TeamGolferData[]> {
-    return this.golferTeamDataUpdated.asObservable();
+    this._golferTeams.load(() =>
+      cached(
+        this.golferTeamDataCache,
+        `${id}-${year}`,
+        this.http.get<TeamGolferData[]>(environment.apiUrl + `golfers/${id}/teams?year=${year}`),
+      ),
+    );
   }
 
   postQualifyingScore(qualifyingScore: QualifyingScore): Observable<QualifyingScore> {
@@ -155,46 +116,34 @@ export class GolfersService {
   }
 
   getGolferHandicapScoringRecord(golferId: number, year: number): void {
-    const cacheKey = `${golferId}-${year}`;
-    if (this.golferHandicapScoringRecordCache.has(cacheKey)) {
-      this.golferHandicapScoringRecordUpdated.next([
-        ...this.golferHandicapScoringRecordCache.get(cacheKey)!,
-      ]);
-      return;
-    }
-
-    this.http
-      .get<ScoringRecordRound[]>(
-        environment.apiUrl + `handicaps/scoring-record-rounds/${golferId}?year=${year}`,
-      )
-      .subscribe((result) => {
-        this.golferHandicapScoringRecordCache.set(cacheKey, result);
-        this.golferHandicapScoringRecordUpdated.next([...result]);
-      });
-  }
-
-  getGolferHandicapScoringRecordUpdateListener(): Observable<ScoringRecordRound[]> {
-    return this.golferHandicapScoringRecordUpdated.asObservable();
+    this._golferScoringRecord.load(() =>
+      cached(
+        this.golferHandicapScoringRecordCache,
+        `${golferId}-${year}`,
+        this.http.get<ScoringRecordRound[]>(
+          environment.apiUrl + `handicaps/scoring-record-rounds/${golferId}?year=${year}`,
+        ),
+      ),
+    );
   }
 
   getGolferStatistics(golferId: number, year?: number): void {
-    const cacheKey = `${golferId}-${year || 'no-year'}`;
-    if (this.golferStatisticsCache.has(cacheKey)) {
-      this.golferStatisticsUpdated.next(this.golferStatisticsCache.get(cacheKey)!);
-      return;
-    }
-
     let queryUrl = environment.apiUrl + `golfers/${golferId}/statistics`;
     if (year !== undefined) {
       queryUrl += `?year=${year}`;
     }
-    this.http.get<GolferStatistics>(queryUrl).subscribe((result) => {
-      this.golferStatisticsCache.set(cacheKey, result);
-      this.golferStatisticsUpdated.next(result);
-    });
+    this._golferStatistics.load(() =>
+      cached(
+        this.golferStatisticsCache,
+        `${golferId}-${year || 'no-year'}`,
+        this.http.get<GolferStatistics>(queryUrl),
+      ),
+    );
   }
+}
 
-  getGolferStatisticsUpdateListener(): Observable<GolferStatistics> {
-    return this.golferStatisticsUpdated.asObservable();
-  }
+/** Serves `key` from `cache` if present; otherwise runs `request` and caches its result. */
+function cached<T>(cache: Map<string, T>, key: string, request: Observable<T>): Observable<T> {
+  const hit = cache.get(key);
+  return hit !== undefined ? of(hit) : request.pipe(tap((result) => cache.set(key, result)));
 }

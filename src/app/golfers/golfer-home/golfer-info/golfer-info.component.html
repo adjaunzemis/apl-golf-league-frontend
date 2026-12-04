@@ -26,6 +26,8 @@
           }
         </div>
       </div>
+    } @else if (error()) {
+      <app-section-error message="Couldn't load golfer" (retry)="retry.emit()" />
     } @else {
       <div
         class="flex flex-col items-center gap-2 w-full"
