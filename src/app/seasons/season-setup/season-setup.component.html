@@ -69,7 +69,9 @@
               <ng-template #emptymessage>
                 <tr>
                   <td colspan="3">
-                    @if (loading) {
+                    @if (seasonsError) {
+                      <app-section-error message="Couldn't load seasons" (retry)="loadSeasons()" />
+                    } @else if (loading) {
                       <app-table-skeleton
                         [rows]="4"
                         [cols]="3"
@@ -108,8 +110,8 @@
             </div>
 
             <p-table
-              [value]="officers"
-              [loading]="loading && officers.length > 0"
+              [value]="officers()"
+              [loading]="loadingOfficers() && officers().length > 0"
               responsiveLayout="scroll"
             >
               <ng-template #header>
@@ -146,7 +148,12 @@
               <ng-template #emptymessage>
                 <tr>
                   <td colspan="5">
-                    @if (loading) {
+                    @if (officerList.error()) {
+                      <app-section-error
+                        message="Couldn't load officers"
+                        (retry)="officerList.retry()"
+                      />
+                    } @else if (loadingOfficers()) {
                       <app-table-skeleton
                         [rows]="4"
                         [cols]="5"

@@ -5,6 +5,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   computed,
+  signal,
 } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
@@ -25,6 +26,7 @@ import { OfficersService } from '../../officers/officers.service';
 import { Committee, Officer } from '../../shared/officer.model';
 import { GolfersService } from '../../golfers/golfers.service';
 import { TableSkeletonComponent } from '../../shared/skeleton/table-skeleton.component';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-season-setup',
@@ -44,6 +46,7 @@ import { TableSkeletonComponent } from '../../shared/skeleton/table-skeleton.com
     TabsModule,
     TagModule,
     TableSkeletonComponent,
+    SectionErrorComponent,
   ],
 })
 export class SeasonSetupComponent implements OnInit {
@@ -51,9 +54,10 @@ export class SeasonSetupComponent implements OnInit {
   seasons: Season[] = [];
   newSeasonYear: number = new Date().getFullYear() + 1;
   loading = false;
+  /** The seasons failed to load; the table shows an error with Retry. */
+  seasonsError = false;
 
   // Officer Management
-  officers: Officer[] = [];
   selectedYearForOfficers: number;
   committees = Object.values(Committee);
   displayOfficerDialog = false;
@@ -68,6 +72,16 @@ export class SeasonSetupComponent implements OnInit {
 
   private seasonsService = inject(SeasonsService);
   private officersService = inject(OfficersService);
+  /** The selected year's officers, from OfficersService. */
+  readonly officerList = this.officersService.officers;
+  /** Set once this page has asked for a year, so another page's officers never show. */
+  private readonly officersRequested = signal(false);
+  readonly officers = computed(() =>
+    this.officersRequested() ? (this.officerList.value() ?? []) : [],
+  );
+  readonly loadingOfficers = computed(
+    () => !this.officersRequested() || this.officerList.loading(),
+  );
   private golfersService = inject(GolfersService);
   /** Golfers to link an officer to. */
   readonly golfers = computed(() => this.golfersService.allGolfers.value() ?? []);
@@ -80,6 +94,7 @@ export class SeasonSetupComponent implements OnInit {
 
   loadSeasons(): void {
     this.loading = true;
+    this.seasonsError = false;
     this.seasonsService.getSeasons().subscribe({
       next: (seasons) => {
         this.cdr.markForCheck();
@@ -91,9 +106,10 @@ export class SeasonSetupComponent implements OnInit {
         }
         this.loading = false;
       },
+      // The error interceptor has shown the reason; the table offers Retry.
       error: () => {
         this.cdr.markForCheck();
-        this.notificationService.showError('Error', 'Failed to load seasons');
+        this.seasonsError = true;
         this.loading = false;
       },
     });
@@ -101,19 +117,8 @@ export class SeasonSetupComponent implements OnInit {
 
   loadOfficers(): void {
     if (!this.selectedYearForOfficers) return;
-    this.loading = true;
-    this.officersService.getOfficersListObservable(this.selectedYearForOfficers).subscribe({
-      next: (officers) => {
-        this.cdr.markForCheck();
-        this.officers = officers;
-        this.loading = false;
-      },
-      error: () => {
-        this.cdr.markForCheck();
-        this.notificationService.showError('Error', 'Failed to load officers');
-        this.loading = false;
-      },
-    });
+    this.officersService.getOfficersList(this.selectedYearForOfficers);
+    this.officersRequested.set(true);
   }
 
   onCreateSeason(): void {
@@ -181,8 +186,7 @@ export class SeasonSetupComponent implements OnInit {
         next: () => {
           this.cdr.markForCheck();
           this.notificationService.showSuccess('Success', 'Officer updated');
-          this.displayOfficerDialog = false;
-          this.loadOfficers();
+          this.displayOfficerDialog = false; // the service refreshes the list
         },
         error: (err) => {
           this.cdr.markForCheck();
@@ -197,8 +201,7 @@ export class SeasonSetupComponent implements OnInit {
         next: () => {
           this.cdr.markForCheck();
           this.notificationService.showSuccess('Success', 'Officer created');
-          this.displayOfficerDialog = false;
-          this.loadOfficers();
+          this.displayOfficerDialog = false; // the service refreshes the list
         },
         error: (err) => {
           this.cdr.markForCheck();
