@@ -28,8 +28,8 @@ describe('LeagueDuesPaymentComponent', () => {
   let component: LeagueDuesPaymentComponent;
   let paypal: ReturnType<typeof installFakePayPal>;
   let golfers: FakeRequestState<Golfer[]>;
-  let dues$: Subject<LeagueDues[]>;
-  let paymentInfo$: Subject<LeagueDuesPaymentInfo[]>;
+  let dues: FakeRequestState<LeagueDues[]>;
+  let paymentInfo: FakeRequestState<LeagueDuesPaymentInfo[]>;
   let paymentsService: Record<string, ReturnType<typeof vi.fn>>;
   let dialogRef: { close: ReturnType<typeof vi.fn> };
   let notifications: ReturnType<typeof mockNotificationService>;
@@ -43,13 +43,11 @@ describe('LeagueDuesPaymentComponent', () => {
   beforeEach(() => {
     paypal = installFakePayPal();
     golfers = fakeRequestState();
-    dues$ = new Subject();
-    paymentInfo$ = new Subject();
+    dues = fakeRequestState();
+    paymentInfo = fakeRequestState();
     paymentsService = {
-      getLeagueDuesListUpdateListener: vi.fn(() => dues$),
-      getLeagueDuesPaymentInfoListUpdateListener: vi.fn(() => paymentInfo$),
-      getLeagueDuesList: vi.fn(),
-      getLeagueDuesPaymentInfoList: vi.fn(),
+      getLeagueDuesList: vi.fn(() => dues.start()),
+      getLeagueDuesPaymentInfoList: vi.fn(() => paymentInfo.start()),
       postLeagueDuesPaypalTransaction: vi.fn(() => of({})),
     };
     dialogRef = { close: vi.fn() };
@@ -58,7 +56,14 @@ describe('LeagueDuesPaymentComponent', () => {
     TestBed.configureTestingModule({
       imports: [LeagueDuesPaymentComponent],
       providers: [
-        { provide: PaymentsService, useValue: paymentsService },
+        {
+          provide: PaymentsService,
+          useValue: {
+            ...paymentsService,
+            leagueDues: dues.state,
+            leagueDuesPaymentInfo: paymentInfo.state,
+          },
+        },
         {
           provide: GolfersService,
           useValue: { allGolfers: golfers.state, getAllGolfers: vi.fn() },
@@ -74,11 +79,11 @@ describe('LeagueDuesPaymentComponent', () => {
     fixture.detectChanges();
 
     golfers.respond([golfer(1, 'Alice'), golfer(2, 'Bob')]);
-    dues$.next([
+    dues.respond([
       { id: 1, year: 2027, type: 'Flight Dues', amount: 50 },
       { id: 2, year: 2027, type: 'Tournament-Only Dues', amount: 20 },
     ]);
-    paymentInfo$.next([
+    paymentInfo.respond([
       {
         id: 300,
         golfer_id: 1,
@@ -101,8 +106,8 @@ describe('LeagueDuesPaymentComponent', () => {
   it('loads dues for the active season and renders the PayPal buttons', () => {
     expect(paymentsService['getLeagueDuesList']).toHaveBeenCalledWith(2027);
     expect(paymentsService['getLeagueDuesPaymentInfoList']).toHaveBeenCalledWith(2027);
-    expect(component.leagueDuesFlight).toBe(50);
-    expect(component.leagueDuesTournamentOnly).toBe(20);
+    expect(component.leagueDuesFlight()).toBe(50);
+    expect(component.leagueDuesTournamentOnly()).toBe(20);
     expect(paypal.render).toHaveBeenCalled();
   });
 
@@ -169,7 +174,7 @@ describe('LeagueDuesPaymentComponent', () => {
     expect(el.querySelector('[aria-label="Loading dues"]')).toBeNull();
     expect(el.querySelector('form')).not.toBeNull();
 
-    component.isLoadingLeagueDuesPaymentInfoList = true;
+    paymentInfo.start();
     fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
     fixture.detectChanges();
 
@@ -177,6 +182,23 @@ describe('LeagueDuesPaymentComponent', () => {
     expect(el.querySelector('[aria-busy="true"][aria-label="Loading dues"]')).not.toBeNull();
     expect(el.querySelector('form')).toBeNull();
     expect(el.textContent).toContain('Cancel');
+  });
+
+  it("shows an error with Retry when the dues details can't load, and blocks payment", async () => {
+    const el: HTMLElement = fixture.nativeElement;
+    paymentInfo.fail();
+    fixture.detectChanges();
+    const alert = el.querySelector('[role="alert"]')!;
+    expect(alert.textContent).toContain("Couldn't load dues details");
+    expect(el.querySelector('form')).toBeNull();
+
+    const actions = clickActions();
+    await paypal.config().onClick!({}, actions);
+    expect(actions.reject).toHaveBeenCalled();
+
+    (alert.querySelector('button') as HTMLButtonElement).click();
+    expect(paymentInfo.state.retry).toHaveBeenCalled();
+    expect(dues.state.retry).not.toHaveBeenCalled(); // only the list that failed
   });
 
   describe('PayPal buttons', () => {
@@ -189,7 +211,7 @@ describe('LeagueDuesPaymentComponent', () => {
 
     it('refuses to start a payment until the dues records have loaded', async () => {
       fillRow(0, 'Alice', 'Flight Dues');
-      component.isLoadingLeagueDuesPaymentInfoList = true;
+      paymentInfo.start();
 
       const actions = clickActions();
       await paypal.config().onClick!({}, actions);

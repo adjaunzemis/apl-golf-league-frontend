@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { Observable } from 'rxjs';
 
 import { environment } from 'src/environments/environment';
+import { ReadonlyRequestState } from 'src/app/shared/request-state';
 
 /** Full API URL for a path relative to `environment.apiUrl`. */
 export const api = (path: string): string => environment.apiUrl + path;
@@ -50,4 +51,35 @@ export function expectLoadEmits<S>(
   expect(emitted).toEqual([]);
   req.flush(response);
   expect(emitted).toEqual([response]);
+}
+
+/** A "load then hold" case: calling `load` issues `GET url`, and `state` then holds the response. */
+export interface RequestStateCase<S> {
+  name: string;
+  load: (service: S) => void;
+  state: (service: S) => ReadonlyRequestState<unknown>;
+  url: string;
+}
+
+/**
+ * Asserts the signal service pattern: `load()` issues exactly one GET to `url` and marks `state`
+ * loading; once the response arrives `state` holds it, and a failed request sets `state.error()`.
+ */
+export function expectLoadHolds<S>(
+  service: S,
+  http: HttpTestingController,
+  c: RequestStateCase<S>,
+  response: object = [{ id: 1 }],
+): void {
+  c.load(service);
+  const req = http.expectOne(api(c.url));
+  expect(req.request.method).toBe('GET');
+  expect(c.state(service).loading()).toBe(true);
+  req.flush(response);
+  expect(c.state(service).value()).toEqual(response);
+  expect(c.state(service).loading()).toBe(false);
+
+  c.load(service);
+  http.expectOne(api(c.url)).flush('down', { status: 500, statusText: 'Server Error' });
+  expect(c.state(service).error()).toBe(true);
 }

@@ -5,6 +5,8 @@ import {
   inject,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  linkedSignal,
+  signal,
 } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
@@ -29,6 +31,7 @@ import { TournamentEntryFeePaymentData } from '../../shared/payment.model';
 import { Season } from '../../shared/season.model';
 import { TournamentInfo } from '../../shared/tournament.model';
 import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-tournament-entry-fee-payments-list',
@@ -47,6 +50,7 @@ import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.c
     TableModule,
     TagModule,
     TableSkeletonComponent,
+    SectionErrorComponent,
   ],
   templateUrl: './tournament-entry-fee-payments-list.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,9 +63,16 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
   private tournamentsService = inject(TournamentsService);
   private messageService = inject(MessageService);
 
-  payments: TournamentEntryFeePaymentData[] = [];
+  readonly paymentList = this.paymentsService.tournamentEntryFeePayments;
+  private readonly requested = signal(false);
+  /**
+   * Rows for the table: an editable copy of the service's list, reset whenever it reloads.
+   * Empty until this page has asked for the selected tournament's payments, so a previous visit's rows never show.
+   */
+  readonly payments = linkedSignal<TournamentEntryFeePaymentData[]>(() =>
+    this.requested() ? [...(this.paymentList.value() ?? [])] : [],
+  );
   clonedPayments: Record<string, TournamentEntryFeePaymentData> = {};
-  private paymentsSub: Subscription;
 
   seasons: Season[] = [];
   selectedSeason: Season | null = null;
@@ -70,7 +81,11 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
   selectedTournament: TournamentInfo | null = null;
   private tournamentsSub: Subscription;
 
-  isLoading = false;
+  isLoadingTournaments = false;
+  /** Waiting for the selected tournament's payments, or for the tournament list before then. */
+  get isLoading(): boolean {
+    return this.requested() ? this.paymentList.loading() : this.isLoadingTournaments;
+  }
   displayConfirmDialog = false;
   unpaidGolfersWithEmail: TournamentEntryFeePaymentData[] = [];
   unpaidGolfersWithoutEmail: TournamentEntryFeePaymentData[] = [];
@@ -88,7 +103,7 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
   ];
 
   ngOnInit(): void {
-    this.isLoading = true;
+    this.isLoadingTournaments = true;
     this.seasonsService.getSeasons().subscribe((seasons) => {
       this.cdr.markForCheck();
       this.seasons = seasons.sort((a, b) => b.year - a.year);
@@ -106,22 +121,11 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
       .subscribe((tournaments) => {
         this.cdr.markForCheck();
         this.tournaments = tournaments;
-        this.isLoading = false;
-      });
-
-    this.paymentsSub = this.paymentsService
-      .getTournamentEntryFeePaymentDataListUpdateListener()
-      .subscribe((payments) => {
-        this.cdr.markForCheck();
-        this.payments = payments;
-        this.isLoading = false;
+        this.isLoadingTournaments = false;
       });
   }
 
   ngOnDestroy(): void {
-    if (this.paymentsSub) {
-      this.paymentsSub.unsubscribe();
-    }
     if (this.tournamentsSub) {
       this.tournamentsSub.unsubscribe();
     }
@@ -130,22 +134,21 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
   onSeasonChange(): void {
     if (this.selectedSeason) {
       this.selectedTournament = null;
-      this.payments = [];
-      this.isLoading = true;
+      this.requested.set(false);
+      this.isLoadingTournaments = true;
       this.tournamentsService.getList(this.selectedSeason.year);
     }
   }
 
   onTournamentChange(): void {
     if (this.selectedTournament) {
-      this.payments = []; // a new tournament: skeleton rows, not the old one's rows
       this.fetchPayments();
     }
   }
 
   fetchPayments(): void {
     if (this.selectedTournament) {
-      this.isLoading = true;
+      this.requested.set(true);
       this.paymentsService.getTournamentEntryFeePaymentDataList(this.selectedTournament.id);
     }
   }
@@ -169,7 +172,7 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
         this.cdr.markForCheck();
         this.onRowEditCancel(
           payment,
-          this.payments.findIndex((p) => p.id === payment.id),
+          this.payments().findIndex((p) => p.id === payment.id),
         );
         this.messageService.add({
           severity: 'error',
@@ -181,7 +184,8 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
   }
 
   onRowEditCancel(payment: TournamentEntryFeePaymentData, index: number): void {
-    this.payments[index] = this.clonedPayments[payment.id];
+    const original = this.clonedPayments[payment.id];
+    this.payments.update((rows) => rows.map((row, i) => (i === index ? original : row)));
     delete this.clonedPayments[payment.id];
   }
 
@@ -202,7 +206,7 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit, OnDestro
   }
 
   emailUnpaidGolfers(): void {
-    const unpaidGolfers = this.payments.filter(
+    const unpaidGolfers = this.payments().filter(
       (p) => !p.is_paid && p.method?.toLowerCase() !== 'exempt',
     );
 

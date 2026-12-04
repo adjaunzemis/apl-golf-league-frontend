@@ -1,10 +1,11 @@
 import {
   Component,
-  OnDestroy,
   OnInit,
   inject,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  linkedSignal,
+  signal,
 } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
@@ -19,7 +20,6 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { FormsModule } from '@angular/forms';
-import { Subscription } from 'rxjs';
 import { MessageService } from 'primeng/api';
 
 import { PaymentsService } from '../payments.service';
@@ -27,6 +27,7 @@ import { SeasonsService } from '../../seasons/seasons.service';
 import { LeagueDuesPaymentData } from '../../shared/payment.model';
 import { Season } from '../../shared/season.model';
 import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-league-dues-payments-list',
@@ -45,25 +46,36 @@ import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.c
     TableModule,
     TagModule,
     TableSkeletonComponent,
+    SectionErrorComponent,
   ],
   templateUrl: './league-dues-payments-list.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './league-dues-payments-list.component.css',
 })
-export class LeagueDuesPaymentsListComponent implements OnInit, OnDestroy {
+export class LeagueDuesPaymentsListComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private paymentsService = inject(PaymentsService);
   private seasonsService = inject(SeasonsService);
   private messageService = inject(MessageService);
 
-  payments: LeagueDuesPaymentData[] = [];
+  readonly paymentList = this.paymentsService.leagueDuesPayments;
+  private readonly requested = signal(false);
+  /**
+   * Rows for the table: an editable copy of the service's list, reset whenever it reloads.
+   * Empty until this page has asked for this season's payments, so a previous visit's rows never show.
+   */
+  readonly payments = linkedSignal<LeagueDuesPaymentData[]>(() =>
+    this.requested() ? [...(this.paymentList.value() ?? [])] : [],
+  );
   clonedPayments: Record<string, LeagueDuesPaymentData> = {};
-  private paymentsSub: Subscription;
 
   seasons: Season[] = [];
   selectedSeason: Season | null = null;
 
-  isLoading = false;
+  /** Waiting for this season's payments (first load or refresh). */
+  get isLoading(): boolean {
+    return !this.requested() || this.paymentList.loading();
+  }
   displayConfirmDialog = false;
   unpaidGolfersWithEmail: LeagueDuesPaymentData[] = [];
   unpaidGolfersWithoutEmail: LeagueDuesPaymentData[] = [];
@@ -81,7 +93,6 @@ export class LeagueDuesPaymentsListComponent implements OnInit, OnDestroy {
   ];
 
   ngOnInit(): void {
-    this.isLoading = true;
     this.seasonsService.getSeasons().subscribe((seasons) => {
       this.cdr.markForCheck();
       this.seasons = seasons.sort((a, b) => b.year - a.year);
@@ -91,32 +102,17 @@ export class LeagueDuesPaymentsListComponent implements OnInit, OnDestroy {
         this.fetchPayments();
       });
     });
-
-    this.paymentsSub = this.paymentsService
-      .getLeagueDuesPaymentDataListUpdateListener()
-      .subscribe((payments) => {
-        this.cdr.markForCheck();
-        this.payments = payments;
-        this.isLoading = false;
-      });
-  }
-
-  ngOnDestroy(): void {
-    if (this.paymentsSub) {
-      this.paymentsSub.unsubscribe();
-    }
   }
 
   onSeasonChange(): void {
     if (this.selectedSeason) {
-      this.payments = []; // a new season: skeleton rows, not the old season's rows
       this.fetchPayments();
     }
   }
 
   fetchPayments(): void {
     if (this.selectedSeason) {
-      this.isLoading = true;
+      this.requested.set(true);
       this.paymentsService.getLeagueDuesPaymentDataList(this.selectedSeason.year);
     }
   }
@@ -140,7 +136,7 @@ export class LeagueDuesPaymentsListComponent implements OnInit, OnDestroy {
         this.cdr.markForCheck();
         this.onRowEditCancel(
           payment,
-          this.payments.findIndex((p) => p.id === payment.id),
+          this.payments().findIndex((p) => p.id === payment.id),
         );
         this.messageService.add({
           severity: 'error',
@@ -152,7 +148,8 @@ export class LeagueDuesPaymentsListComponent implements OnInit, OnDestroy {
   }
 
   onRowEditCancel(payment: LeagueDuesPaymentData, index: number): void {
-    this.payments[index] = this.clonedPayments[payment.id];
+    const original = this.clonedPayments[payment.id];
+    this.payments.update((rows) => rows.map((row, i) => (i === index ? original : row)));
     delete this.clonedPayments[payment.id];
   }
 
@@ -172,7 +169,7 @@ export class LeagueDuesPaymentsListComponent implements OnInit, OnDestroy {
   }
 
   emailUnpaidGolfers(): void {
-    const unpaidGolfers = this.payments.filter(
+    const unpaidGolfers = this.payments().filter(
       (p) => !p.is_paid && p.method?.toLowerCase() !== 'exempt',
     );
 

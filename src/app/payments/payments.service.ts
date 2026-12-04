@@ -1,7 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Router } from '@angular/router';
-import { Observable, Subject } from 'rxjs';
+import { Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import {
@@ -13,28 +12,37 @@ import {
   TournamentEntryFeePaymentInfo,
   TournamentEntryFeePaypalTransaction,
 } from '../shared/payment.model';
+import { RequestState } from '../shared/request-state';
 
 @Injectable({
   providedIn: 'root',
 })
 export class PaymentsService {
-  private leagueDuesList: LeagueDues[] = [];
-  private leagueDuesListUpdated = new Subject<LeagueDues[]>();
-
-  private leagueDuesPaymentDataList: LeagueDuesPaymentData[] = [];
-  private leagueDuesPaymentDataListUpdated = new Subject<LeagueDuesPaymentData[]>();
-
-  private leagueDuesPaymentInfoList: LeagueDuesPaymentInfo[] = [];
-  private leagueDuesPaymentInfoListUpdated = new Subject<LeagueDuesPaymentInfo[]>();
-
-  private tournamentEntryFeePaymentDataList: TournamentEntryFeePaymentData[] = [];
-  private tournamentEntryFeePaymentDataListUpdated = new Subject<TournamentEntryFeePaymentData[]>();
-
-  private tournamentEntryFeePaymentInfoList: TournamentEntryFeePaymentInfo[] = [];
-  private tournamentEntryFeePaymentInfoListUpdated = new Subject<TournamentEntryFeePaymentInfo[]>();
-
   private http = inject(HttpClient);
-  private router = inject(Router);
+
+  private readonly _leagueDues = new RequestState<LeagueDues[]>();
+  /** Dues amounts by type, from `getLeagueDuesList()`. */
+  readonly leagueDues = this._leagueDues.asReadonly();
+
+  private readonly _leagueDuesPaymentInfo = new RequestState<LeagueDuesPaymentInfo[]>();
+  /** Existing dues payment records, from `getLeagueDuesPaymentInfoList()`. */
+  readonly leagueDuesPaymentInfo = this._leagueDuesPaymentInfo.asReadonly();
+
+  private readonly _leagueDuesPayments = new RequestState<LeagueDuesPaymentData[]>();
+  /** Dues payments for the treasury list, from `getLeagueDuesPaymentDataList()`. */
+  readonly leagueDuesPayments = this._leagueDuesPayments.asReadonly();
+
+  private readonly _tournamentEntryFeePaymentInfo = new RequestState<
+    TournamentEntryFeePaymentInfo[]
+  >();
+  /** Existing entry fee records for a tournament, from `getTournamentEntryFeePaymentInfoList()`. */
+  readonly tournamentEntryFeePaymentInfo = this._tournamentEntryFeePaymentInfo.asReadonly();
+
+  private readonly _tournamentEntryFeePayments = new RequestState<
+    TournamentEntryFeePaymentData[]
+  >();
+  /** Entry fee payments for the treasury list, from `getTournamentEntryFeePaymentDataList()`. */
+  readonly tournamentEntryFeePayments = this._tournamentEntryFeePayments.asReadonly();
 
   /** LEAGUE DUES */
   getLeagueDuesList(year?: number): void {
@@ -42,16 +50,9 @@ export class PaymentsService {
     if (year) {
       queryParams = `?year=${year}&`;
     }
-    this.http
-      .get<LeagueDues[]>(environment.apiUrl + 'payments/dues/amounts' + queryParams)
-      .subscribe((result) => {
-        this.leagueDuesList = result;
-        this.leagueDuesListUpdated.next(result);
-      });
-  }
-
-  getLeagueDuesListUpdateListener(): Observable<LeagueDues[]> {
-    return this.leagueDuesListUpdated.asObservable();
+    this._leagueDues.load(() =>
+      this.http.get<LeagueDues[]>(environment.apiUrl + 'payments/dues/amounts' + queryParams),
+    );
   }
 
   getLeagueDuesPaymentInfoList(year?: number): void {
@@ -59,16 +60,11 @@ export class PaymentsService {
     if (year) {
       queryParams = `?year=${year}&`;
     }
-    this.http
-      .get<LeagueDuesPaymentInfo[]>(environment.apiUrl + 'payments/dues/info' + queryParams)
-      .subscribe((result) => {
-        this.leagueDuesPaymentInfoList = result;
-        this.leagueDuesPaymentInfoListUpdated.next(result);
-      });
-  }
-
-  getLeagueDuesPaymentInfoListUpdateListener(): Observable<LeagueDuesPaymentInfo[]> {
-    return this.leagueDuesPaymentInfoListUpdated.asObservable();
+    this._leagueDuesPaymentInfo.load(() =>
+      this.http.get<LeagueDuesPaymentInfo[]>(
+        environment.apiUrl + 'payments/dues/info' + queryParams,
+      ),
+    );
   }
 
   getLeagueDuesPaymentDataList(year?: number): void {
@@ -76,16 +72,11 @@ export class PaymentsService {
     if (year) {
       queryParams = `?year=${year}&`;
     }
-    this.http
-      .get<LeagueDuesPaymentData[]>(environment.apiUrl + 'payments/dues/data' + queryParams)
-      .subscribe((result) => {
-        this.leagueDuesPaymentDataList = result;
-        this.leagueDuesPaymentDataListUpdated.next(result);
-      });
-  }
-
-  getLeagueDuesPaymentDataListUpdateListener(): Observable<LeagueDuesPaymentData[]> {
-    return this.leagueDuesPaymentDataListUpdated.asObservable();
+    this._leagueDuesPayments.load(() =>
+      this.http.get<LeagueDuesPaymentData[]>(
+        environment.apiUrl + 'payments/dues/data' + queryParams,
+      ),
+    );
   }
 
   updateLeagueDuesPayment(payment: LeagueDuesPaymentData): Observable<LeagueDuesPaymentData> {
@@ -101,37 +92,19 @@ export class PaymentsService {
 
   /** TOURNAMENT ENTRY FEES */
   getTournamentEntryFeePaymentInfoList(tournament_id: number): void {
-    this.http
-      .get<TournamentEntryFeePaymentInfo[]>(
+    this._tournamentEntryFeePaymentInfo.load(() =>
+      this.http.get<TournamentEntryFeePaymentInfo[]>(
         environment.apiUrl + `payments/fees/info/${tournament_id}`,
-      )
-      .subscribe((result) => {
-        this.tournamentEntryFeePaymentInfoList = result;
-        this.tournamentEntryFeePaymentInfoListUpdated.next(result);
-      });
-  }
-
-  getTournamentEntryFeePaymentInfoListUpdateListener(): Observable<
-    TournamentEntryFeePaymentInfo[]
-  > {
-    return this.tournamentEntryFeePaymentInfoListUpdated.asObservable();
+      ),
+    );
   }
 
   getTournamentEntryFeePaymentDataList(tournament_id: number): void {
-    this.http
-      .get<TournamentEntryFeePaymentData[]>(
+    this._tournamentEntryFeePayments.load(() =>
+      this.http.get<TournamentEntryFeePaymentData[]>(
         environment.apiUrl + `payments/fees/data/${tournament_id}`,
-      )
-      .subscribe((result) => {
-        this.tournamentEntryFeePaymentDataList = result;
-        this.tournamentEntryFeePaymentDataListUpdated.next(result);
-      });
-  }
-
-  getTournamentEntryFeePaymentDataListUpdateListener(): Observable<
-    TournamentEntryFeePaymentData[]
-  > {
-    return this.tournamentEntryFeePaymentDataListUpdated.asObservable();
+      ),
+    );
   }
 
   updateTournamentEntryFeePayment(

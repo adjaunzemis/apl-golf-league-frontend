@@ -37,8 +37,11 @@ export function apiError(detail: string, status = 400): HttpErrorResponse {
 export interface FakeRequestState<T> {
   /** Give this to the mock service in place of its read-only state. */
   readonly state: ReadonlyRequestState<T>;
-  /** Back to loading with no value, as a new request does. Mock `getX()` methods can call this. */
-  start(): void;
+  /**
+   * Back to loading, as a new request does: with no value, or keeping it for a refresh
+   * (`{ keepValue: true }`). Mock `getX()` methods can call this.
+   */
+  start(options?: { keepValue?: boolean }): void;
   /** The request succeeded. */
   respond(value: T): void;
   /** The request failed. */
@@ -53,8 +56,8 @@ export function fakeRequestState<T>({ loading: startLoading = true } = {}): Fake
   const value = signal<T | undefined>(undefined);
   const loading = signal(startLoading);
   const error = signal(false);
-  const start = () => {
-    value.set(undefined);
+  const start = ({ keepValue = false } = {}) => {
+    if (!keepValue) value.set(undefined);
     error.set(false);
     loading.set(true);
   };

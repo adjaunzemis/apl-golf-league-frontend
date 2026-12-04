@@ -1,7 +1,12 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 
 import { PaymentsService } from './payments.service';
-import { api, expectLoadEmits, ListenerCase, setupServiceTest } from '../testing/service-testing';
+import {
+  api,
+  expectLoadHolds,
+  RequestStateCase,
+  setupServiceTest,
+} from '../testing/service-testing';
 import {
   LeagueDuesPaymentData,
   LeagueDuesPaypalTransaction,
@@ -16,46 +21,46 @@ describe('PaymentsService', () => {
   beforeEach(() => ({ service, http } = setupServiceTest(PaymentsService)));
   afterEach(() => http.verify());
 
-  const cases: ListenerCase<PaymentsService>[] = [
+  const cases: RequestStateCase<PaymentsService>[] = [
     {
       name: 'getLeagueDuesList',
       load: (s) => s.getLeagueDuesList(2026),
-      listener: (s) => s.getLeagueDuesListUpdateListener(),
+      state: (s) => s.leagueDues,
       url: 'payments/dues/amounts?year=2026&',
     },
     {
       name: 'getLeagueDuesList (no year)',
       load: (s) => s.getLeagueDuesList(),
-      listener: (s) => s.getLeagueDuesListUpdateListener(),
+      state: (s) => s.leagueDues,
       url: 'payments/dues/amounts',
     },
     {
       name: 'getLeagueDuesPaymentInfoList',
       load: (s) => s.getLeagueDuesPaymentInfoList(2026),
-      listener: (s) => s.getLeagueDuesPaymentInfoListUpdateListener(),
+      state: (s) => s.leagueDuesPaymentInfo,
       url: 'payments/dues/info?year=2026&',
     },
     {
       name: 'getLeagueDuesPaymentDataList',
       load: (s) => s.getLeagueDuesPaymentDataList(2026),
-      listener: (s) => s.getLeagueDuesPaymentDataListUpdateListener(),
+      state: (s) => s.leagueDuesPayments,
       url: 'payments/dues/data?year=2026&',
     },
     {
       name: 'getTournamentEntryFeePaymentInfoList',
       load: (s) => s.getTournamentEntryFeePaymentInfoList(8),
-      listener: (s) => s.getTournamentEntryFeePaymentInfoListUpdateListener(),
+      state: (s) => s.tournamentEntryFeePaymentInfo,
       url: 'payments/fees/info/8',
     },
     {
       name: 'getTournamentEntryFeePaymentDataList',
       load: (s) => s.getTournamentEntryFeePaymentDataList(8),
-      listener: (s) => s.getTournamentEntryFeePaymentDataListUpdateListener(),
+      state: (s) => s.tournamentEntryFeePayments,
       url: 'payments/fees/data/8',
     },
   ];
 
-  it.each(cases)('$name: GET $url and emit the response', (c) => expectLoadEmits(service, http, c));
+  it.each(cases)('$name: GET $url and hold the response', (c) => expectLoadHolds(service, http, c));
 
   it('updateLeagueDuesPayment: PATCH payments/dues/:id', () => {
     const p = { id: 11, amount_paid: 50 } as LeagueDuesPaymentData;
