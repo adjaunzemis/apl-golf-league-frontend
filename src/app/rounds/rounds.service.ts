@@ -1,23 +1,19 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { Observable, Subject } from 'rxjs';
 
-import { Round, RoundData } from '../shared/round.model';
+import { RoundData } from '../shared/round.model';
 import { environment } from './../../environments/environment';
+import { RequestState } from '../shared/request-state';
 
 @Injectable({
   providedIn: 'root',
 })
 export class RoundsService {
   private http = inject(HttpClient);
-  private router = inject(Router);
 
-  private roundsData: RoundData[] = [];
-  private roundsDataUpdated = new Subject<RoundData[]>();
-
-  private selectedRound: Round;
-  private selectedRoundUpdated = new Subject<Round>();
+  private readonly _rounds = new RequestState<RoundData[]>();
+  /** The rounds most recently requested with `getRounds()`. */
+  readonly rounds = this._rounds.asReadonly();
 
   getRounds(golferId?: number, year?: number): void {
     let queryParams = `?`;
@@ -27,24 +23,13 @@ export class RoundsService {
     if (year) {
       queryParams += `year=${year}&`;
     }
-    this.http.get<RoundData[]>(environment.apiUrl + 'rounds/' + queryParams).subscribe((result) => {
-      this.roundsData = result;
-      this.roundsDataUpdated.next(result);
-    });
+    this._rounds.load(() =>
+      this.http.get<RoundData[]>(environment.apiUrl + 'rounds/' + queryParams),
+    );
   }
 
-  getRoundUpdateListener(): Observable<RoundData[]> {
-    return this.roundsDataUpdated.asObservable();
-  }
-
-  getRound(id: number): void {
-    this.http.get<Round>(environment.apiUrl + 'rounds/' + id).subscribe((roundData) => {
-      this.selectedRound = roundData;
-      this.selectedRoundUpdated.next(roundData);
-    });
-  }
-
-  getSelectedRoundUpdateListener(): Observable<Round> {
-    return this.selectedRoundUpdated.asObservable();
+  /** Clears the rounds, so a newly opened page never shows the previous page's rounds. */
+  resetRounds(): void {
+    this._rounds.reset();
   }
 }

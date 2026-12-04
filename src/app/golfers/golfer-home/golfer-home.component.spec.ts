@@ -30,7 +30,7 @@ describe('GolferHomeComponent', () => {
   let scoringRecord: FakeRequestState<ScoringRecordRound[]>;
   let statistics: FakeRequestState<GolferStatistics>;
   let teams: FakeRequestState<TeamGolferData[]>;
-  let rounds$: Subject<RoundData[]>;
+  let rounds: FakeRequestState<RoundData[]>;
   let flights$: Subject<FlightInfo[]>;
   let tournaments$: Subject<TournamentInfo[]>;
   let golfersService: Record<string, ReturnType<typeof vi.fn>>;
@@ -54,7 +54,7 @@ describe('GolferHomeComponent', () => {
     scoringRecord = fakeRequestState();
     statistics = fakeRequestState();
     teams = fakeRequestState();
-    rounds$ = new Subject();
+    rounds = fakeRequestState();
     flights$ = new Subject();
     tournaments$ = new Subject();
 
@@ -84,7 +84,11 @@ describe('GolferHomeComponent', () => {
         { provide: SeasonsService, useValue: { getSeasons: () => of(seasons) } },
         {
           provide: RoundsService,
-          useValue: { getRounds: vi.fn(), getRoundUpdateListener: () => rounds$ },
+          useValue: {
+            getRounds: vi.fn(() => rounds.start()),
+            resetRounds: vi.fn(),
+            rounds: rounds.state,
+          },
         },
         {
           provide: FlightsService,
@@ -199,7 +203,7 @@ describe('GolferHomeComponent', () => {
 
   it('shows an empty state, not a skeleton, when a section has no data', () => {
     teams.respond([]);
-    rounds$.next([]);
+    rounds.respond([]);
     render();
     expect(busy('Loading teams')).toBeNull();
     expect(el.textContent).toContain('No teams this season');
@@ -208,7 +212,7 @@ describe('GolferHomeComponent', () => {
 
   it('keeps the season picker and section headers while a new season loads', () => {
     teams.respond([team]);
-    rounds$.next([]);
+    rounds.respond([]);
     render();
 
     fixture.componentInstance.selectedSeason = seasons[0];
@@ -246,6 +250,7 @@ describe('GolferHomeComponent', () => {
       ['golfer', () => golfer.fail(), "Couldn't load golfer"],
       ['statistics', () => statistics.fail(), "Couldn't load statistics"],
       ['scoring record', () => scoringRecord.fail(), "Couldn't load scoring record"],
+      ['rounds', () => rounds.fail(), "Couldn't load rounds"],
     ])('shows an error for the %s', (_name, fail, message) => {
       fail();
       render();
