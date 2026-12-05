@@ -23,7 +23,6 @@ import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { Season } from 'src/app/shared/season.model';
 import { Golfer } from 'src/app/shared/golfer.model';
 import { GolfersService } from 'src/app/golfers/golfers.service';
-import { User } from 'src/app/shared/user.model';
 import { AuthService } from 'src/app/auth/auth.service';
 import { TournamentInfoComponent } from '../tournament-home/tournament-info/tournament-info.component';
 import { TournamentTeamsComponent } from '../tournament-home/tournament-teams/tournament-teams.component';
@@ -85,22 +84,13 @@ export class TournamentSignupComponent implements OnInit, OnDestroy {
   private activeSeasonSub: Subscription;
   private seasonsService = inject(SeasonsService);
 
-  isAuthenticated = false;
-  currentUser: User | null = null;
-  private userSub: Subscription;
   private authService = inject(AuthService);
+  readonly isUserAdmin = computed(() => !!this.authService.user()?.is_admin);
+  readonly canUserEditTournaments = computed(() => !!this.authService.user()?.edit_tournaments);
 
   selectedTeam: TournamentTeam | null = null;
 
   ngOnInit(): void {
-    this.userSub = this.authService.user.subscribe((user) => {
-      this.cdr.markForCheck();
-      this.isAuthenticated = !user ? false : true;
-      if (this.isAuthenticated) {
-        this.currentUser = user;
-      }
-    });
-
     this.golfersService.getAllGolfers();
 
     this.activeSeasonSub = this.seasonsService.getActiveSeason().subscribe((result) => {
@@ -113,7 +103,6 @@ export class TournamentSignupComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.userSub.unsubscribe();
     this.activeSeasonSub.unsubscribe();
   }
 
@@ -199,25 +188,5 @@ export class TournamentSignupComponent implements OnInit, OnDestroy {
   refreshSelectedTournamentTeams(tournamentId: number): void {
     this.tournamentsService.getTeams(tournamentId, { keepValue: true });
     this.tournamentsService.getFreeAgents(tournamentId, { keepValue: true });
-  }
-
-  isUserAdmin(): boolean {
-    if (!this.currentUser) {
-      return false;
-    }
-    if (!this.currentUser.is_admin) {
-      return false;
-    }
-    return this.currentUser.is_admin;
-  }
-
-  canUserEditTournaments(): boolean {
-    if (!this.currentUser) {
-      return false;
-    }
-    if (!this.currentUser.edit_tournaments) {
-      return false;
-    }
-    return this.currentUser.edit_tournaments;
   }
 }

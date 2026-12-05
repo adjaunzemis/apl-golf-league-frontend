@@ -3,12 +3,9 @@ import {
   computed,
   inject,
   OnChanges,
-  OnInit,
-  signal,
   SimpleChanges,
   ChangeDetectionStrategy,
   input,
-  ChangeDetectorRef,
 } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -40,9 +37,7 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
     SectionErrorComponent,
   ],
 })
-export class FlightsDashboardComponent implements OnInit, OnChanges {
-  private cdr = inject(ChangeDetectorRef);
-
+export class FlightsDashboardComponent implements OnChanges {
   readonly season = input.required<Season>();
 
   private flightsService = inject(FlightsService);
@@ -52,18 +47,10 @@ export class FlightsDashboardComponent implements OnInit, OnChanges {
   readonly isLoading = computed(() => !this.flightList.value() && !this.flightList.error());
   private authService = inject(AuthService);
 
-  user = signal(this.authService.user.value);
-  canEdit = computed(() => {
-    const u = this.user();
+  readonly canEdit = computed(() => {
+    const u = this.authService.user();
     return u?.is_admin || u?.edit_flights;
   });
-
-  ngOnInit(): void {
-    this.authService.user.subscribe((u) => {
-      this.cdr.markForCheck();
-      this.user.set(u);
-    });
-  }
 
   ngOnChanges(changes: SimpleChanges): void {
     const season = this.season();

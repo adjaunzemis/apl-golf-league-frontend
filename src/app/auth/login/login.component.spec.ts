@@ -1,7 +1,8 @@
 import type { Mock, MockedObject } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
-import { BehaviorSubject, of } from 'rxjs';
+import { WritableSignal, signal } from '@angular/core';
+import { of } from 'rxjs';
 import { delay } from 'rxjs/operators';
 import { LoginComponent } from './login.component';
 import { AuthService } from '../auth.service';
@@ -12,12 +13,12 @@ describe('LoginComponent', () => {
   let component: LoginComponent;
   let fixture: ComponentFixture<LoginComponent>;
   let authServiceMock: {
-    user: BehaviorSubject<User | null>;
+    user: WritableSignal<User | null>;
     login: Mock;
     logout: Mock;
   };
   let notificationServiceMock: Pick<MockedObject<NotificationService>, 'showSuccess' | 'showError'>;
-  let userSubject: BehaviorSubject<User | null>;
+  let userSubject: WritableSignal<User | null>;
 
   const futureDate = new Date(Date.now() + 3600 * 1000);
   const mockUser = new User(
@@ -35,7 +36,7 @@ describe('LoginComponent', () => {
   );
 
   beforeEach(async () => {
-    userSubject = new BehaviorSubject<User | null>(null);
+    userSubject = signal<User | null>(null);
 
     authServiceMock = {
       user: userSubject,
@@ -43,7 +44,7 @@ describe('LoginComponent', () => {
         .fn()
         .mockName('login')
         .mockImplementation(() => {
-          userSubject.next(mockUser);
+          userSubject.set(mockUser);
           return of({}).pipe(delay(0));
         }),
       logout: vi.fn().mockName('logout'),
@@ -114,7 +115,7 @@ describe('LoginComponent', () => {
   });
 
   it('should return user info when user is logged in', () => {
-    userSubject.next(mockUser);
+    userSubject.set(mockUser);
     expect(component.isLoggedIn()).toBe(true);
     expect(component.getLoggedInUsername()).toBe('golfer1');
     expect(component.getLoggedInName()).toBe('Tiger Woods');

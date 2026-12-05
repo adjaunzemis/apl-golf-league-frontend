@@ -1,4 +1,4 @@
-<p-menubar [model]="items">
+<p-menubar [model]="items()">
   <ng-template #start>
     <p-image src="assets/apl_golf_logo.png" alt="APL Golf League" routerLink="/" />
   </ng-template>
@@ -40,7 +40,7 @@
           <span class="pi pi-sun"></span>
         }
       </p-button>
-      @if (isAuthenticated) {
+      @if (isAuthenticated()) {
         <!-- TODO: Add profile page here? Routerlink: /auth/user -->
         <button class="p-menubar-item-link" (click)="onLogout()">
           <span class="pi pi-sign-out"></span>

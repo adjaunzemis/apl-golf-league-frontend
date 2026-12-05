@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Type } from '@angular/core';
+import { Type, WritableSignal, signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { BehaviorSubject, of } from 'rxjs';
+import { of } from 'rxjs';
 
 import { FlightSignupComponent } from 'src/app/flights/flight-signup/flight-signup.component';
 import { TournamentSignupComponent } from 'src/app/tournaments/tournament-signup/tournament-signup.component';
@@ -10,6 +10,7 @@ import { TournamentsService } from 'src/app/tournaments/tournaments.service';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { GolfersService } from 'src/app/golfers/golfers.service';
 import { AuthService } from 'src/app/auth/auth.service';
+import { User } from 'src/app/shared/user.model';
 import { Golfer } from 'src/app/shared/golfer.model';
 import { FakeRequestState, fakeRequestState } from 'src/app/testing/component-testing';
 
@@ -46,8 +47,10 @@ describe.each([
   let golfers: FakeRequestState<Golfer[]>;
   /** Delivers a response for one of the service's lists ('List', 'Teams', ...). */
   let respond: (list: string, rows: object[]) => void;
+  let user: WritableSignal<User | null>;
 
   beforeEach(() => {
+    user = signal<User | null>(null);
     golfers = fakeRequestState();
     const mock: Record<string, unknown> = {};
     const lists: Record<string, (rows: object[]) => void> = {};
@@ -69,7 +72,7 @@ describe.each([
           provide: GolfersService,
           useValue: { getAllGolfers: vi.fn(), allGolfers: golfers.state },
         },
-        { provide: AuthService, useValue: { user: new BehaviorSubject(null) } },
+        { provide: AuthService, useValue: { user } },
       ],
     });
     fixture = TestBed.createComponent(component);
@@ -119,5 +122,24 @@ describe.each([
     expect(alert.textContent).toContain("Couldn't load golfers for sign-up");
     (alert.querySelector('button') as HTMLButtonElement).click();
     expect(golfers.state.retry).toHaveBeenCalled();
+  });
+
+  it('lets only a logged-in admin open an event whose sign-up has closed', () => {
+    const closed = { ...openEvent(3, 'Closed'), signup_stop_date: new Date(Date.now() - day) };
+    respond('List', [closed]);
+    fixture.detectChanges();
+
+    // An admin who logs out loses the override straight away.
+    user.set({ is_admin: true } as User);
+    fixture.detectChanges();
+    user.set(null);
+    fixture.detectChanges();
+    pick('Closed');
+    expect(busy('Loading teams')).toBeNull();
+
+    user.set({ is_admin: true } as User);
+    fixture.detectChanges();
+    pick('Closed');
+    expect(busy('Loading teams')).not.toBeNull();
   });
 });

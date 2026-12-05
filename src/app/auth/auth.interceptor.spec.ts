@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { BehaviorSubject } from 'rxjs';
+import { WritableSignal, signal } from '@angular/core';
 import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
 import { User } from '../shared/user.model';
@@ -9,7 +9,7 @@ import { User } from '../shared/user.model';
 describe('authInterceptor', () => {
   let httpClient: HttpClient;
   let httpMock: HttpTestingController;
-  let userSubject: BehaviorSubject<User | null>;
+  let userSubject: WritableSignal<User | null>;
 
   const futureDate = new Date(Date.now() + 3600 * 1000);
   const loggedInUser = new User(
@@ -27,7 +27,7 @@ describe('authInterceptor', () => {
   );
 
   beforeEach(() => {
-    userSubject = new BehaviorSubject<User | null>(null);
+    userSubject = signal<User | null>(null);
 
     TestBed.configureTestingModule({
       providers: [
@@ -46,7 +46,7 @@ describe('authInterceptor', () => {
   });
 
   it('should pass request unmodified when user is not logged in', () => {
-    userSubject.next(null);
+    userSubject.set(null);
 
     httpClient.get('/api/test').subscribe();
 
@@ -56,7 +56,7 @@ describe('authInterceptor', () => {
   });
 
   it('should append Authorization header when user is logged in with valid token', () => {
-    userSubject.next(loggedInUser);
+    userSubject.set(loggedInUser);
 
     httpClient.get('/api/test').subscribe();
 

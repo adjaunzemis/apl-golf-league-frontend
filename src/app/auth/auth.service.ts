@@ -1,8 +1,7 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { BehaviorSubject } from 'rxjs';
-import { tap, take, exhaustMap } from 'rxjs/operators';
+import { tap } from 'rxjs/operators';
 
 import { environment } from './../../environments/environment';
 import { User, UserInfo } from '../shared/user.model';
@@ -15,7 +14,9 @@ export class AuthService {
   private static LOCAL_STORAGE_USER = 'aplGolfUserData';
   private tokenExpirationTimer: ReturnType<typeof setTimeout> | null = null;
 
-  user = new BehaviorSubject<User | null>(null);
+  private readonly _user = signal<User | null>(null);
+  /** The logged-in user, or `null` when logged out. */
+  readonly user = this._user.asReadonly();
 
   private notificationService = inject(NotificationService);
   private http = inject(HttpClient);
@@ -44,7 +45,7 @@ export class AuthService {
           resData.access_token,
           expirationDate,
         );
-        this.user.next(user);
+        this._user.set(user);
         this.autoLogout(resData.access_token_expires_in * 1000);
         localStorage.setItem(AuthService.LOCAL_STORAGE_USER, JSON.stringify(user));
       }),
@@ -85,7 +86,7 @@ export class AuthService {
     );
 
     if (loadedUser.token) {
-      this.user.next(loadedUser);
+      this._user.set(loadedUser);
       const expirationDuration =
         new Date(userData._tokenExpirationDate).getTime() - new Date().getTime();
       this.autoLogout(expirationDuration);
@@ -93,7 +94,7 @@ export class AuthService {
   }
 
   logout(): void {
-    this.user.next(null);
+    this._user.set(null);
     this.router.navigate([`/auth/login`]);
     localStorage.removeItem(AuthService.LOCAL_STORAGE_USER);
     if (this.tokenExpirationTimer) {
@@ -110,12 +111,7 @@ export class AuthService {
   }
 
   getUserInfo() {
-    return this.user.pipe(
-      take(1),
-      exhaustMap(() => {
-        return this.http.get<UserInfo>(environment.apiUrl + `users/me`);
-      }),
-    );
+    return this.http.get<UserInfo>(environment.apiUrl + `users/me`);
   }
 
   changePassword(username: string, oldPassword: string, newPassword: string) {

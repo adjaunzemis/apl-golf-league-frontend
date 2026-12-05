@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Type } from '@angular/core';
+import { Type, WritableSignal, signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { BehaviorSubject } from 'rxjs';
 
 import { FlightsDashboardComponent } from 'src/app/flights/flights-dashboard/flights-dashboard.component';
 import { TournamentsDashboardComponent } from 'src/app/tournaments/tournaments-dashboard/tournaments-dashboard.component';
@@ -10,6 +9,7 @@ import { FlightsService } from 'src/app/flights/flights.service';
 import { TournamentsService } from 'src/app/tournaments/tournaments.service';
 import { OfficersService } from 'src/app/officers/officers.service';
 import { AuthService } from 'src/app/auth/auth.service';
+import { User } from 'src/app/shared/user.model';
 import { Season } from 'src/app/shared/season.model';
 import { Committee, Officer } from 'src/app/shared/officer.model';
 import { FakeRequestState, fakeRequestState } from 'src/app/testing/component-testing';
@@ -48,8 +48,10 @@ describe.each([
   let getList: ReturnType<typeof vi.fn>;
   let respond: (rows: object[]) => void;
   let fail: () => void;
+  let user: WritableSignal<User | null>;
 
   beforeEach(() => {
+    user = signal<User | null>(null);
     const list = fakeRequestState<object[]>({ loading: false });
     getList = vi.fn(() => list.start());
     const mock = { getList, list: list.state };
@@ -60,7 +62,7 @@ describe.each([
       providers: [
         provideRouter([]),
         { provide: service, useValue: mock },
-        { provide: AuthService, useValue: { user: new BehaviorSubject(null) } },
+        { provide: AuthService, useValue: { user } },
       ],
     });
     fixture = TestBed.createComponent(component);
@@ -101,6 +103,19 @@ describe.each([
     fixture.detectChanges();
     expect(busy(el, label)).toBeNull();
     expect(el.querySelector('[role="alert"]')?.textContent).toContain(error);
+  });
+
+  it('shows Create only while an admin is logged in, following login and logout', () => {
+    const createButton = () => el.querySelector('p-button[label="Create"]');
+    expect(createButton()).toBeNull();
+
+    user.set({ is_admin: true } as User);
+    fixture.detectChanges();
+    expect(createButton()).not.toBeNull();
+
+    user.set(null);
+    fixture.detectChanges();
+    expect(createButton()).toBeNull();
   });
 });
 

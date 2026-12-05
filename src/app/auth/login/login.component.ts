@@ -27,21 +27,15 @@ export class LoginComponent {
   private notificationService = inject(NotificationService);
 
   isLoggedIn(): boolean {
-    return !!this.authService.user.value;
+    return !!this.authService.user();
   }
 
   getLoggedInUsername(): string {
-    if (this.authService.user.value) {
-      return this.authService.user.value.username;
-    }
-    return 'n/a';
+    return this.authService.user()?.username || 'n/a';
   }
 
   getLoggedInName(): string {
-    if (this.authService.user.value && this.authService.user.value.name) {
-      return this.authService.user.value.name;
-    }
-    return 'n/a';
+    return this.authService.user()?.name || 'n/a';
   }
 
   onLogin(): void {
