@@ -27,7 +27,6 @@ import { FlightInfoComponent } from '../flight-home/flight-info/flight-info.comp
 import { FlightTeamsComponent } from '../flight-home/flight-teams/flight-teams.component';
 import { FlightDivisionsComponent } from '../flight-home/flight-divisions/flight-divisions.component';
 import { AuthService } from 'src/app/auth/auth.service';
-import { User } from 'src/app/shared/user.model';
 import { Golfer } from 'src/app/shared/golfer.model';
 import { GolfersService } from 'src/app/golfers/golfers.service';
 import { FreeAgentsSignupComponent } from './free-agents-signup/free-agents-signup.component';
@@ -87,22 +86,13 @@ export class FlightSignupComponent implements OnInit, OnDestroy {
   private activeSeasonSub: Subscription;
   private seasonsService = inject(SeasonsService);
 
-  isAuthenticated = false;
-  currentUser: User | null = null;
-  private userSub: Subscription;
   private authService = inject(AuthService);
+  readonly isUserAdmin = computed(() => !!this.authService.user()?.is_admin);
+  readonly canUserEditFlights = computed(() => !!this.authService.user()?.edit_flights);
 
   selectedTeam: FlightTeam | null = null;
 
   ngOnInit(): void {
-    this.userSub = this.authService.user.subscribe((user) => {
-      this.cdr.markForCheck();
-      this.isAuthenticated = !user ? false : true;
-      if (this.isAuthenticated) {
-        this.currentUser = user;
-      }
-    });
-
     this.golfersService.getAllGolfers();
 
     this.activeSeasonSub = this.seasonsService.getActiveSeason().subscribe((result) => {
@@ -115,7 +105,6 @@ export class FlightSignupComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.userSub.unsubscribe();
     this.activeSeasonSub.unsubscribe();
   }
 
@@ -208,25 +197,5 @@ export class FlightSignupComponent implements OnInit, OnDestroy {
     this.flightsService.getTeams(flightId, { keepValue: true });
     this.flightsService.getSubstitutes(flightId, { keepValue: true });
     this.flightsService.getFreeAgents(flightId, { keepValue: true });
-  }
-
-  isUserAdmin(): boolean {
-    if (!this.currentUser) {
-      return false;
-    }
-    if (!this.currentUser.is_admin) {
-      return false;
-    }
-    return this.currentUser.is_admin;
-  }
-
-  canUserEditFlights(): boolean {
-    if (!this.currentUser) {
-      return false;
-    }
-    if (!this.currentUser.edit_flights) {
-      return false;
-    }
-    return this.currentUser.edit_flights;
   }
 }

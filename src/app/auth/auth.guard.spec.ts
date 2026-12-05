@@ -1,21 +1,20 @@
 import type { MockedObject } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
-import { BehaviorSubject, Observable, firstValueFrom } from 'rxjs';
+import { WritableSignal, signal } from '@angular/core';
 import { authGuard } from './auth.guard';
 import { AuthService } from './auth.service';
 import { User } from '../shared/user.model';
 
 describe('authGuard', () => {
   let authServiceMock: {
-    user: BehaviorSubject<User | null>;
+    user: WritableSignal<User | null>;
   };
   let routerMock: Pick<MockedObject<Router>, 'createUrlTree'>;
 
   const runGuard = (route: ActivatedRouteSnapshot) =>
-    TestBed.runInInjectionContext(() => authGuard(route, {} as RouterStateSnapshot)) as Observable<
-      boolean | UrlTree
-    >;
+    TestBed.runInInjectionContext(() => authGuard(route, {} as RouterStateSnapshot)) as
+      boolean | UrlTree;
 
   const futureDate = new Date(Date.now() + 3600 * 1000);
   const standardUser = new User(
@@ -47,7 +46,7 @@ describe('authGuard', () => {
 
   beforeEach(() => {
     authServiceMock = {
-      user: new BehaviorSubject<User | null>(null),
+      user: signal<User | null>(null),
     };
     routerMock = {
       createUrlTree: vi.fn().mockName('Router.createUrlTree'),
@@ -65,36 +64,36 @@ describe('authGuard', () => {
   });
 
   it('should redirect unauthenticated users to /auth/login', async () => {
-    authServiceMock.user.next(null);
+    authServiceMock.user.set(null);
     const dummyRoute = { data: {} } as ActivatedRouteSnapshot;
 
-    const val = await firstValueFrom(runGuard(dummyRoute));
+    const val = runGuard(dummyRoute);
     expect(routerMock.createUrlTree).toHaveBeenCalledWith(['/auth/login']);
     expect(val).toEqual({ url: '/auth/login' } as unknown as UrlTree);
   });
 
   it('should allow authenticated non-admin user on non-admin route', async () => {
-    authServiceMock.user.next(standardUser);
+    authServiceMock.user.set(standardUser);
     const dummyRoute = { data: {} } as ActivatedRouteSnapshot;
 
-    const val = await firstValueFrom(runGuard(dummyRoute));
+    const val = runGuard(dummyRoute);
     expect(val).toBe(true);
   });
 
   it('should redirect non-admin user accessing adminOnly route to root /', async () => {
-    authServiceMock.user.next(standardUser);
+    authServiceMock.user.set(standardUser);
     const adminRoute = { data: { adminOnly: true } } as unknown as ActivatedRouteSnapshot;
 
-    const val = await firstValueFrom(runGuard(adminRoute));
+    const val = runGuard(adminRoute);
     expect(routerMock.createUrlTree).toHaveBeenCalledWith(['/']);
     expect(val).toEqual({ url: '/' } as unknown as UrlTree);
   });
 
   it('should allow admin user on adminOnly route', async () => {
-    authServiceMock.user.next(adminUser);
+    authServiceMock.user.set(adminUser);
     const adminRoute = { data: { adminOnly: true } } as unknown as ActivatedRouteSnapshot;
 
-    const val = await firstValueFrom(runGuard(adminRoute));
+    const val = runGuard(adminRoute);
     expect(val).toBe(true);
   });
 });

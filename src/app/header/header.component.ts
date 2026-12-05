@@ -1,12 +1,4 @@
-import {
-  Component,
-  OnDestroy,
-  OnInit,
-  inject,
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-} from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MenuItem } from 'primeng/api';
 import { DialogService } from 'primeng/dynamicdialog';
 
@@ -32,16 +24,9 @@ import { Button } from 'primeng/button';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Bind, Menubar, Image, RouterLink, Button],
 })
-export class HeaderComponent implements OnInit, OnDestroy {
-  private cdr = inject(ChangeDetectorRef);
+export class HeaderComponent {
   title = environment.title;
   maintenance = environment.maintenance;
-
-  isAuthenticated = false;
-  private userSub: Subscription;
-  currentUser: User | null = null;
-
-  items: MenuItem[] | undefined;
 
   public themeService = inject(ThemeService);
   private authService = inject(AuthService);
@@ -49,27 +34,16 @@ export class HeaderComponent implements OnInit, OnDestroy {
   private teamCreateComponent = inject(TeamCreateComponent);
   private dialogService = inject(DialogService);
 
-  ngOnInit(): void {
-    this.updateMenuItems();
+  readonly isAuthenticated = computed(() => !!this.authService.user());
+  /** The menu, rebuilt whenever the user logs in or out. */
+  readonly items = computed(() => this.buildMenuItems(this.authService.user()));
 
-    this.userSub = this.authService.user.subscribe((user) => {
-      this.cdr.markForCheck();
-      this.isAuthenticated = !user ? false : true;
-      this.currentUser = user;
-      this.updateMenuItems();
-    });
-  }
-
-  ngOnDestroy(): void {
-    this.userSub.unsubscribe();
-  }
-
-  updateMenuItems(): void {
-    this.items = [
+  private buildMenuItems(user: User | null): MenuItem[] {
+    return [
       {
         label: 'Search',
         icon: 'pi pi-search',
-        visible: this.currentUser?.is_admin || !this.maintenance,
+        visible: user?.is_admin || !this.maintenance,
         items: [
           {
             label: 'Golfers',
@@ -80,7 +54,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
           {
             label: 'Courses',
             icon: 'pi pi-home',
-            visible: this.currentUser?.is_admin,
+            visible: user?.is_admin,
             route: '/courses',
           },
         ],
@@ -88,7 +62,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
       {
         label: 'Sign-Ups',
         icon: 'pi pi-clipboard',
-        visible: this.currentUser?.is_admin || !this.maintenance,
+        visible: user?.is_admin || !this.maintenance,
         items: [
           {
             label: 'Register Golfer',
@@ -113,7 +87,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
       {
         label: 'Payments',
         icon: 'pi pi-dollar',
-        visible: this.currentUser?.is_admin || !this.maintenance,
+        visible: user?.is_admin || !this.maintenance,
         items: [
           {
             label: 'League Dues',
@@ -132,7 +106,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
       {
         label: 'Scorecards',
         icon: 'pi pi-pen-to-square',
-        visible: this.currentUser?.is_admin || !this.maintenance,
+        visible: user?.is_admin || !this.maintenance,
         items: [
           {
             label: 'Flight Match',
@@ -143,13 +117,13 @@ export class HeaderComponent implements OnInit, OnDestroy {
           {
             label: 'Post Flight Scores',
             icon: 'pi pi-pen-to-square',
-            visible: this.currentUser?.is_admin || this.currentUser?.edit_flights,
+            visible: user?.is_admin || user?.edit_flights,
             route: '/flight-scorecard/edit',
           },
           {
             label: 'Post Tournament Scores',
             icon: 'pi pi-pen-to-square',
-            visible: this.currentUser?.is_admin || this.currentUser?.edit_tournaments,
+            visible: user?.is_admin || user?.edit_tournaments,
             route: '/tournament/scores',
           },
         ],
@@ -157,51 +131,48 @@ export class HeaderComponent implements OnInit, OnDestroy {
       {
         label: 'Legacy Website',
         icon: 'pi pi-history',
-        visible: this.currentUser?.is_admin || !this.maintenance,
+        visible: user?.is_admin || !this.maintenance,
         url: 'http://aplgolfleague.com/cgi-bin/golf_cgi/aplgolf.pl',
       },
       {
         label: 'Admin',
         icon: 'pi pi-cog',
         visible:
-          this.currentUser?.is_admin ||
-          this.currentUser?.edit_flights ||
-          this.currentUser?.edit_tournaments ||
-          this.currentUser?.edit_payments,
+          user?.is_admin || user?.edit_flights || user?.edit_tournaments || user?.edit_payments,
         items: [
           {
             label: 'Season Setup',
             icon: 'pi pi-calendar',
-            visible: this.currentUser?.is_admin,
+            visible: user?.is_admin,
             route: '/season/setup',
           },
           {
             label: 'Qualifying Scores',
             icon: 'pi pi-venus',
-            visible: this.currentUser?.is_admin,
+            visible: user?.is_admin,
             route: '/golfer/qualifying',
           },
           {
             label: 'Add Course',
             icon: 'pi pi-plus',
-            visible: this.currentUser?.is_admin,
+            visible: user?.is_admin,
             route: '/courses/edit',
           },
           {
             label: 'Treasury',
             icon: 'pi pi-dollar',
-            visible: this.currentUser?.is_admin || this.currentUser?.edit_payments,
+            visible: user?.is_admin || user?.edit_payments,
             items: [
               {
                 label: 'League Dues',
                 icon: 'pi pi-venus',
-                visible: this.currentUser?.is_admin || this.currentUser?.edit_payments,
+                visible: user?.is_admin || user?.edit_payments,
                 route: '/dues-payments',
               },
               {
                 label: 'Tournaments',
                 icon: 'pi pi-trophy',
-                visible: this.currentUser?.is_admin || this.currentUser?.edit_payments,
+                visible: user?.is_admin || user?.edit_payments,
                 route: '/fee-payments',
               },
             ],
@@ -209,7 +180,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
           {
             label: 'Manage Users',
             icon: 'pi pi-users',
-            visible: this.currentUser?.is_admin,
+            visible: user?.is_admin,
             route: '/auth/manage',
           },
         ],
@@ -219,8 +190,6 @@ export class HeaderComponent implements OnInit, OnDestroy {
 
   onLogout(): void {
     this.authService.logout();
-    this.currentUser = null;
-    this.updateMenuItems();
   }
 
   onPayDues(): void {

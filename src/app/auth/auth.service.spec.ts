@@ -56,7 +56,7 @@ describe('AuthService', () => {
       expect(req.request.body.toString()).toBe('username=pat&password=secret&grant_type=password');
       req.flush(response);
 
-      const user = service.user.value as User;
+      const user = service.user() as User;
       expect(user.username).toBe('pat');
       expect(user.is_admin).toBe(true);
       expect(user.token).toBe('token-123');
@@ -68,9 +68,9 @@ describe('AuthService', () => {
       http.expectOne(api('users/token')).flush(response);
 
       vi.advanceTimersByTime(3600 * 1000 - 1);
-      expect(service.user.value).not.toBeNull();
+      expect(service.user()).not.toBeNull();
       vi.advanceTimersByTime(1);
-      expect(service.user.value).toBeNull();
+      expect(service.user()).toBeNull();
       expect(navigate).toHaveBeenCalledWith(['/auth/login']);
     });
   });
@@ -95,22 +95,22 @@ describe('AuthService', () => {
 
     it('does nothing when no user is stored', () => {
       service.autoLogin();
-      expect(service.user.value).toBeNull();
+      expect(service.user()).toBeNull();
     });
 
     it('restores a stored user whose token is still valid, and schedules logout', () => {
       storeUser(new Date('2026-06-01T13:00:00Z'));
       service.autoLogin();
-      expect(service.user.value?.username).toBe('pat');
+      expect(service.user()?.username).toBe('pat');
 
       vi.advanceTimersByTime(60 * 60 * 1000);
-      expect(service.user.value).toBeNull();
+      expect(service.user()).toBeNull();
     });
 
     it('ignores a stored user whose token has expired', () => {
       storeUser(new Date('2026-06-01T11:00:00Z'));
       service.autoLogin();
-      expect(service.user.value).toBeNull();
+      expect(service.user()).toBeNull();
     });
   });
 
@@ -119,7 +119,7 @@ describe('AuthService', () => {
     http.expectOne(api('users/token')).flush(response);
 
     service.logout();
-    expect(service.user.value).toBeNull();
+    expect(service.user()).toBeNull();
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
     expect(navigate).toHaveBeenCalledWith(['/auth/login']);
     expect(showInfo).toHaveBeenCalledTimes(1);
