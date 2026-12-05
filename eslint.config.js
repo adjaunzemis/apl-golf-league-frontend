@@ -16,6 +16,12 @@ module.exports = tseslint.config(
     processor: angular.processInlineTemplates,
   },
   {
+    // Log through LoggerService, which is quiet in production builds (#264).
+    files: ['src/app/**/*.ts'],
+    ignores: ['src/app/shared/logger.service.ts', '**/*.spec.ts', 'src/app/testing/**'],
+    rules: { 'no-console': 'error' },
+  },
+  {
     files: ['**/*.html'],
     extends: [
       ...angular.configs.templateRecommended,

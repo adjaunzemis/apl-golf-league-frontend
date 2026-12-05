@@ -50,6 +50,8 @@ import {
 } from '../../shared/handicap';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
+import { LoggerService } from 'src/app/shared/logger.service';
+
 @Component({
   selector: 'app-flight-match-create',
   templateUrl: './flight-match-create.component.html',
@@ -75,6 +77,7 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
   ],
 })
 export class FlightMatchCreateComponent implements OnInit {
+  private log = inject(LoggerService).scoped('FlightMatchCreateComponent');
   private cdr = inject(ChangeDetectorRef);
   private flightsService = inject(FlightsService);
   private coursesService = inject(CoursesService);
@@ -333,8 +336,8 @@ export class FlightMatchCreateComponent implements OnInit {
   }
 
   private loadCourseData(): void {
-    console.log(
-      `[FlightMatchCreateComponent] Selected course: ${this.selectedCourseInfo.name} (${this.selectedCourseInfo.year})`,
+    this.log.debug(
+      `Selected course: ${this.selectedCourseInfo.name} (${this.selectedCourseInfo.year})`,
     );
     this.coursesService.getCourse(this.selectedCourseInfo.id);
   }
@@ -342,8 +345,8 @@ export class FlightMatchCreateComponent implements OnInit {
   onSelectedTrackChanged(selection: SelectChangeEvent): void {
     this.clearMatchRounds();
     this.selectedTrack = selection.value as Track;
-    console.log(
-      `[FlightMatchCreateComponent] Selected track: ${this.selectedTrack.name} on course ${this.selectedCourse.name}`,
+    this.log.debug(
+      `Selected track: ${this.selectedTrack.name} on course ${this.selectedCourse.name}`,
     );
     if (this.selectedTeam1Golfer1) {
       this.selectTeesForGolfer(this.selectedTeam1Golfer1, 1, 1);
@@ -371,8 +374,8 @@ export class FlightMatchCreateComponent implements OnInit {
   }
 
   private loadFlightData(): void {
-    console.log(
-      `[FlightMatchCreateComponent] Selected flight: ${this.selectedFlightInfo.name} (${this.selectedFlightInfo.year})`,
+    this.log.debug(
+      `Selected flight: ${this.selectedFlightInfo.name} (${this.selectedFlightInfo.year})`,
     );
     this.flightsService.getData(this.selectedFlightInfo.id);
   }
@@ -455,7 +458,7 @@ export class FlightMatchCreateComponent implements OnInit {
     this.clearMatchRounds();
     this.clearSelectedTeam(teamNum);
     const selectedTeam = selection.value as TeamData;
-    console.log(`[FlightMatchCreateComponent] Selected team ${teamNum}: ${selectedTeam.name}`);
+    this.log.debug(`Selected team ${teamNum}: ${selectedTeam.name}`);
     if (teamNum === 1) {
       this.selectedTeam1 = selectedTeam;
     } else {
@@ -466,9 +469,7 @@ export class FlightMatchCreateComponent implements OnInit {
   onSelectedGolferChanged(selection: SelectChangeEvent, teamNum: number, golferNum: number): void {
     this.clearMatchRounds();
     const selectedGolfer = selection.value as TeamGolferData;
-    console.log(
-      `[FlightMatchCreateComponent] Selected team ${teamNum} golfer ${golferNum}: ${selectedGolfer.golfer_name}`,
-    );
+    this.log.debug(`Selected team ${teamNum} golfer ${golferNum}: ${selectedGolfer.golfer_name}`);
     if (golferNum === 1) {
       if (teamNum === 1) {
         this.selectedTeam1Golfer1 = selectedGolfer;
@@ -488,9 +489,7 @@ export class FlightMatchCreateComponent implements OnInit {
   private selectTeesForGolfer(golfer: TeamGolferData, teamNum: number, golferNum: number): void {
     const golferTee = this.getTeeForDivision(golfer.division_name);
     if (golferTee !== undefined) {
-      console.log(
-        `[FlightMatchCreateComponent] Selected tee for team ${teamNum} golfer ${golferNum}: ${golferTee.name}`,
-      );
+      this.log.debug(`Selected tee for team ${teamNum} golfer ${golferNum}: ${golferTee.name}`);
       if (golferNum === 1) {
         if (teamNum === 1) {
           this.selectedTeam1Golfer1Tee = golferTee;
@@ -523,9 +522,7 @@ export class FlightMatchCreateComponent implements OnInit {
   onSelectedTeeChanged(selection: SelectChangeEvent, teamNum: number, golferNum: number): void {
     this.clearMatchRounds();
     const selectedTee = selection.value as Tee;
-    console.log(
-      `[FlightMatchCreateComponent] Selected tee for team ${teamNum} golfer ${golferNum}: ${selectedTee.name}`,
-    );
+    this.log.debug(`Selected tee for team ${teamNum} golfer ${golferNum}: ${selectedTee.name}`);
     if (golferNum === 1) {
       if (teamNum === 1) {
         this.selectedTeam1Golfer1Tee = selectedTee;
@@ -863,7 +860,7 @@ export class FlightMatchCreateComponent implements OnInit {
       !this.team2Golfer2Round
     ) {
       // TODO: throw error
-      console.error('Unable to post scores, incomplete or invalid data!');
+      this.log.error('Unable to post scores, incomplete or invalid data!');
       return;
     }
     const rounds: RoundInput[] = [];

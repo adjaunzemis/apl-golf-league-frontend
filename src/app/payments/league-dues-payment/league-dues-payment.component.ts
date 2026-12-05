@@ -50,6 +50,8 @@ type GolferPaymentForm = FormGroup<{
   type: FormControl<string>;
 }>;
 
+import { LoggerService } from 'src/app/shared/logger.service';
+
 @Component({
   selector: 'app-league-dues-payment',
   templateUrl: './league-dues-payment.component.html',
@@ -66,6 +68,7 @@ type GolferPaymentForm = FormGroup<{
   ],
 })
 export class LeagueDuesPaymentComponent implements OnInit {
+  private log = inject(LoggerService).scoped('LeagueDuesPaymentComponent');
   readonly paypalElement = viewChild.required<ElementRef>('paypal');
 
   public ref = inject(DynamicDialogRef);
@@ -240,7 +243,7 @@ export class LeagueDuesPaymentComponent implements OnInit {
                   }
                 }
                 if (paymentGolferId === -1) {
-                  console.error(
+                  this.log.error(
                     `Unable to match golfer option for '${golferName}' - omitting from transaction!`,
                   );
                 } else {
@@ -295,7 +298,7 @@ export class LeagueDuesPaymentComponent implements OnInit {
             'Error processing PayPal payment - please contact treasurer or webmaster!',
             10000,
           );
-          console.error(err);
+          this.log.error('PayPal payment failed', err);
         },
       })
       .render(this.paypalElement().nativeElement);
@@ -312,7 +315,7 @@ export class LeagueDuesPaymentComponent implements OnInit {
       `Your payment went through PayPal, but we couldn't record it. Please contact the treasurer or webmaster with PayPal order ID ${orderId}.`,
       30000,
     );
-    console.error(err);
+    this.log.error(`Payment not recorded (PayPal order ${orderId})`, err);
     this.ref.close(false);
   }
 

@@ -35,6 +35,8 @@ import { Tee } from '../../shared/tee.model';
 import { NotificationService } from '../../notifications/notification.service';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
+import { LoggerService } from 'src/app/shared/logger.service';
+
 @Component({
   selector: 'app-flight-create',
   imports: [
@@ -55,6 +57,7 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
   styleUrl: './flight-create.component.css',
 })
 export class FlightCreateComponent implements OnInit, OnDestroy {
+  private log = inject(LoggerService).scoped('FlightCreateComponent');
   private cdr = inject(ChangeDetectorRef);
   private fb = inject(FormBuilder);
   private flightsService = inject(FlightsService);
@@ -168,7 +171,7 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
     this.subscriptions.add(
       this.flightForm.get('course_id')?.valueChanges.subscribe((courseId) => {
         this.cdr.markForCheck();
-        console.log('Course changed to:', courseId);
+        this.log.debug('Course changed to:', courseId);
         this.selectedCourseId.set(courseId || null);
         if (courseId) {
           this.coursesService.getCourse(courseId);

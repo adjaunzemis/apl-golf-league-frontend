@@ -51,6 +51,8 @@ type GolferPaymentForm = FormGroup<{
   type: FormControl<string>;
 }>;
 
+import { LoggerService } from 'src/app/shared/logger.service';
+
 @Component({
   selector: 'app-tournament-entry-fee-payment',
   templateUrl: './tournament-entry-fee-payment.component.html',
@@ -66,6 +68,7 @@ type GolferPaymentForm = FormGroup<{
   ],
 })
 export class TournamentEntryFeePaymentComponent implements OnInit {
+  private log = inject(LoggerService).scoped('TournamentEntryFeePaymentComponent');
   private cdr = inject(ChangeDetectorRef);
   readonly paypalElement = viewChild.required<ElementRef>('paypal');
 
@@ -287,7 +290,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit {
             'Error processing PayPal payment - please contact treasurer or webmaster!',
             10000,
           );
-          console.error(err);
+          this.log.error('PayPal payment failed', err);
         },
       })
       .render(this.paypalElement().nativeElement);
@@ -304,7 +307,7 @@ export class TournamentEntryFeePaymentComponent implements OnInit {
       `Your payment went through PayPal, but we couldn't record it. Please contact the treasurer or webmaster with PayPal order ID ${orderId}.`,
       30000,
     );
-    console.error(err);
+    this.log.error(`Payment not recorded (PayPal order ${orderId})`, err);
     this.ref.close(false);
   }
 

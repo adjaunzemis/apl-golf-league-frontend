@@ -23,6 +23,8 @@ import { FlightStatisticsComponent } from '../flight-home/flight-statistics/flig
 import { MatchSummary } from 'src/app/shared/match.model';
 import { retryFailed } from 'src/app/shared/request-state';
 
+import { LoggerService } from 'src/app/shared/logger.service';
+
 @Component({
   selector: 'app-team-home',
   templateUrl: './team-home.component.html',
@@ -37,6 +39,7 @@ import { retryFailed } from 'src/app/shared/request-state';
   ],
 })
 export class TeamHomeComponent implements OnInit {
+  private log = inject(LoggerService).scoped('TeamHomeComponent');
   private teamsService = inject(TeamsService);
   /** The team itself; once it arrives, the flight sections are requested. */
   readonly team = this.teamsService.flightTeam;
@@ -108,7 +111,7 @@ export class TeamHomeComponent implements OnInit {
   ngOnInit(): void {
     this.route.queryParams.subscribe((params) => {
       if (params && params.id) {
-        console.log('[TeamHomeComponent] Processing route with query parameter: id=' + params.id);
+        this.log.debug('Processing route with query parameter: id=' + params.id);
         this.teamsService.getFlightTeamData(params.id);
       }
     });

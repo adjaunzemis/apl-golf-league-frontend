@@ -25,6 +25,8 @@ import { TeamsService } from 'src/app/teams/teams.service';
 import { Substitute } from 'src/app/shared/substitute.model';
 import { NotificationService } from 'src/app/notifications/notification.service';
 
+import { LoggerService } from 'src/app/shared/logger.service';
+
 @Component({
   selector: 'app-substitutes-signup',
   templateUrl: './substitutes-signup.component.html',
@@ -42,6 +44,7 @@ import { NotificationService } from 'src/app/notifications/notification.service'
   ],
 })
 export class SubstitutesSignupComponent implements OnInit, OnChanges {
+  private log = inject(LoggerService).scoped('SubstitutesSignupComponent');
   private cdr = inject(ChangeDetectorRef);
   readonly refreshTeamsForFlight = output<number>();
 
@@ -98,9 +101,7 @@ export class SubstitutesSignupComponent implements OnInit, OnChanges {
       () => {
         this.cdr.markForCheck();
         const flightId = this.flightId();
-        console.log(
-          `[SubstitutesSignupComponent] Added substitute '${this.newGolfer?.name}' to flight id=${flightId}`,
-        );
+        this.log.info(`Added substitute '${this.newGolfer?.name}' to flight id=${flightId}`);
         this.notificationService.showSuccess(
           'Substitute Added',
           `Successfully added substitute '${this.newGolfer?.name}'`,
@@ -113,8 +114,8 @@ export class SubstitutesSignupComponent implements OnInit, OnChanges {
       },
       () => {
         this.cdr.markForCheck();
-        console.error(
-          `[SubstitutesSignupComponent] Unable to add substitute '${this.newGolfer?.name}' to flight id=${this.flightId()}`,
+        this.log.error(
+          `Unable to add substitute '${this.newGolfer?.name}' to flight id=${this.flightId()}`,
         );
       },
     );
@@ -131,9 +132,7 @@ export class SubstitutesSignupComponent implements OnInit, OnChanges {
       () => {
         this.cdr.markForCheck();
         const flightId = this.flightId();
-        console.log(
-          `[SubstitutesSignupComponent] Deleted substitute '${golfer.name}' from flight id=${flightId}`,
-        );
+        this.log.info(`Deleted substitute '${golfer.name}' from flight id=${flightId}`);
         this.notificationService.showSuccess(
           'Substitute Deleted',
           `Successfully deleted substitute '${golfer.name}'`,
@@ -146,8 +145,8 @@ export class SubstitutesSignupComponent implements OnInit, OnChanges {
       },
       () => {
         this.cdr.markForCheck();
-        console.error(
-          `[SubstitutesSignupComponent] Unable to delete substitute '${golfer.name}' from flight id=${this.flightId()}`,
+        this.log.error(
+          `Unable to delete substitute '${golfer.name}' from flight id=${this.flightId()}`,
         );
       },
     );
