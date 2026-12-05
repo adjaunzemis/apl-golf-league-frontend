@@ -1,6 +1,5 @@
 import {
   Component,
-  Input,
   OnChanges,
   OnInit,
   SimpleChanges,
@@ -23,9 +22,10 @@ export class ScorecardTitleLineComponent implements OnInit, OnChanges {
   readonly rounds = input.required<RoundData | RoundData[]>();
 
   readonly title = input.required<string>();
-  @Input({ required: true }) subtitle!: string;
+  readonly subtitle = input.required<string>();
 
-  @Input() selectedTeeRoundIdx!: number;
+  /** For `[(selectedTeeRoundIdx)]`: the round whose tee is picked, or -1 if none matches. */
+  readonly selectedTeeRoundIdx = input<number>();
   readonly selectedTeeRoundIdxChange = output<number>();
 
   course_name: string;
@@ -48,7 +48,6 @@ export class ScorecardTitleLineComponent implements OnInit, OnChanges {
     this.ngOnInit();
     if (changes['rounds']) {
       this.selectedTee = this.tees[0];
-      this.selectedTeeRoundIdx = 0;
       this.selectedTeeRoundIdxChange.emit(0); // TODO: fix NG0100 error
     }
   }
@@ -68,7 +67,6 @@ export class ScorecardTitleLineComponent implements OnInit, OnChanges {
         }
       }
     }
-    this.selectedTeeRoundIdx = roundIdx;
     this.selectedTeeRoundIdxChange.emit(roundIdx);
   }
 

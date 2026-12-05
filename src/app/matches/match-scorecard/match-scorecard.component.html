@@ -16,7 +16,7 @@
   ></app-scorecard-tee-info>
 
   @for (round of match().rounds; track round) {
-    @if (round.team_id === topTeamId) {
+    @if (round.team_id === topTeam()) {
       <app-scorecard-score-line
         [round]="round"
         [scoreMode]="scoreMode"
@@ -29,12 +29,12 @@
 
   <app-match-scorecard-score-line
     [match]="match()"
-    [topTeamId]="topTeamId"
-    [bottomTeamId]="bottomTeamId"
+    [topTeamId]="topTeam()"
+    [bottomTeamId]="bottomTeam()"
   ></app-match-scorecard-score-line>
 
   @for (round of match().rounds; track round) {
-    @if (round.team_id === bottomTeamId) {
+    @if (round.team_id === bottomTeam()) {
       <app-scorecard-score-line
         [round]="round"
         [scoreMode]="scoreMode"
