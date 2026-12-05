@@ -1,4 +1,4 @@
-import { Component, inject, Input, ChangeDetectionStrategy, input, output } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { CardModule } from 'primeng/card';
@@ -32,12 +32,12 @@ export class FlightTeamsComponent {
 
   /** `undefined` while loading. */
   readonly teams = input<FlightTeam[]>();
-  @Input() substitutes: FlightGolfer[] = [];
-  @Input() linkTeamHome = true;
+  readonly substitutes = input<FlightGolfer[]>([]);
+  readonly linkTeamHome = input(true);
   readonly linkGolferHome = input(true);
   readonly teamMultiSelect = input(true);
   readonly showFlightEmailButton = input(true);
-  @Input() showTeamEmailButton = true;
+  readonly showTeamEmailButton = input(true);
 
   readonly teamSelected = output<FlightTeam | null>();
 
@@ -92,7 +92,7 @@ export class FlightTeamsComponent {
 
   getSubstitutesEmailList(): string {
     let emailList = '';
-    for (const golfer of this.substitutes) {
+    for (const golfer of this.substitutes()) {
       if (golfer.email) {
         emailList += golfer.email + ';';
       }

@@ -1,4 +1,4 @@
-import { Component, inject, Input, ChangeDetectionStrategy, input, output } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { Router } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { CardModule } from 'primeng/card';
@@ -21,7 +21,7 @@ export class FlightStandingsComponent {
   readonly retry = output();
 
   /** `undefined` while loading. */
-  @Input() standings: FlightStandings | undefined;
+  readonly standings = input<FlightStandings>();
 
   selectedTeam: FlightStandingsTeam;
 

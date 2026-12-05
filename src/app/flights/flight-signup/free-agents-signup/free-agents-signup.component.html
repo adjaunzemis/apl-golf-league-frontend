@@ -59,13 +59,13 @@
   <p-accordion>
     <p-accordion-panel [value]="0">
       <p-accordion-header class="font-semibold px-4 py-2"
-        >Roster ({{ freeAgents.length }} golfer{{
-          freeAgents.length !== 1 ? 's' : ''
+        >Roster ({{ freeAgents().length }} golfer{{
+          freeAgents().length !== 1 ? 's' : ''
         }})</p-accordion-header
       >
       <p-accordion-content>
-        @if (freeAgents.length > 0) {
-          <p-table [value]="freeAgents" dataKey="golfer_id">
+        @if (freeAgents().length > 0) {
+          <p-table [value]="freeAgents()" dataKey="golfer_id">
             <ng-template #header>
               <tr>
                 <th>Golfer</th>

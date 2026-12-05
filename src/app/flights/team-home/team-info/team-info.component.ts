@@ -1,4 +1,4 @@
-import { Component, Input, ChangeDetectionStrategy, computed, input, output } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, input, output } from '@angular/core';
 import { DecimalPipe, LowerCasePipe } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { CardModule } from 'primeng/card';
@@ -38,7 +38,8 @@ export class TeamInfoComponent {
     const team = this.teamData();
     return flight && team ? { flight, team } : undefined;
   });
-  @Input() teamStandings: FlightStandingsTeam | undefined;
+  /** `undefined` until the standings load (or if the team has none). */
+  readonly teamStandings = input<FlightStandingsTeam>();
 
   getCaptainName(): string | undefined {
     const captain = this.teamData()?.golfers?.find((golfer) => golfer.role === 'Captain');
