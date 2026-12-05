@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Subject, of, throwError } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { DialogService } from 'primeng/dynamicdialog';
 
 import { TeamCreateComponent } from './team-create.component';
 import { TeamsService } from '../teams.service';
 import { GolfersService } from 'src/app/golfers/golfers.service';
+import { GolferRegistrationService } from 'src/app/golfers/golfer-registration.service';
 import { NotificationService } from 'src/app/notifications/notification.service';
 import { FlightDivision, FlightTeam } from 'src/app/shared/flight.model';
 import { Golfer, GolferAffiliation } from 'src/app/shared/golfer.model';
@@ -22,7 +23,7 @@ describe('TeamCreateComponent', () => {
     createGolfer: ReturnType<typeof vi.fn>;
     getAllGolfers: ReturnType<typeof vi.fn>;
   };
-  let dialogService: { open: ReturnType<typeof vi.fn> };
+  let golferRegistration: { open: ReturnType<typeof vi.fn> };
   let notifications: ReturnType<typeof mockNotificationService>;
 
   const division = (id: number, name: string) => ({ id, name }) as FlightDivision;
@@ -45,7 +46,7 @@ describe('TeamCreateComponent', () => {
       createGolfer: vi.fn(() => of({ id: 9, name: 'New Golfer' })),
       getAllGolfers: vi.fn(),
     };
-    dialogService = { open: vi.fn() };
+    golferRegistration = { open: vi.fn() };
     notifications = mockNotificationService();
 
     TestBed.configureTestingModule({
@@ -56,7 +57,12 @@ describe('TeamCreateComponent', () => {
         { provide: NotificationService, useValue: notifications },
       ],
     }).overrideComponent(TeamCreateComponent, {
-      set: { providers: [{ provide: DialogService, useValue: dialogService }] },
+      set: {
+        providers: [
+          { provide: DialogService, useValue: { open: vi.fn() } },
+          { provide: GolferRegistrationService, useValue: golferRegistration },
+        ],
+      },
     });
 
     fixture = TestBed.createComponent(TeamCreateComponent);
@@ -211,34 +217,8 @@ describe('TeamCreateComponent', () => {
     });
   });
 
-  describe('registering a golfer', () => {
-    it('creates the golfer from the dialog result and refreshes the golfer list', () => {
-      const onClose = new Subject<unknown>();
-      dialogService.open.mockReturnValue({ onClose });
-      component.onRegisterGolfer();
-
-      onClose.next({
-        name: 'New Golfer',
-        affiliation: GolferAffiliation.APL_RETIREE,
-        email: 'n@example.com',
-        phone: '',
-      });
-
-      expect(golfersService.createGolfer).toHaveBeenCalledWith(
-        'New Golfer',
-        GolferAffiliation.APL_RETIREE,
-        'n@example.com',
-        null,
-      );
-      expect(golfersService.getAllGolfers).toHaveBeenCalled();
-    });
-
-    it('does nothing when the dialog is cancelled', () => {
-      const onClose = new Subject<unknown>();
-      dialogService.open.mockReturnValue({ onClose });
-      component.onRegisterGolfer();
-      onClose.next(undefined);
-      expect(golfersService.createGolfer).not.toHaveBeenCalled();
-    });
+  it('opens Register Golfer from the shared dialog', () => {
+    component.onRegisterGolfer();
+    expect(golferRegistration.open).toHaveBeenCalled();
   });
 });
