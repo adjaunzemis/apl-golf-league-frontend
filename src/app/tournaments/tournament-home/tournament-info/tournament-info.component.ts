@@ -1,4 +1,4 @@
-import { Component, Input, ChangeDetectionStrategy, input, output } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { DatePipe, LowerCasePipe } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -19,24 +19,18 @@ export class TournamentInfoComponent {
   readonly retry = output();
 
   /** `undefined` while loading. */
-  @Input() info: TournamentInfo | undefined;
+  readonly info = input<TournamentInfo>();
 
   getAddressLine1(): string {
-    if (!this.info?.address) {
-      return '';
-    }
-    return this.info.address.split(',')[0];
+    return this.info()?.address?.split(',')[0] ?? '';
   }
 
   getAddressLine2(): string {
-    if (!this.info?.address) {
-      return '';
-    }
-    return this.info.address.split(',').slice(1).join(', ');
+    return this.info()?.address?.split(',').slice(1).join(', ') ?? '';
   }
 
   getScoringModes(): string {
-    const info = this.info;
+    const info = this.info();
     if (!info) {
       return '';
     }

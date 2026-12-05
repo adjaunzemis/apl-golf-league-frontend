@@ -17,17 +17,17 @@
             <div class="flex flex-col justify-stretch items-center w-full">
               <div class="text-xl font-semibold">{{ data.team.name }}</div>
               <div class="font-medium text-sm">{{ data.flight.name }} ({{ data.flight.year }})</div>
-              @if (teamStandings) {
+              @if (teamStandings(); as teamStandings) {
                 <div class="font-semibold text-sm pt-1">
                   Position: {{ teamStandings.position }} of {{ data.flight.num_teams }}
                 </div>
               }
-              @if (teamStandings) {
+              @if (teamStandings(); as teamStandings) {
                 <div class="font-normal text-sm">
                   Avg. Points: {{ teamStandings.avg_points | number: '1.2-2' }}
                 </div>
               }
-              @if (teamStandings) {
+              @if (teamStandings(); as teamStandings) {
                 <div class="font-normal text-sm">
                   Matches Played: {{ teamStandings.matches_played }}
                 </div>

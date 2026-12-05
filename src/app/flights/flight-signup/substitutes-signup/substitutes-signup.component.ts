@@ -1,7 +1,6 @@
 import {
   Component,
   inject,
-  Input,
   OnChanges,
   OnInit,
   SimpleChanges,
@@ -48,7 +47,7 @@ export class SubstitutesSignupComponent implements OnInit, OnChanges {
 
   readonly allowDelete = input(false);
 
-  @Input({ required: true }) substitutes!: FlightGolfer[];
+  readonly substitutes = input.required<FlightGolfer[]>();
 
   readonly golferOptions = input.required<Golfer[]>();
 

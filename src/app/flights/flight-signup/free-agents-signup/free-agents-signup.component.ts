@@ -1,7 +1,6 @@
 import {
   Component,
   inject,
-  Input,
   OnChanges,
   OnInit,
   SimpleChanges,
@@ -55,7 +54,7 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
 
   readonly allowDelete = input(false);
 
-  @Input({ required: true }) freeAgents!: FlightFreeAgentGolfer[] | TournamentFreeAgentGolfer[];
+  readonly freeAgents = input.required<FlightFreeAgentGolfer[] | TournamentFreeAgentGolfer[]>();
 
   readonly golferOptions = input.required<Golfer[]>();
 

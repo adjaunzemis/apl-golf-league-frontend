@@ -50,13 +50,13 @@
   <p-accordion>
     <p-accordion-panel [value]="0">
       <p-accordion-header class="font-semibold px-4 py-2"
-        >Roster ({{ substitutes.length }} golfer{{
-          substitutes.length !== 1 ? 's' : ''
+        >Roster ({{ substitutes().length }} golfer{{
+          substitutes().length !== 1 ? 's' : ''
         }})</p-accordion-header
       >
       <p-accordion-content>
-        @if (substitutes.length > 0) {
-          <p-table [value]="substitutes" dataKey="golfer_id">
+        @if (substitutes().length > 0) {
+          <p-table [value]="substitutes()" dataKey="golfer_id">
             <ng-template #header>
               <tr>
                 <th>Golfer</th>

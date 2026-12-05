@@ -2,7 +2,7 @@
   <div class="flex flex-col sm:flex-row sm:items-center px-4 pt-4">
     <span class="text-2xl font-semibold">Standings</span>
   </div>
-  @if (standings) {
+  @if (standings(); as standings) {
     <p-table
       #dt
       [value]="standings.teams"

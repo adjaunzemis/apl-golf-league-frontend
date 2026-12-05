@@ -1,4 +1,4 @@
-import { Component, Input, ChangeDetectionStrategy, output, input } from '@angular/core';
+import { Component, ChangeDetectionStrategy, output, input } from '@angular/core';
 
 import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
@@ -21,7 +21,7 @@ export class TournamentStandingsComponent {
   readonly retry = output();
 
   /** `undefined` while loading. */
-  @Input() standings: TournamentStandings | undefined;
+  readonly standings = input<TournamentStandings>();
   readonly teamSelected = output<number>();
 
   selectedTeam: TournamentStandingsTeam;
