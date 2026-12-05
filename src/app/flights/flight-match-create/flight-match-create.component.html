@@ -118,6 +118,13 @@
         </ng-template>
       </p-select>
 
+      @if (seasons.error()) {
+        <app-section-error
+          class="ml-2 w-auto"
+          message="Couldn't load seasons"
+          (retry)="seasons.retry()"
+        />
+      }
       @if (flightList.error()) {
         <app-section-error
           class="ml-2 w-auto"

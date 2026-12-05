@@ -15,6 +15,7 @@ import {
   apiError,
   fakeRequestState,
   mockNotificationService,
+  fakeSeasonsService,
 } from 'src/app/testing/component-testing';
 import {
   approveActions,
@@ -40,7 +41,10 @@ describe('LeagueDuesPaymentComponent', () => {
     affiliation: GolferAffiliation.APL_EMPLOYEE,
   });
 
+  let seasonsService: ReturnType<typeof fakeSeasonsService>;
+
   beforeEach(() => {
+    seasonsService = fakeSeasonsService([{ year: 2027, is_active: true }]);
     paypal = installFakePayPal();
     golfers = fakeRequestState();
     dues = fakeRequestState();
@@ -68,7 +72,7 @@ describe('LeagueDuesPaymentComponent', () => {
           provide: GolfersService,
           useValue: { allGolfers: golfers.state, getAllGolfers: vi.fn() },
         },
-        { provide: SeasonsService, useValue: { getActiveSeason: () => of({ year: 2027 }) } },
+        { provide: SeasonsService, useValue: seasonsService },
         { provide: NotificationService, useValue: notifications },
         { provide: DynamicDialogRef, useValue: dialogRef },
         { provide: DynamicDialogConfig, useValue: {} },
@@ -199,6 +203,22 @@ describe('LeagueDuesPaymentComponent', () => {
     (alert.querySelector('button') as HTMLButtonElement).click();
     expect(paymentInfo.state.retry).toHaveBeenCalled();
     expect(dues.state.retry).not.toHaveBeenCalled(); // only the list that failed
+  });
+
+  it("shows the same error and blocks payment when the seasons can't load", async () => {
+    const el: HTMLElement = fixture.nativeElement;
+    seasonsService.start();
+    seasonsService.fail();
+    fixture.detectChanges();
+    const alert = el.querySelector('[role="alert"]')!;
+    expect(alert.textContent).toContain("Couldn't load dues details");
+
+    const actions = clickActions();
+    await paypal.config().onClick!({}, actions);
+    expect(actions.reject).toHaveBeenCalled();
+
+    (alert.querySelector('button') as HTMLButtonElement).click();
+    expect(seasonsService.seasons.retry).toHaveBeenCalled();
   });
 
   describe('PayPal buttons', () => {

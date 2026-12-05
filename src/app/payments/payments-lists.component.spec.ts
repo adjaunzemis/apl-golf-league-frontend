@@ -1,14 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Type } from '@angular/core';
 import { MessageService } from 'primeng/api';
-import { of } from 'rxjs';
 
 import { LeagueDuesPaymentsListComponent } from './league-dues-payments-list/league-dues-payments-list.component';
 import { TournamentEntryFeePaymentsListComponent } from './tournament-entry-fee-payments-list/tournament-entry-fee-payments-list.component';
 import { PaymentsService } from './payments.service';
 import { SeasonsService } from '../seasons/seasons.service';
 import { TournamentsService } from '../tournaments/tournaments.service';
-import { FakeRequestState, fakeRequestState } from '../testing/component-testing';
+import {
+  FakeRequestState,
+  fakeRequestState,
+  fakeSeasonsService,
+} from '../testing/component-testing';
 
 /**
  * Rendering tests for the Treasury payment tables. These broke silently once (#287): PrimeNG 22
@@ -68,7 +71,7 @@ describe.each([
         },
         {
           provide: SeasonsService,
-          useValue: { getSeasons: () => of([season]), getActiveSeason: () => of(season) },
+          useValue: fakeSeasonsService([season]),
         },
         {
           provide: TournamentsService,

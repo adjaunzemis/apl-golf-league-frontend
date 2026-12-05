@@ -1,15 +1,14 @@
 import {
   Component,
   inject,
-  OnDestroy,
-  OnInit,
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
+  effect,
+  signal,
+  untracked,
 } from '@angular/core';
-
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
-import { combineLatest, Subscription } from 'rxjs';
+import { ActivatedRoute, Params } from '@angular/router';
 import { CardModule } from 'primeng/card';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
@@ -25,6 +24,7 @@ import { TournamentsService } from 'src/app/tournaments/tournaments.service';
 import { GolferRoundsComponent } from './golfer-rounds/golfer-rounds.component';
 import { GolferHandicapComponent } from './golfer-handicap/golfer-handicap.component';
 import { GolferStatisticsComponent } from './golfer-statistics/golfer-statistics.component';
+import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 @Component({
   selector: 'app-golfer-home',
@@ -41,11 +41,10 @@ import { GolferStatisticsComponent } from './golfer-statistics/golfer-statistics
     GolferRoundsComponent,
     GolferHandicapComponent,
     GolferStatisticsComponent,
+    SectionErrorComponent,
   ],
 })
-export class GolferHomeComponent implements OnInit, OnDestroy {
-  private cdr = inject(ChangeDetectorRef);
-
+export class GolferHomeComponent {
   golferId: number;
 
   private golfersService = inject(GolfersService);
@@ -56,11 +55,10 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
   readonly statistics = this.golfersService.golferStatistics;
   readonly rounds = this.roundsService.rounds;
 
-  private dataSub: Subscription;
-  seasons: Season[];
-  selectedSeason: Season | undefined;
-
   private seasonsService = inject(SeasonsService);
+  readonly seasons = this.seasonsService.seasons;
+  readonly selectedSeason = signal<Season | undefined>(undefined);
+
   private flightsService = inject(FlightsService);
   /** The season's flights, for team logos. */
   readonly flightList = this.flightsService.list;
@@ -69,56 +67,61 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
   readonly tournamentList = this.tournamentsService.list;
 
   private route = inject(ActivatedRoute);
+  private readonly queryParams = toSignal(this.route.queryParams);
 
-  ngOnInit(): void {
+  constructor() {
     // The service outlives this page; don't show the previously viewed golfer while this one loads.
     this.golfersService.resetGolferDetails();
     this.roundsService.resetRounds();
+    this.seasonsService.getSeasons();
 
-    this.dataSub = combineLatest([
-      this.seasonsService.getSeasons(),
-      this.route.queryParams,
-    ]).subscribe(([seasons, params]) => {
-      this.cdr.markForCheck();
-      this.seasons = [...seasons];
-
-      const newGolferId = params['id'] ? +params['id'] : null;
-      const yearFromUrl = params['year'] ? +params['year'] : null;
-
-      let seasonChanged = false;
-      let golferChanged = false;
-
-      if (newGolferId && this.golferId !== newGolferId) {
-        this.golferId = newGolferId;
-        golferChanged = true;
-      }
-
-      if (yearFromUrl) {
-        if (!this.selectedSeason || this.selectedSeason.year !== yearFromUrl) {
-          this.selectedSeason = this.seasons.find((s) => s.year === yearFromUrl);
-          seasonChanged = true;
-        }
-      } else if (!this.selectedSeason) {
-        this.selectedSeason = this.seasons.find((s) => s.is_active);
-        seasonChanged = true;
-      }
-
-      if (golferChanged) {
-        const prevSunday = this.getActiveHandicapDeadline(new Date());
-        this.golfersService.getGolfer(this.golferId, prevSunday);
-      }
-
-      if (golferChanged || seasonChanged) {
-        this.getSelectedSeasonData();
+    // The golfer loads from the URL straight away; the season's data once the season list is in.
+    effect(() => {
+      const params = this.queryParams();
+      const seasons = this.seasons.value();
+      if (params) {
+        untracked(() => this.applyUrl(params, seasons));
       }
     });
   }
 
-  ngOnDestroy(): void {
-    if (this.dataSub) this.dataSub.unsubscribe();
+  private applyUrl(params: Params, seasons: Season[] | undefined): void {
+    const newGolferId = params['id'] ? +params['id'] : null;
+    const yearFromUrl = params['year'] ? +params['year'] : null;
+
+    let seasonChanged = false;
+    let golferChanged = false;
+
+    if (newGolferId && this.golferId !== newGolferId) {
+      this.golferId = newGolferId;
+      golferChanged = true;
+    }
+
+    if (seasons) {
+      const selected = this.selectedSeason();
+      if (yearFromUrl) {
+        if (!selected || selected.year !== yearFromUrl) {
+          this.selectedSeason.set(seasons.find((s) => s.year === yearFromUrl));
+          seasonChanged = true;
+        }
+      } else if (!selected) {
+        this.selectedSeason.set(seasons.find((s) => s.is_active));
+        seasonChanged = true;
+      }
+    }
+
+    if (golferChanged) {
+      const prevSunday = this.getActiveHandicapDeadline(new Date());
+      this.golfersService.getGolfer(this.golferId, prevSunday);
+    }
+
+    if (golferChanged || seasonChanged) {
+      this.getSelectedSeasonData();
+    }
   }
 
-  onSeasonSelected(): void {
+  onSeasonSelected(season: Season): void {
+    this.selectedSeason.set(season);
     this.getSelectedSeasonData();
   }
 
@@ -129,20 +132,19 @@ export class GolferHomeComponent implements OnInit, OnDestroy {
   }
 
   private getSelectedSeasonData(): void {
-    if (this.golferId && this.selectedSeason) {
-      console.log(
-        `[GolferHomeComponent] Fetching golfer data for year=${this.selectedSeason.year}`,
-      );
+    const season = this.selectedSeason();
+    if (this.golferId && season) {
+      console.log(`[GolferHomeComponent] Fetching golfer data for year=${season.year}`);
 
       // Back to "not loaded" so each section shows its skeleton until its own data arrives.
       // (Sections backed by a service RequestState do this themselves when requested.)
 
-      this.golfersService.getGolferTeamData(this.golferId, this.selectedSeason.year);
-      this.golfersService.getGolferHandicapScoringRecord(this.golferId, this.selectedSeason.year);
-      this.golfersService.getGolferStatistics(this.golferId, this.selectedSeason.year);
-      this.roundsService.getRounds(this.golferId, this.selectedSeason.year);
-      this.flightsService.getList(this.selectedSeason.year);
-      this.tournamentsService.getList(this.selectedSeason.year);
+      this.golfersService.getGolferTeamData(this.golferId, season.year);
+      this.golfersService.getGolferHandicapScoringRecord(this.golferId, season.year);
+      this.golfersService.getGolferStatistics(this.golferId, season.year);
+      this.roundsService.getRounds(this.golferId, season.year);
+      this.flightsService.getList(season.year);
+      this.tournamentsService.getList(season.year);
     }
   }
 }

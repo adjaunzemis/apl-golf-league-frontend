@@ -28,7 +28,8 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
 export class OfficersDashboardComponent implements OnChanges {
   private officersService = inject(OfficersService);
 
-  readonly season = input.required<Season>();
+  /** The season to show; `undefined` while the season list loads. */
+  readonly season = input.required<Season | undefined>();
 
   /** The season's officers. (Not `list`: the template has a `#list` ref.) */
   readonly officerList = this.officersService.officers;

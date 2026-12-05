@@ -16,6 +16,7 @@ import {
   apiError,
   fakeRequestState,
   mockNotificationService,
+  fakeSeasonsService,
 } from 'src/app/testing/component-testing';
 import {
   approveActions,
@@ -73,7 +74,10 @@ describe('TournamentEntryFeePaymentComponent', () => {
           provide: GolfersService,
           useValue: { allGolfers: golfers.state, getAllGolfers: vi.fn() },
         },
-        { provide: SeasonsService, useValue: { getActiveSeason: () => of({ year: 2027 }) } },
+        {
+          provide: SeasonsService,
+          useValue: fakeSeasonsService([{ year: 2027, is_active: true }]),
+        },
         { provide: NotificationService, useValue: notifications },
         { provide: DynamicDialogRef, useValue: dialogRef },
         { provide: DynamicDialogConfig, useValue: {} },

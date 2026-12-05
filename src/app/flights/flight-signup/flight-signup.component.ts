@@ -1,15 +1,13 @@
 import {
   Component,
   inject,
-  OnDestroy,
-  OnInit,
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
+  effect,
+  untracked,
   computed,
 } from '@angular/core';
 import { DatePipe, NgClass } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { Subscription } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DataViewModule } from 'primeng/dataview';
@@ -20,7 +18,6 @@ import { TagModule } from 'primeng/tag';
 import { FlightsService } from '../flights.service';
 import { FlightInfo, FlightTeam } from 'src/app/shared/flight.model';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
-import { Season } from 'src/app/shared/season.model';
 import { TeamCreateComponent } from 'src/app/teams/team-create/team-create.component';
 import { SubstitutesSignupComponent } from './substitutes-signup/substitutes-signup.component';
 import { FlightInfoComponent } from '../flight-home/flight-info/flight-info.component';
@@ -55,9 +52,7 @@ import { retryFailed } from 'src/app/shared/request-state';
     FreeAgentsSignupComponent,
   ],
 })
-export class FlightSignupComponent implements OnInit, OnDestroy {
-  private cdr = inject(ChangeDetectorRef);
-
+export class FlightSignupComponent {
   currentDate = new Date();
 
   private golfersService = inject(GolfersService);
@@ -81,10 +76,10 @@ export class FlightSignupComponent implements OnInit, OnDestroy {
   readonly flightFreeAgents = this.flightsService.freeAgents;
   readonly flightDivisions = this.flightsService.divisions;
 
-  season!: Season;
-
-  private activeSeasonSub: Subscription;
   private seasonsService = inject(SeasonsService);
+  readonly seasons = this.seasonsService.seasons;
+  /** Sign-ups are for the active season; `undefined` until the season list loads. */
+  readonly season = this.seasonsService.activeSeason;
 
   private authService = inject(AuthService);
   readonly isUserAdmin = computed(() => !!this.authService.user()?.is_admin);
@@ -92,20 +87,16 @@ export class FlightSignupComponent implements OnInit, OnDestroy {
 
   selectedTeam: FlightTeam | null = null;
 
-  ngOnInit(): void {
+  constructor() {
     this.golfersService.getAllGolfers();
+    this.seasonsService.getSeasons();
 
-    this.activeSeasonSub = this.seasonsService.getActiveSeason().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.season = result;
-      this.flightsService.getList(result.year);
+    effect(() => {
+      const season = this.season();
+      if (season) {
+        untracked(() => this.flightsService.getList(season.year));
+      }
     });
-
-    this.seasonsService.getActiveSeason();
-  }
-
-  ngOnDestroy(): void {
-    this.activeSeasonSub.unsubscribe();
   }
 
   getEarliestSignupDate(): Date {

@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Type, WritableSignal, signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
 
 import { FlightSignupComponent } from 'src/app/flights/flight-signup/flight-signup.component';
 import { TournamentSignupComponent } from 'src/app/tournaments/tournament-signup/tournament-signup.component';
@@ -12,7 +11,11 @@ import { GolfersService } from 'src/app/golfers/golfers.service';
 import { AuthService } from 'src/app/auth/auth.service';
 import { User } from 'src/app/shared/user.model';
 import { Golfer } from 'src/app/shared/golfer.model';
-import { FakeRequestState, fakeRequestState } from 'src/app/testing/component-testing';
+import {
+  FakeRequestState,
+  fakeRequestState,
+  fakeSeasonsService,
+} from 'src/app/testing/component-testing';
 
 /**
  * Sign-up pages: once an event is picked, its teams and divisions cards show their own skeletons
@@ -48,9 +51,11 @@ describe.each([
   /** Delivers a response for one of the service's lists ('List', 'Teams', ...). */
   let respond: (list: string, rows: object[]) => void;
   let user: WritableSignal<User | null>;
+  let seasonsService: ReturnType<typeof fakeSeasonsService>;
 
   beforeEach(() => {
     user = signal<User | null>(null);
+    seasonsService = fakeSeasonsService([{ year: 2027, is_active: true }]);
     golfers = fakeRequestState();
     const mock: Record<string, unknown> = {};
     const lists: Record<string, (rows: object[]) => void> = {};
@@ -67,7 +72,7 @@ describe.each([
       providers: [
         provideRouter([]),
         { provide: service, useValue: mock },
-        { provide: SeasonsService, useValue: { getActiveSeason: () => of({ year: 2027 }) } },
+        { provide: SeasonsService, useValue: seasonsService },
         {
           provide: GolfersService,
           useValue: { getAllGolfers: vi.fn(), allGolfers: golfers.state },
@@ -141,5 +146,15 @@ describe.each([
     fixture.detectChanges();
     pick('Closed');
     expect(busy('Loading teams')).not.toBeNull();
+  });
+
+  it("shows an error with Retry in place of the list when the seasons can't load", () => {
+    seasonsService.start();
+    seasonsService.fail();
+    fixture.detectChanges();
+    const alert = el.querySelector('[role="alert"]')!;
+    expect(alert.textContent).toContain("Couldn't load seasons");
+    (alert.querySelector('button') as HTMLButtonElement).click();
+    expect(seasonsService.seasons.retry).toHaveBeenCalled();
   });
 });

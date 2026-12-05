@@ -22,6 +22,9 @@
       ) {
         <small class="text-red-500"> Select a tournament </small>
       }
+      @if (seasons.error()) {
+        <app-section-error message="Couldn't load seasons" (retry)="seasons.retry()" />
+      }
       @if (tournamentList.error()) {
         <app-section-error message="Couldn't load tournaments" (retry)="tournamentList.retry()" />
       }

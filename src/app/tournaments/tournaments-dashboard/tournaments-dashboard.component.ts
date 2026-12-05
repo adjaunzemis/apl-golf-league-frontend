@@ -39,7 +39,8 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
   ],
 })
 export class TournamentsDashboardComponent implements OnChanges {
-  readonly season = input.required<Season>();
+  /** The season to show; `undefined` while the season list loads. */
+  readonly season = input.required<Season | undefined>();
 
   private tournamentsService = inject(TournamentsService);
   /** The season's tournaments, from TournamentsService. */
@@ -62,7 +63,8 @@ export class TournamentsDashboardComponent implements OnChanges {
 
   getName(tournament: TournamentInfo): string {
     let name = tournament.name;
-    if (!this.season().is_active) {
+    const season = this.season();
+    if (season && !season.is_active) {
       name += ` (${tournament.year})`;
     }
     return name;

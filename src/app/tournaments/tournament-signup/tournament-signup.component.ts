@@ -1,15 +1,13 @@
 import {
   Component,
   inject,
-  OnDestroy,
-  OnInit,
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
+  effect,
+  untracked,
   computed,
 } from '@angular/core';
 import { DatePipe, NgClass } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { Subscription } from 'rxjs';
 import { CardModule } from 'primeng/card';
 import { DataViewModule } from 'primeng/dataview';
 import { CardListSkeletonComponent } from 'src/app/shared/skeleton/card-list-skeleton.component';
@@ -20,7 +18,6 @@ import { TagModule } from 'primeng/tag';
 import { TournamentsService } from '../tournaments.service';
 import { TournamentInfo, TournamentTeam } from 'src/app/shared/tournament.model';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
-import { Season } from 'src/app/shared/season.model';
 import { Golfer } from 'src/app/shared/golfer.model';
 import { GolfersService } from 'src/app/golfers/golfers.service';
 import { AuthService } from 'src/app/auth/auth.service';
@@ -52,9 +49,7 @@ import { FreeAgentsSignupComponent } from 'src/app/flights/flight-signup/free-ag
     FreeAgentsSignupComponent,
   ],
 })
-export class TournamentSignupComponent implements OnInit, OnDestroy {
-  private cdr = inject(ChangeDetectorRef);
-
+export class TournamentSignupComponent {
   currentDate = new Date();
 
   private golfersService = inject(GolfersService);
@@ -79,10 +74,10 @@ export class TournamentSignupComponent implements OnInit, OnDestroy {
   readonly tournamentFreeAgents = this.tournamentsService.freeAgents;
   readonly tournamentDivisions = this.tournamentsService.divisions;
 
-  season!: Season;
-
-  private activeSeasonSub: Subscription;
   private seasonsService = inject(SeasonsService);
+  readonly seasons = this.seasonsService.seasons;
+  /** Sign-ups are for the active season; `undefined` until the season list loads. */
+  readonly season = this.seasonsService.activeSeason;
 
   private authService = inject(AuthService);
   readonly isUserAdmin = computed(() => !!this.authService.user()?.is_admin);
@@ -90,20 +85,16 @@ export class TournamentSignupComponent implements OnInit, OnDestroy {
 
   selectedTeam: TournamentTeam | null = null;
 
-  ngOnInit(): void {
+  constructor() {
     this.golfersService.getAllGolfers();
+    this.seasonsService.getSeasons();
 
-    this.activeSeasonSub = this.seasonsService.getActiveSeason().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.season = result;
-      this.tournamentsService.getList(result.year);
+    effect(() => {
+      const season = this.season();
+      if (season) {
+        untracked(() => this.tournamentsService.getList(season.year));
+      }
     });
-
-    this.seasonsService.getActiveSeason();
-  }
-
-  ngOnDestroy(): void {
-    this.activeSeasonSub.unsubscribe();
   }
 
   getEarliestSignupDate(): Date {

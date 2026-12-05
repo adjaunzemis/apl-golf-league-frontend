@@ -15,11 +15,12 @@
         <span class="text-lg font-semibold">Season</span>
         <p-select
           class="ring-1 ring-gray-300 text-center ml-4"
-          [options]="seasons"
-          [(ngModel)]="selectedSeason"
+          [options]="seasons()"
+          [loading]="seasonList.loading()"
+          [ngModel]="selectedSeason()"
           optionLabel="year"
           placeholder="Season"
-          (onChange)="onSeasonChange()"
+          (onChange)="onSeasonChange($event.value)"
         >
           <ng-template #selectedItem let-selectedOption>
             @if (selectedOption) {
@@ -227,7 +228,9 @@
       <ng-template #emptymessage>
         <tr>
           <td colspan="8">
-            @if (paymentList.error()) {
+            @if (seasonList.error()) {
+              <app-section-error message="Couldn't load seasons" (retry)="seasonList.retry()" />
+            } @else if (paymentList.error()) {
               <app-section-error message="Couldn't load payments" (retry)="paymentList.retry()" />
             } @else if (isLoading) {
               <app-table-skeleton [rows]="8" [cols]="8" [header]="false" label="Loading payments" />

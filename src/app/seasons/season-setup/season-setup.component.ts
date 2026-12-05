@@ -5,7 +5,10 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   computed,
+  effect,
+  linkedSignal,
   signal,
+  untracked,
 } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
@@ -51,14 +54,22 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
 })
 export class SeasonSetupComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
-  seasons: Season[] = [];
+  private seasonsService = inject(SeasonsService);
+  /** The season list, from SeasonsService; refreshed in place after a create or activate. */
+  readonly seasonList = this.seasonsService.seasons;
+  /** Seasons for the table and year picker, newest first. */
+  readonly seasons = computed(() =>
+    [...(this.seasonList.value() ?? [])].sort((a, b) => b.year - a.year),
+  );
   newSeasonYear: number = new Date().getFullYear() + 1;
-  loading = false;
-  /** The seasons failed to load; the table shows an error with Retry. */
-  seasonsError = false;
 
   // Officer Management
-  selectedYearForOfficers: number;
+  /** The year whose officers are shown: the active season's until another is picked. */
+  readonly selectedYearForOfficers = linkedSignal<Season[], number | undefined>({
+    source: this.seasons,
+    computation: (seasons, previous) =>
+      previous?.value ?? (seasons.find((s) => s.is_active) ?? seasons[0])?.year,
+  });
   committees = Object.values(Committee);
   displayOfficerDialog = false;
   editingOfficer: Officer | null = null;
@@ -70,7 +81,6 @@ export class SeasonSetupComponent implements OnInit {
     { type: 'Senior', amount: 30 },
   ];
 
-  private seasonsService = inject(SeasonsService);
   private officersService = inject(OfficersService);
   /** The selected year's officers, from OfficersService. */
   readonly officerList = this.officersService.officers;
@@ -87,37 +97,23 @@ export class SeasonSetupComponent implements OnInit {
   readonly golfers = computed(() => this.golfersService.allGolfers.value() ?? []);
   private notificationService = inject(NotificationService);
 
-  ngOnInit(): void {
-    this.loadSeasons();
-    this.golfersService.getAllGolfers();
-  }
-
-  loadSeasons(): void {
-    this.loading = true;
-    this.seasonsError = false;
-    this.seasonsService.getSeasons().subscribe({
-      next: (seasons) => {
-        this.cdr.markForCheck();
-        this.seasons = [...seasons].sort((a, b) => b.year - a.year);
-        if (this.seasons.length > 0 && !this.selectedYearForOfficers) {
-          const active = this.seasons.find((s) => s.is_active) || this.seasons[0];
-          this.selectedYearForOfficers = active.year;
-          this.loadOfficers();
-        }
-        this.loading = false;
-      },
-      // The error interceptor has shown the reason; the table offers Retry.
-      error: () => {
-        this.cdr.markForCheck();
-        this.seasonsError = true;
-        this.loading = false;
-      },
+  constructor() {
+    // Show the selected year's officers: the active season's once the list loads, then each pick.
+    effect(() => {
+      const year = this.selectedYearForOfficers();
+      if (year) {
+        untracked(() => this.loadOfficers(year));
+      }
     });
   }
 
-  loadOfficers(): void {
-    if (!this.selectedYearForOfficers) return;
-    this.officersService.getOfficersList(this.selectedYearForOfficers);
+  ngOnInit(): void {
+    this.seasonsService.getSeasons();
+    this.golfersService.getAllGolfers();
+  }
+
+  private loadOfficers(year: number): void {
+    this.officersService.getOfficersList(year);
     this.officersRequested.set(true);
   }
 
@@ -127,7 +123,6 @@ export class SeasonSetupComponent implements OnInit {
       next: () => {
         this.cdr.markForCheck();
         this.notificationService.showSuccess('Success', `Season ${this.newSeasonYear} created`);
-        this.loadSeasons();
       },
       error: (err) => {
         this.cdr.markForCheck();
@@ -141,7 +136,6 @@ export class SeasonSetupComponent implements OnInit {
       next: () => {
         this.cdr.markForCheck();
         this.notificationService.showSuccess('Success', `Season ${year} is now active`);
-        this.loadSeasons();
       },
       error: () => {
         this.cdr.markForCheck();
@@ -154,7 +148,7 @@ export class SeasonSetupComponent implements OnInit {
   showAddOfficerDialog(): void {
     this.editingOfficer = null;
     this.newOfficer = {
-      year: this.selectedYearForOfficers,
+      year: this.selectedYearForOfficers(),
       committee: Committee.LEAGUE,
     };
     this.displayOfficerDialog = true;

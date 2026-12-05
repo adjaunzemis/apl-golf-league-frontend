@@ -6,14 +6,14 @@ import { SelectModule } from 'primeng/select';
 import {
   Component,
   ElementRef,
-  OnDestroy,
   OnInit,
   inject,
   ChangeDetectionStrategy,
   viewChild,
-  ChangeDetectorRef,
   signal,
   computed,
+  effect,
+  untracked,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -27,7 +27,7 @@ import {
 } from '@angular/forms';
 import { AutoCompleteCompleteEvent } from 'primeng/autocomplete';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
-import { Subscription, finalize } from 'rxjs';
+import { finalize } from 'rxjs';
 
 import { NotificationService } from 'src/app/notifications/notification.service';
 import { PaymentsService } from '../payments.service';
@@ -38,6 +38,7 @@ import {
 } from '../../shared/payment.model';
 import { GolfersService } from '../../golfers/golfers.service';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
+import { retryFailed } from 'src/app/shared/request-state';
 import { PayPalNamespace } from '../paypal.model';
 import { isDuplicateGolferRow, uniqueGolfersValidator } from '../payment-validation';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
@@ -64,8 +65,7 @@ type GolferPaymentForm = FormGroup<{
     SectionErrorComponent,
   ],
 })
-export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
-  private cdr = inject(ChangeDetectorRef);
+export class LeagueDuesPaymentComponent implements OnInit {
   readonly paypalElement = viewChild.required<ElementRef>('paypal');
 
   public ref = inject(DynamicDialogRef);
@@ -76,8 +76,9 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
   private golfersService = inject(GolfersService);
   private seasonsService = inject(SeasonsService);
 
+  /** The active season's year, for the payment records; 0 until the season list loads. */
   year = 0;
-  private seasonsSub: Subscription;
+  private readonly seasons = this.seasonsService.seasons;
 
   /** Dues amounts and existing payment records for this season, from PaymentsService. */
   readonly duesAmounts = this.paymentsService.leagueDues;
@@ -88,8 +89,10 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
   private readonly paymentInfoLoaded = computed(
     () => this.requested() && !!this.duesPaymentInfo.value(),
   );
-  /** Either list failed to load; payment is blocked until a retry succeeds. */
-  readonly loadError = computed(() => this.duesAmounts.error() || this.duesPaymentInfo.error());
+  /** The seasons or either list failed to load; payment is blocked until a retry succeeds. */
+  readonly loadError = computed(
+    () => this.seasons.error() || this.duesAmounts.error() || this.duesPaymentInfo.error(),
+  );
 
   readonly leagueDuesFlight = computed(() => this.duesAmount('Flight Dues'));
   readonly leagueDuesTournamentOnly = computed(() => this.duesAmount('Tournament-Only Dues'));
@@ -116,8 +119,7 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
 
   /** Retries whichever list failed. */
   retryLoad(): void {
-    if (this.duesAmounts.error()) this.duesAmounts.retry();
-    if (this.duesPaymentInfo.error()) this.duesPaymentInfo.retry();
+    retryFailed(this.seasons, this.duesAmounts, this.duesPaymentInfo);
   }
 
   private duesAmount(type: string): number {
@@ -127,19 +129,26 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
   /** True while an approved PayPal payment is being saved to our database. */
   readonly recordingPayment = signal(false);
 
+  constructor() {
+    // Dues are for the active season: load its lists once the season list is in.
+    effect(() => {
+      const season = this.seasonsService.activeSeason();
+      if (season) {
+        untracked(() => {
+          this.year = season.year;
+          this.paymentsService.getLeagueDuesList(season.year);
+          this.paymentsService.getLeagueDuesPaymentInfoList(season.year);
+          this.requested.set(true);
+        });
+      }
+    });
+  }
+
   ngOnInit(): void {
     this.golfersService.getAllGolfers();
+    this.seasonsService.getSeasons();
 
     this.addNewGolferPaymentForm();
-
-    this.seasonsSub = this.seasonsService.getActiveSeason().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.year = result.year;
-
-      this.paymentsService.getLeagueDuesList(this.year);
-      this.paymentsService.getLeagueDuesPaymentInfoList(this.year);
-      this.requested.set(true);
-    });
 
     // Configure PayPal buttons
     paypal
@@ -290,10 +299,6 @@ export class LeagueDuesPaymentComponent implements OnInit, OnDestroy {
         },
       })
       .render(this.paypalElement().nativeElement);
-  }
-
-  ngOnDestroy(): void {
-    this.seasonsSub.unsubscribe();
   }
 
   /**

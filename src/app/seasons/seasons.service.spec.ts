@@ -1,7 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 
 import { SeasonsService } from './seasons.service';
-import { api, collect, setupServiceTest } from '../testing/service-testing';
+import { api, setupServiceTest } from '../testing/service-testing';
 
 describe('SeasonsService', () => {
   let service: SeasonsService;
@@ -11,25 +11,48 @@ describe('SeasonsService', () => {
     { year: 2026, is_active: true },
   ];
 
-  beforeEach(() => {
-    vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    ({ service, http } = setupServiceTest(SeasonsService));
-  });
-  afterEach(() => {
-    http.verify();
-    vi.restoreAllMocks();
+  beforeEach(() => ({ service, http } = setupServiceTest(SeasonsService)));
+  afterEach(() => http.verify());
+
+  describe('getSeasons', () => {
+    it('GET seasons/, tracking loading and holding the list', () => {
+      expect(service.seasons.value()).toBeUndefined();
+      service.getSeasons();
+      expect(service.seasons.loading()).toBe(true);
+      http.expectOne(api('seasons/')).flush(seasons);
+      expect(service.seasons.value()).toEqual(seasons);
+      expect(service.seasons.loading()).toBe(false);
+    });
+
+    it('fetches once: later calls do nothing while the list is loading or loaded', () => {
+      service.getSeasons();
+      service.getSeasons();
+      http.expectOne(api('seasons/')).flush(seasons);
+      service.getSeasons();
+      http.expectNone(api('seasons/'));
+    });
+
+    it('flags an error, and the next call tries again', () => {
+      service.getSeasons();
+      http.expectOne(api('seasons/')).flush(null, { status: 500, statusText: 'Error' });
+      expect(service.seasons.error()).toBe(true);
+
+      service.getSeasons();
+      http.expectOne(api('seasons/')).flush(seasons);
+      expect(service.seasons.error()).toBe(false);
+      expect(service.seasons.value()).toEqual(seasons);
+    });
   });
 
-  it('getSeasons: fetches once, then serves from cache', () => {
-    const first = collect(service.getSeasons());
+  it('activeSeason: undefined until the list loads, then the active season from it', () => {
+    expect(service.activeSeason()).toBeUndefined();
+    service.getSeasons();
     http.expectOne(api('seasons/')).flush(seasons);
-    const second = collect(service.getSeasons());
-    expect(first).toEqual([seasons]);
-    expect(second).toEqual([seasons]);
+    expect(service.activeSeason()).toEqual(seasons[1]);
   });
 
-  it('createSeason: POST and invalidate the cached list', () => {
-    service.getSeasons().subscribe();
+  it('createSeason: POST, then refresh the list in place', () => {
+    service.getSeasons();
     http.expectOne(api('seasons/')).flush(seasons);
 
     service.createSeason(2027).subscribe();
@@ -38,44 +61,25 @@ describe('SeasonsService', () => {
     expect(post.request.body).toEqual({ year: 2027 });
     post.flush({ year: 2027 });
 
-    service.getSeasons().subscribe();
+    expect(service.seasons.value()).toEqual(seasons); // still showing while it refreshes
+    const withNew = [...seasons, { year: 2027, is_active: false }];
+    http.expectOne(api('seasons/')).flush(withNew);
+    expect(service.seasons.value()).toEqual(withNew);
+  });
+
+  it('setActiveSeason: PATCH seasons/active/:year, then refresh so activeSeason follows', () => {
+    service.getSeasons();
     http.expectOne(api('seasons/')).flush(seasons);
-  });
 
-  describe('getActiveSeason', () => {
-    it('fetches seasons/active/ when nothing is cached, then caches it', () => {
-      const first = collect(service.getActiveSeason());
-      http.expectOne(api('seasons/active/')).flush({ year: 2026 });
-      const second = collect(service.getActiveSeason());
-      expect(first).toEqual([{ year: 2026 }]);
-      expect(second).toEqual([{ year: 2026 }]);
-    });
-
-    it('uses the cached season list when it has an active season', () => {
-      service.getSeasons().subscribe();
-      http.expectOne(api('seasons/')).flush(seasons);
-      expect(collect(service.getActiveSeason())).toEqual([seasons[1]]);
-    });
-  });
-
-  it('setActiveSeason: PATCH seasons/active/:year and use the result as the active season', () => {
     service.setActiveSeason(2025).subscribe();
     const patch = http.expectOne(api('seasons/active/2025'));
     expect(patch.request.method).toBe('PATCH');
     patch.flush({ year: 2025, is_active: true });
-    expect(collect(service.getActiveSeason())).toEqual([{ year: 2025, is_active: true }]);
-  });
 
-  describe('getSeason', () => {
-    it('serves a cached season (year may arrive as a string from route params)', () => {
-      service.getSeasons().subscribe();
-      http.expectOne(api('seasons/')).flush(seasons);
-      expect(collect(service.getSeason('2025' as unknown as number))).toEqual([seasons[0]]);
-    });
-
-    it('fetches seasons/:year when not cached', () => {
-      service.getSeason(2020).subscribe();
-      http.expectOne(api('seasons/2020')).flush({ year: 2020 });
-    });
+    http.expectOne(api('seasons/')).flush([
+      { year: 2025, is_active: true },
+      { year: 2026, is_active: false },
+    ]);
+    expect(service.activeSeason()?.year).toBe(2025);
   });
 });

@@ -1,11 +1,13 @@
 import {
   Component,
-  OnInit,
   inject,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  computed,
+  effect,
   linkedSignal,
   signal,
+  untracked,
 } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
@@ -52,7 +54,7 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './league-dues-payments-list.component.css',
 })
-export class LeagueDuesPaymentsListComponent implements OnInit {
+export class LeagueDuesPaymentsListComponent {
   private cdr = inject(ChangeDetectorRef);
   private paymentsService = inject(PaymentsService);
   private seasonsService = inject(SeasonsService);
@@ -69,8 +71,15 @@ export class LeagueDuesPaymentsListComponent implements OnInit {
   );
   clonedPayments: Record<string, LeagueDuesPaymentData> = {};
 
-  seasons: Season[] = [];
-  selectedSeason: Season | null = null;
+  readonly seasonList = this.seasonsService.seasons;
+  /** Seasons for the dropdown, newest first. */
+  readonly seasons = computed(() =>
+    [...(this.seasonList.value() ?? [])].sort((a, b) => b.year - a.year),
+  );
+  /** The season shown: the active one until another is picked. */
+  readonly selectedSeason = linkedSignal<Season | undefined>(() =>
+    this.seasonsService.activeSeason(),
+  );
 
   /** Waiting for this season's payments (first load or refresh). */
   get isLoading(): boolean {
@@ -92,28 +101,27 @@ export class LeagueDuesPaymentsListComponent implements OnInit {
     { label: 'Cash Or Check', value: 'Cash Or Check' },
   ];
 
-  ngOnInit(): void {
-    this.seasonsService.getSeasons().subscribe((seasons) => {
-      this.cdr.markForCheck();
-      this.seasons = seasons.sort((a, b) => b.year - a.year);
-      this.seasonsService.getActiveSeason().subscribe((activeSeason) => {
-        this.cdr.markForCheck();
-        this.selectedSeason = activeSeason;
-        this.fetchPayments();
-      });
+  constructor() {
+    this.seasonsService.getSeasons();
+
+    // Show the active season's payments once the season list is in.
+    effect(() => {
+      if (this.seasonsService.activeSeason()) {
+        untracked(() => this.fetchPayments());
+      }
     });
   }
 
-  onSeasonChange(): void {
-    if (this.selectedSeason) {
-      this.fetchPayments();
-    }
+  onSeasonChange(season: Season): void {
+    this.selectedSeason.set(season);
+    this.fetchPayments();
   }
 
   fetchPayments(): void {
-    if (this.selectedSeason) {
+    const season = this.selectedSeason();
+    if (season) {
       this.requested.set(true);
-      this.paymentsService.getLeagueDuesPaymentDataList(this.selectedSeason.year);
+      this.paymentsService.getLeagueDuesPaymentDataList(season.year);
     }
   }
 
@@ -201,7 +209,7 @@ export class LeagueDuesPaymentsListComponent implements OnInit {
     const emails = this.unpaidGolfersWithEmail.map((p) => p.golfer_email).join(',');
     const subject = encodeURIComponent('APL Golf League Dues');
     const body = encodeURIComponent(
-      `Friendly reminder that your league dues for the ${this.selectedSeason?.year} season are still outstanding.`,
+      `Friendly reminder that your league dues for the ${this.selectedSeason()?.year} season are still outstanding.`,
     );
     window.location.href = `mailto:?bcc=${emails}&subject=${subject}&body=${body}`;
     this.displayConfirmDialog = false;
