@@ -97,8 +97,8 @@ export class SubstitutesSignupComponent implements OnInit, OnChanges {
       division_id: this.newGolferDivision.id,
     };
 
-    this.teamsService.addSubstitute(substitute).subscribe(
-      () => {
+    this.teamsService.addSubstitute(substitute).subscribe({
+      next: () => {
         this.cdr.markForCheck();
         const flightId = this.flightId();
         this.log.info(`Added substitute '${this.newGolfer?.name}' to flight id=${flightId}`);
@@ -112,13 +112,13 @@ export class SubstitutesSignupComponent implements OnInit, OnChanges {
 
         this.clearNewSubstitute();
       },
-      () => {
+      error: () => {
         this.cdr.markForCheck();
         this.log.error(
           `Unable to add substitute '${this.newGolfer?.name}' to flight id=${this.flightId()}`,
         );
       },
-    );
+    });
   }
 
   removeGolfer(golfer: FlightGolfer): void {
@@ -128,8 +128,8 @@ export class SubstitutesSignupComponent implements OnInit, OnChanges {
       division_id: this.divisionNameToId[golfer.division],
     };
 
-    this.teamsService.deleteSubstitute(substitute).subscribe(
-      () => {
+    this.teamsService.deleteSubstitute(substitute).subscribe({
+      next: () => {
         this.cdr.markForCheck();
         const flightId = this.flightId();
         this.log.info(`Deleted substitute '${golfer.name}' from flight id=${flightId}`);
@@ -143,13 +143,13 @@ export class SubstitutesSignupComponent implements OnInit, OnChanges {
 
         this.clearNewSubstitute();
       },
-      () => {
+      error: () => {
         this.cdr.markForCheck();
         this.log.error(
           `Unable to delete substitute '${golfer.name}' from flight id=${this.flightId()}`,
         );
       },
-    );
+    });
   }
 
   private clearNewSubstitute(): void {

@@ -178,8 +178,8 @@ export class TeamCreateComponent implements OnInit, OnChanges {
     if (this.teamId) {
       // update existing team
       teamData['id'] = this.teamId;
-      this.teamsService.updateTeam(teamData).subscribe(
-        (team) => {
+      this.teamsService.updateTeam(teamData).subscribe({
+        next: (team) => {
           this.cdr.markForCheck();
           this.log.info(`Updated team '${team.name}' (id=${team.id})`);
           this.notificationService.showSuccess(
@@ -192,15 +192,15 @@ export class TeamCreateComponent implements OnInit, OnChanges {
 
           this.refreshTeamsForFlight.emit(this.flightId());
         },
-        () => {
+        error: () => {
           this.cdr.markForCheck();
           this.log.error(`Unable to update team '${teamData.name}' (id=${teamData.id})`);
         },
-      );
+      });
     } else {
       // create new team
-      this.teamsService.createTeam(teamData).subscribe(
-        (team) => {
+      this.teamsService.createTeam(teamData).subscribe({
+        next: (team) => {
           this.cdr.markForCheck();
           this.log.info(`Created team '${team.name}' (id=${team.id})`);
           this.notificationService.showSuccess(
@@ -213,18 +213,18 @@ export class TeamCreateComponent implements OnInit, OnChanges {
 
           this.refreshTeamsForFlight.emit(this.flightId());
         },
-        () => {
+        error: () => {
           this.cdr.markForCheck();
           this.log.error(`Unable to create team '${teamData.name}'`);
         },
-      );
+      });
     }
   }
 
   deleteTeam(): void {
     if (this.teamId) {
-      this.teamsService.deleteTeam(this.teamId).subscribe(
-        (team) => {
+      this.teamsService.deleteTeam(this.teamId).subscribe({
+        next: (team) => {
           this.cdr.markForCheck();
           this.log.info(`Deleted team '${team.name}' (id=${team.id})`);
           this.notificationService.showSuccess(
@@ -237,11 +237,11 @@ export class TeamCreateComponent implements OnInit, OnChanges {
 
           this.refreshTeamsForFlight.emit(this.flightId());
         },
-        () => {
+        error: () => {
           this.cdr.markForCheck();
           this.log.error(`Unable to delete team id=${this.teamId}`);
         },
-      );
+      });
     }
   }
 

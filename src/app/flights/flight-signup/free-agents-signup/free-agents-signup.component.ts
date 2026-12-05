@@ -121,8 +121,8 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
         cadence: this.newGolferCadence,
       };
 
-      this.teamsService.addFlightFreeAgent(freeAgent).subscribe(
-        () => {
+      this.teamsService.addFlightFreeAgent(freeAgent).subscribe({
+        next: () => {
           this.cdr.markForCheck();
           const flightIdValue = flightId;
           this.log.info(`Added free agent '${this.newGolfer?.name}' to flight id=${flightIdValue}`);
@@ -136,13 +136,13 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
 
           this.clearNewFreeAgent();
         },
-        () => {
+        error: () => {
           this.cdr.markForCheck();
           this.log.error(
             `Unable to add free agent '${this.newGolfer?.name}' to flight id=${this.flightId()}`,
           );
         },
-      );
+      });
     } else if (tournamentId) {
       const freeAgent: TournamentFreeAgent = {
         tournament_id: tournamentId,
@@ -150,8 +150,8 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
         division_id: this.newGolferDivision.id,
       };
 
-      this.teamsService.addTournamentFreeAgent(freeAgent).subscribe(
-        () => {
+      this.teamsService.addTournamentFreeAgent(freeAgent).subscribe({
+        next: () => {
           this.cdr.markForCheck();
           const tournamentIdValue = tournamentId;
           this.log.info(
@@ -167,13 +167,13 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
 
           this.clearNewFreeAgent();
         },
-        () => {
+        error: () => {
           this.cdr.markForCheck();
           this.log.error(
             `Unable to add free agent '${this.newGolfer?.name}' to tournament id=${this.tournamentId()}`,
           );
         },
-      );
+      });
     }
   }
 
@@ -188,8 +188,8 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
         cadence: golfer.cadence,
       };
 
-      this.teamsService.deleteFlightFreeAgent(freeAgent).subscribe(
-        () => {
+      this.teamsService.deleteFlightFreeAgent(freeAgent).subscribe({
+        next: () => {
           this.cdr.markForCheck();
           const flightIdValue = flightId;
           this.log.info(`Deleted free agent '${golfer.name}' from flight id=${flightIdValue}`);
@@ -203,13 +203,13 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
 
           this.clearNewFreeAgent();
         },
-        () => {
+        error: () => {
           this.cdr.markForCheck();
           this.log.error(
             `Unable to delete free agent '${golfer.name}' from flight id=${this.flightId()}`,
           );
         },
-      );
+      });
     } else if (tournamentId) {
       const freeAgent: TournamentFreeAgent = {
         tournament_id: tournamentId,
@@ -217,8 +217,8 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
         division_id: this.divisionNameToId[golfer.division],
       };
 
-      this.teamsService.deleteTournamentFreeAgent(freeAgent).subscribe(
-        () => {
+      this.teamsService.deleteTournamentFreeAgent(freeAgent).subscribe({
+        next: () => {
           this.cdr.markForCheck();
           const tournamentIdValue = tournamentId;
           this.log.info(
@@ -234,13 +234,13 @@ export class FreeAgentsSignupComponent implements OnInit, OnChanges {
 
           this.clearNewFreeAgent();
         },
-        () => {
+        error: () => {
           this.cdr.markForCheck();
           this.log.error(
             `Unable to delete free agent '${golfer.name}' from tournament id=${this.tournamentId()}`,
           );
         },
-      );
+      });
     }
   }
 

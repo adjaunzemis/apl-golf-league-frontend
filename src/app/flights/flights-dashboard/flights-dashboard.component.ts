@@ -21,6 +21,8 @@ import { Season } from 'src/app/shared/season.model';
 import { AuthService } from 'src/app/auth/auth.service';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
+import { emailList } from 'src/app/shared/email-list';
+
 @Component({
   selector: 'app-flights-dashboard',
   templateUrl: './flights-dashboard.component.html',
@@ -70,13 +72,6 @@ export class FlightsDashboardComponent implements OnChanges {
   }
 
   getSecretariesEmailList(): string {
-    // TODO: Deduplicate emails
-    let emailList = '';
-    for (const flight of this.flights()) {
-      if (flight.secretary_email) {
-        emailList += flight.secretary_email + ';';
-      }
-    }
-    return emailList.substring(0, emailList.length - 1);
+    return emailList(this.flights().map((flight) => flight.secretary_email));
   }
 }

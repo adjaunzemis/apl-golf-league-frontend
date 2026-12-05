@@ -9,6 +9,8 @@ import { TournamentTeam, TournamentTeamGolfer } from 'src/app/shared/tournament.
 import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
+import { emailList } from 'src/app/shared/email-list';
+
 @Component({
   selector: 'app-tournament-teams',
   templateUrl: './tournament-teams.component.html',
@@ -58,25 +60,10 @@ export class TournamentTeamsComponent {
   }
 
   getTournamentEmailList(): string {
-    // TODO: Deduplicate emails
-    let emailList = '';
-    for (const team of this.teams() ?? []) {
-      for (const golfer of team.golfers) {
-        if (golfer.email) {
-          emailList += golfer.email + ';';
-        }
-      }
-    }
-    return emailList.substring(0, emailList.length - 1);
+    return emailList((this.teams() ?? []).flatMap((team) => team.golfers.map((g) => g.email)));
   }
 
   getTeamEmailList(team: TournamentTeam): string {
-    let emailList = '';
-    for (const golfer of team.golfers) {
-      if (golfer.email) {
-        emailList += golfer.email + ';';
-      }
-    }
-    return emailList.substring(0, emailList.length - 1);
+    return emailList(team.golfers.map((g) => g.email));
   }
 }

@@ -18,6 +18,8 @@ import { Committee } from '../../shared/officer.model';
 import { Season } from 'src/app/shared/season.model';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
+import { emailList } from 'src/app/shared/email-list';
+
 @Component({
   selector: 'app-officers-dashboard',
   templateUrl: './officers-dashboard.component.html',
@@ -53,12 +55,10 @@ export class OfficersDashboardComponent implements OnChanges {
   }
 
   getLeagueOfficersEmailList(): string {
-    let emailList = '';
-    for (const officer of this.officers()) {
-      if (officer.committee === Committee.LEAGUE) {
-        emailList += officer.email + ';';
-      }
-    }
-    return emailList.substring(0, emailList.length - 1);
+    return emailList(
+      this.officers()
+        .filter((officer) => officer.committee === Committee.LEAGUE)
+        .map((officer) => officer.email),
+    );
   }
 }
