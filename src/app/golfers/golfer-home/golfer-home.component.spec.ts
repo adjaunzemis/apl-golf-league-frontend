@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { Select } from 'primeng/select';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 
 import { GolferHomeComponent } from './golfer-home.component';
 import { GolfersService } from '../golfers.service';
@@ -16,7 +16,11 @@ import { FlightInfo } from 'src/app/shared/flight.model';
 import { TournamentInfo } from 'src/app/shared/tournament.model';
 import { ScoringRecordRound } from 'src/app/shared/handicap.model';
 import { Season } from 'src/app/shared/season.model';
-import { FakeRequestState, fakeRequestState } from 'src/app/testing/component-testing';
+import {
+  FakeRequestState,
+  fakeRequestState,
+  fakeSeasonsService,
+} from 'src/app/testing/component-testing';
 
 /**
  * Golfer home loads each section on its own (#281): the layout and season picker show straight
@@ -34,6 +38,7 @@ describe('GolferHomeComponent', () => {
   let flights: FakeRequestState<FlightInfo[]>;
   let tournaments: FakeRequestState<TournamentInfo[]>;
   let golfersService: Record<string, ReturnType<typeof vi.fn>>;
+  let seasonsService: ReturnType<typeof fakeSeasonsService>;
 
   const seasons: Season[] = [
     { year: 2026, is_active: false },
@@ -58,6 +63,7 @@ describe('GolferHomeComponent', () => {
     flights = fakeRequestState();
     tournaments = fakeRequestState();
 
+    seasonsService = fakeSeasonsService(seasons);
     golfersService = {
       resetGolferDetails: vi.fn(),
       getGolfer: vi.fn(() => golfer.start()),
@@ -81,7 +87,7 @@ describe('GolferHomeComponent', () => {
             golferTeams: teams.state,
           },
         },
-        { provide: SeasonsService, useValue: { getSeasons: () => of(seasons) } },
+        { provide: SeasonsService, useValue: seasonsService },
         {
           provide: RoundsService,
           useValue: {
@@ -215,7 +221,6 @@ describe('GolferHomeComponent', () => {
     rounds.respond([]);
     render();
 
-    fixture.componentInstance.selectedSeason = seasons[0];
     fixture.debugElement
       .query(By.directive(Select))
       .componentInstance.onChange.emit({ value: seasons[0] }); // as picking it in the dropdown does
@@ -263,5 +268,30 @@ describe('GolferHomeComponent', () => {
       expect(busy('Loading handicap index')).toBeNull();
       expect(el.textContent).toContain('Index: --');
     });
+  });
+
+  it('loads the golfer without waiting for the season list, which shows its own error', () => {
+    seasonsService.start(); // the season list not loaded yet
+    fixture.destroy();
+    golfersService['getGolfer'].mockClear();
+    golfersService['getGolferTeamData'].mockClear();
+    fixture = TestBed.createComponent(GolferHomeComponent);
+    el = fixture.nativeElement;
+    render();
+
+    expect(golfersService['getGolfer']).toHaveBeenCalledWith(7, expect.any(Date));
+    expect(golfersService['getGolferTeamData']).not.toHaveBeenCalled();
+
+    seasonsService.fail();
+    render();
+    const alert = Array.from(el.querySelectorAll('[role="alert"]')).find((a) =>
+      a.textContent?.includes("Couldn't load seasons"),
+    )!;
+    expect(alert).toBeDefined();
+    expect(el.querySelector('p-select')).toBeNull();
+
+    seasonsService.respond(seasons);
+    render();
+    expect(golfersService['getGolferTeamData']).toHaveBeenCalledWith(7, 2027);
   });
 });

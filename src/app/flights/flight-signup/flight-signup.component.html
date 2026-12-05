@@ -4,7 +4,9 @@
       <span class="text-2xl font-semibold">Flight Sign-Ups</span>
     </div>
 
-    @if (flightList.error()) {
+    @if (seasons.error()) {
+      <app-section-error message="Couldn't load seasons" (retry)="seasons.retry()" />
+    } @else if (flightList.error()) {
       <app-section-error message="Couldn't load flights" (retry)="flightList.retry()" />
     } @else if (isLoading()) {
       <app-card-list-skeleton [count]="4" label="Loading flights" />
@@ -40,7 +42,7 @@
                     <div class="flex flex-row md:flex-col justify-center items-start gap-2">
                       <div>
                         <div class="text-lg font-semibold mt-1">
-                          {{ item.name }} ({{ season.year }})
+                          {{ item.name }} ({{ season()?.year }})
                         </div>
                         <div class="hidden md:block font-medium text-sm">
                           {{ item.course }}

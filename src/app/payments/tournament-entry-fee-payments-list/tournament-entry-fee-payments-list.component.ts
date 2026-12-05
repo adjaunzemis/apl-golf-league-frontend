@@ -1,12 +1,13 @@
 import {
   Component,
-  OnInit,
   inject,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   computed,
+  effect,
   linkedSignal,
   signal,
+  untracked,
 } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
@@ -55,7 +56,7 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './tournament-entry-fee-payments-list.component.css',
 })
-export class TournamentEntryFeePaymentsListComponent implements OnInit {
+export class TournamentEntryFeePaymentsListComponent {
   private cdr = inject(ChangeDetectorRef);
   private paymentsService = inject(PaymentsService);
   private seasonsService = inject(SeasonsService);
@@ -73,8 +74,15 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit {
   );
   clonedPayments: Record<string, TournamentEntryFeePaymentData> = {};
 
-  seasons: Season[] = [];
-  selectedSeason: Season | null = null;
+  readonly seasonList = this.seasonsService.seasons;
+  /** Seasons for the dropdown, newest first. */
+  readonly seasons = computed(() =>
+    [...(this.seasonList.value() ?? [])].sort((a, b) => b.year - a.year),
+  );
+  /** The season shown: the active one until another is picked. */
+  readonly selectedSeason = linkedSignal<Season | undefined>(() =>
+    this.seasonsService.activeSeason(),
+  );
 
   /** The selected season's tournaments; empty until this page has asked for them. */
   private readonly requestedTournaments = signal(false);
@@ -85,6 +93,9 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit {
   selectedTournament: TournamentInfo | null = null;
 
   get isLoadingTournaments(): boolean {
+    if (this.seasonList.error()) {
+      return false;
+    }
     return (
       !this.requestedTournaments() || (!this.tournamentList.value() && !this.tournamentList.error())
     );
@@ -109,27 +120,26 @@ export class TournamentEntryFeePaymentsListComponent implements OnInit {
     { label: 'Cash Or Check', value: 'Cash Or Check' },
   ];
 
-  ngOnInit(): void {
-    this.seasonsService.getSeasons().subscribe((seasons) => {
-      this.cdr.markForCheck();
-      this.seasons = seasons.sort((a, b) => b.year - a.year);
-      this.seasonsService.getActiveSeason().subscribe((activeSeason) => {
-        this.cdr.markForCheck();
-        this.selectedSeason = activeSeason;
-        if (this.selectedSeason) {
-          this.tournamentsService.getList(this.selectedSeason.year);
+  constructor() {
+    this.seasonsService.getSeasons();
+
+    // List the active season's tournaments once the season list is in.
+    effect(() => {
+      const season = this.seasonsService.activeSeason();
+      if (season) {
+        untracked(() => {
+          this.tournamentsService.getList(season.year);
           this.requestedTournaments.set(true);
-        }
-      });
+        });
+      }
     });
   }
 
-  onSeasonChange(): void {
-    if (this.selectedSeason) {
-      this.selectedTournament = null;
-      this.requested.set(false);
-      this.tournamentsService.getList(this.selectedSeason.year);
-    }
+  onSeasonChange(season: Season): void {
+    this.selectedSeason.set(season);
+    this.selectedTournament = null;
+    this.requested.set(false);
+    this.tournamentsService.getList(season.year);
   }
 
   onTournamentChange(): void {

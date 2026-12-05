@@ -1,8 +1,9 @@
 import type { Mock } from 'vitest';
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { ReadonlyRequestState } from 'src/app/shared/request-state';
+import { Season } from 'src/app/shared/season.model';
 
 /** A mock NotificationService whose show* methods are spies. */
 export function mockNotificationService(): {
@@ -80,5 +81,26 @@ export function fakeRequestState<T>({ loading: startLoading = true } = {}): Fake
       error.set(true);
       loading.set(false);
     },
+  };
+}
+
+/**
+ * A stand-in for `SeasonsService`: `seasons` is a fake RequestState and `activeSeason` comes from
+ * it, as in the real service. Pass `seasons` to start loaded; otherwise call `respond`/`fail`.
+ */
+export function fakeSeasonsService(seasons?: Season[]) {
+  const state = fakeRequestState<Season[]>({ loading: !seasons });
+  if (seasons) {
+    state.respond(seasons);
+  }
+  return {
+    seasons: state.state,
+    activeSeason: computed(() => state.state.value()?.find((s) => s.is_active)),
+    getSeasons: vi.fn(),
+    createSeason: vi.fn(),
+    setActiveSeason: vi.fn(),
+    start: state.start,
+    respond: state.respond,
+    fail: state.fail,
   };
 }

@@ -37,7 +37,8 @@ Defines architecture, UI patterns, and expectations for the Angular frontend.
   - A page that reacts to data arriving (fills a form, picks a default) does it in an `effect()` that checks the value is the one it asked for (e.g. `data.id === this.selectedId`), and works on a copy if it changes the data
   - A screen that must not show another page's data (e.g. a list loaded for another season) keeps a `requested` signal and ignores the value until it has asked
   - In specs, mock the state with `fakeRequestState()` from `testing/component-testing.ts`; test services with `expectLoadHolds()` from `testing/service-testing.ts`
-  - `AuthService.user` is a signal; `SeasonsService` still returns Observables (#310)
+  - Seasons: call `seasonsService.getSeasons()` on init (it loads once), read `seasons` for the list and `activeSeason()` for the active one; mock it with `fakeSeasonsService()`
+  - The logged-in user is `authService.user()`, a signal; derive flags like `isAdmin` with `computed()`
 
 ---
 

@@ -5,7 +5,6 @@ import { SelectModule } from 'primeng/select';
 import {
   Component,
   ElementRef,
-  OnDestroy,
   OnInit,
   inject,
   ChangeDetectionStrategy,
@@ -13,6 +12,8 @@ import {
   ChangeDetectorRef,
   signal,
   computed,
+  effect,
+  untracked,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -26,7 +27,7 @@ import {
 } from '@angular/forms';
 import { AutoCompleteCompleteEvent } from 'primeng/autocomplete';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
-import { Subscription, finalize } from 'rxjs';
+import { finalize } from 'rxjs';
 
 import { NotificationService } from 'src/app/notifications/notification.service';
 import { PaymentsService } from '../payments.service';
@@ -64,7 +65,7 @@ type GolferPaymentForm = FormGroup<{
     SectionErrorComponent,
   ],
 })
-export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
+export class TournamentEntryFeePaymentComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   readonly paypalElement = viewChild.required<ElementRef>('paypal');
 
@@ -77,8 +78,9 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
   private seasonsService = inject(SeasonsService);
   private tournamentsService = inject(TournamentsService);
 
+  /** The active season's year, for the payment records; 0 until the season list loads. */
   year = 0;
-  private seasonsSub: Subscription;
+  readonly seasons = this.seasonsService.seasons;
 
   /** Set once this dialog has asked for this season's tournaments; never offer another season's. */
   private readonly requestedTournaments = signal(false);
@@ -108,6 +110,9 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
   typeOptions = ['Member Fee', 'Non-Member Fee'];
 
   get isLoadingTournaments(): boolean {
+    if (this.seasons.error()) {
+      return false;
+    }
     return (
       !this.requestedTournaments() || (!this.tournamentList.value() && !this.tournamentList.error())
     );
@@ -120,8 +125,23 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
   /** True while an approved PayPal payment is being saved to our database. */
   readonly recordingPayment = signal(false);
 
+  constructor() {
+    // Entry fees are for the active season's tournaments: list them once the season list is in.
+    effect(() => {
+      const season = this.seasonsService.activeSeason();
+      if (season) {
+        untracked(() => {
+          this.year = season.year;
+          this.tournamentsService.getList(season.year);
+          this.requestedTournaments.set(true);
+        });
+      }
+    });
+  }
+
   ngOnInit(): void {
     this.golfersService.getAllGolfers();
+    this.seasonsService.getSeasons();
 
     this.tournamentPaymentForm.controls.tournament.valueChanges.subscribe((tournament) => {
       this.cdr.markForCheck();
@@ -132,13 +152,6 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
     });
 
     this.addNewGolferPaymentForm();
-
-    this.seasonsSub = this.seasonsService.getActiveSeason().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.year = result.year;
-      this.tournamentsService.getList(this.year);
-      this.requestedTournaments.set(true);
-    });
 
     // Configure PayPal buttons
     paypal
@@ -278,10 +291,6 @@ export class TournamentEntryFeePaymentComponent implements OnInit, OnDestroy {
         },
       })
       .render(this.paypalElement().nativeElement);
-  }
-
-  ngOnDestroy(): void {
-    this.seasonsSub?.unsubscribe();
   }
 
   /**

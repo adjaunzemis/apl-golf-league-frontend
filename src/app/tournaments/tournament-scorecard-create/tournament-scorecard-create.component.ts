@@ -1,17 +1,15 @@
 import {
   Component,
-  OnDestroy,
-  OnInit,
   inject,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   computed,
   effect,
+  linkedSignal,
   untracked,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { Subscription } from 'rxjs';
 import { SelectModule, SelectChangeEvent } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
@@ -67,7 +65,7 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
     SectionErrorComponent,
   ],
 })
-export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
+export class TournamentScorecardCreateComponent {
   private cdr = inject(ChangeDetectorRef);
   private tournamentsService = inject(TournamentsService);
   private seasonsService = inject(SeasonsService);
@@ -91,8 +89,11 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
   isSubmitting = false;
   isReadOnly = false;
 
-  seasons: Season[] = [];
-  selectedSeason: Season | null = null;
+  readonly seasons = this.seasonsService.seasons;
+  /** The season to post scores for: the active one until another is picked. */
+  readonly selectedSeason = linkedSignal<Season | undefined>(() =>
+    this.seasonsService.activeSeason(),
+  );
 
   readonly tournaments = computed(() => this.tournamentInfoList.value() ?? []);
   selectedTournamentInfo: TournamentInfo | null = null;
@@ -106,8 +107,6 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
   rounds: RoundData[] = [];
   teamRounds = new Map<number, RoundData>();
 
-  private subscriptions = new Subscription();
-
   get uniqueTrackIds(): number[] {
     return Array.from(new Set(this.rounds.map((r) => r.track_id)));
   }
@@ -120,24 +119,16 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
     return this.rounds.filter((r) => r.track_id === trackId);
   }
 
-  ngOnInit(): void {
-    this.subscriptions.add(
-      this.seasonsService.getSeasons().subscribe((seasons) => {
-        this.cdr.markForCheck();
-        this.seasons = seasons;
-      }),
-    );
-
-    this.subscriptions.add(
-      this.seasonsService.getActiveSeason().subscribe((season) => {
-        this.cdr.markForCheck();
-        this.selectedSeason = season;
-        this.tournamentsService.getList(season.year);
-      }),
-    );
-  }
-
   constructor() {
+    this.seasonsService.getSeasons();
+    // List the active season's tournaments once the season list is in.
+    effect(() => {
+      const season = this.seasonsService.activeSeason();
+      if (season) {
+        untracked(() => this.tournamentsService.getList(season.year));
+      }
+    });
+
     // The chosen tournament's data (teams, course) has loaded, or reloaded after posting scores
     effect(() => {
       const data = this.tournamentData.value();
@@ -193,15 +184,12 @@ export class TournamentScorecardCreateComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void {
-    this.subscriptions.unsubscribe();
-  }
-
   onSeasonChange(event: SelectChangeEvent): void {
-    this.selectedSeason = event.value;
+    const season: Season | undefined = event.value;
+    this.selectedSeason.set(season);
     this.clearTournamentSelection();
-    if (this.selectedSeason) {
-      this.tournamentsService.getList(this.selectedSeason.year);
+    if (season) {
+      this.tournamentsService.getList(season.year);
     }
   }
 

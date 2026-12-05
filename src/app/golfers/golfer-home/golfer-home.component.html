@@ -6,34 +6,38 @@
       <div class="flex flex-1 items-center">
         <span class="text-lg font-semibold">Season</span>
         <div class="mx-auto"></div>
-        <p-select
-          class="ring-1 ring-gray-300 text-center ml-4"
-          [options]="seasons"
-          [loading]="!seasons"
-          [(ngModel)]="selectedSeason"
-          optionLabel="year"
-          placeholder="Season"
-          (onChange)="onSeasonSelected()"
-        >
-          <ng-template #selectedItem let-selectedOption>
-            @if (selectedOption) {
+        @if (seasons.error()) {
+          <app-section-error message="Couldn't load seasons" (retry)="seasons.retry()" />
+        } @else {
+          <p-select
+            class="ring-1 ring-gray-300 text-center ml-4"
+            [options]="seasons.value() ?? []"
+            [loading]="seasons.loading()"
+            [ngModel]="selectedSeason()"
+            optionLabel="year"
+            placeholder="Season"
+            (onChange)="onSeasonSelected($event.value)"
+          >
+            <ng-template #selectedItem let-selectedOption>
+              @if (selectedOption) {
+                <div class="flex items-center gap-2">
+                  <span>{{ selectedOption.year }}</span>
+                  @if (selectedOption.is_active) {
+                    <p-tag value="Active" severity="info" />
+                  }
+                </div>
+              }
+            </ng-template>
+            <ng-template let-option #item>
               <div class="flex items-center gap-2">
-                <span>{{ selectedOption.year }}</span>
-                @if (selectedOption.is_active) {
+                <span>{{ option.year }}</span>
+                @if (option.is_active) {
                   <p-tag value="Active" severity="info" />
                 }
               </div>
-            }
-          </ng-template>
-          <ng-template let-option #item>
-            <div class="flex items-center gap-2">
-              <span>{{ option.year }}</span>
-              @if (option.is_active) {
-                <p-tag value="Active" severity="info" />
-              }
-            </div>
-          </ng-template>
-        </p-select>
+            </ng-template>
+          </p-select>
+        }
       </div>
     </p-card>
     <app-golfer-teams

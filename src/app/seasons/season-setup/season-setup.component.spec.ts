@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Subject, of, throwError } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { SeasonSetupComponent } from './season-setup.component';
 import { SeasonsService } from '../seasons.service';
@@ -13,6 +13,7 @@ import {
   FakeRequestState,
   apiError,
   fakeRequestState,
+  fakeSeasonsService,
   mockNotificationService,
   stubResizeObserver,
 } from 'src/app/testing/component-testing';
@@ -20,10 +21,7 @@ import {
 describe('SeasonSetupComponent', () => {
   let fixture: ComponentFixture<SeasonSetupComponent>;
   let component: SeasonSetupComponent;
-  let seasonsService: Record<
-    'getSeasons' | 'createSeason' | 'setActiveSeason',
-    ReturnType<typeof vi.fn>
-  >;
+  let seasonsService: ReturnType<typeof fakeSeasonsService>;
   let officers: FakeRequestState<Officer[]>;
   let officersService: Record<
     'getOfficersList' | 'createOfficer' | 'updateOfficer',
@@ -48,11 +46,9 @@ describe('SeasonSetupComponent', () => {
   beforeAll(() => stubResizeObserver());
 
   beforeEach(() => {
-    seasonsService = {
-      getSeasons: vi.fn(() => of(seasons)),
-      createSeason: vi.fn(() => of({ year: 2028 })),
-      setActiveSeason: vi.fn(() => of({ year: 2027 })),
-    };
+    seasonsService = fakeSeasonsService(seasons);
+    seasonsService.createSeason.mockReturnValue(of({ year: 2028 }));
+    seasonsService.setActiveSeason.mockReturnValue(of({ year: 2027 }));
     officers = fakeRequestState({ loading: false });
     officersService = {
       getOfficersList: vi.fn(() => officers.respond([])),
@@ -85,22 +81,22 @@ describe('SeasonSetupComponent', () => {
 
   describe('seasons', () => {
     it('lists seasons newest first and shows officers for the active one', () => {
-      expect(component.seasons.map((s) => s.year)).toEqual([2027, 2026, 2025]);
-      expect(component.selectedYearForOfficers).toBe(2026);
+      expect(component.seasons().map((s) => s.year)).toEqual([2027, 2026, 2025]);
+      expect(component.selectedYearForOfficers()).toBe(2026);
       expect(officersService.getOfficersList).toHaveBeenCalledWith(2026);
-      expect(component.loading).toBe(false);
+      expect(component.seasonList.loading()).toBe(false);
     });
 
     it('defaults the new season to next year', () => {
       expect(component.newSeasonYear).toBe(new Date().getFullYear() + 1);
     });
 
-    it('creates a season and reloads the list', () => {
+    it('creates a season (the service refreshes the list itself)', () => {
       component.newSeasonYear = 2028;
       component.onCreateSeason();
       expect(seasonsService.createSeason).toHaveBeenCalledWith(2028);
       expect(notifications.showSuccess).toHaveBeenCalledWith('Success', 'Season 2028 created');
-      expect(seasonsService.getSeasons).toHaveBeenCalledTimes(2);
+      expect(seasonsService.getSeasons).toHaveBeenCalledTimes(1);
     });
 
     it('does not create a season without a year', () => {
@@ -190,10 +186,7 @@ describe('SeasonSetupComponent', () => {
   // PrimeNG 22 ignores legacy pTemplate="..." templates, which left these tables blank (#287)
   describe('rendering', () => {
     it('shows skeleton rows while the seasons first load, then the seasons (#283)', () => {
-      const seasons$ = new Subject<Season[]>();
-      seasonsService.getSeasons.mockReturnValue(seasons$);
-      component.seasons = [];
-      component.loadSeasons();
+      seasonsService.start();
       fixture.detectChanges();
 
       const el = fixture.nativeElement as HTMLElement;
@@ -201,22 +194,23 @@ describe('SeasonSetupComponent', () => {
       expect(seasonsTable.querySelector('[aria-label="Loading seasons"]')).not.toBeNull();
       expect(seasonsTable.querySelector('.p-datatable-mask')).toBeNull();
 
-      seasons$.next(seasons);
+      seasonsService.respond(seasons);
       fixture.detectChanges();
       expect(seasonsTable.querySelector('[aria-label="Loading seasons"]')).toBeNull();
       expect(seasonsTable.querySelectorAll('tbody tr').length).toBe(3);
     });
 
     it('shows an error with Retry in the seasons table when they fail to load', () => {
-      seasonsService.getSeasons.mockReturnValueOnce(throwError(() => apiError('down', 500)));
-      component.seasons = [];
-      component.loadSeasons();
+      seasonsService.start();
+      seasonsService.fail();
       fixture.detectChanges();
 
       const seasonsTable = (fixture.nativeElement as HTMLElement).querySelector('p-table')!;
       const alert = seasonsTable.querySelector('[role="alert"]')!;
       expect(alert.textContent).toContain("Couldn't load seasons");
       (alert.querySelector('button') as HTMLButtonElement).click();
+      expect(seasonsService.seasons.retry).toHaveBeenCalled();
+      seasonsService.respond(seasons);
       fixture.detectChanges();
       expect(seasonsTable.querySelectorAll('tbody tr').length).toBe(3);
     });

@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { of } from 'rxjs';
 
 import { FlightMatchCreateComponent } from './flight-match-create.component';
 import { FlightsService } from '../flights.service';
@@ -9,7 +8,11 @@ import { MatchesService } from '../../matches/matches.service';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { FlightData, FlightGolfer, FlightInfo } from '../../shared/flight.model';
 import { Course } from '../../shared/course.model';
-import { FakeRequestState, fakeRequestState } from 'src/app/testing/component-testing';
+import {
+  FakeRequestState,
+  fakeRequestState,
+  fakeSeasonsService,
+} from 'src/app/testing/component-testing';
 
 describe('FlightMatchCreateComponent loading states', () => {
   let fixture: ComponentFixture<FlightMatchCreateComponent>;
@@ -69,7 +72,10 @@ describe('FlightMatchCreateComponent loading states', () => {
         },
         { provide: CoursesService, useValue: coursesService },
         { provide: MatchesService, useValue: { postMatchRounds: vi.fn() } },
-        { provide: SeasonsService, useValue: { getActiveSeason: () => of({ year: 2027 }) } },
+        {
+          provide: SeasonsService,
+          useValue: fakeSeasonsService([{ year: 2027, is_active: true }]),
+        },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { queryParamMap: convertToParamMap({}) } },

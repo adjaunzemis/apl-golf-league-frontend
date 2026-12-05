@@ -16,11 +16,12 @@
           <span class="text-lg font-semibold">Season</span>
           <p-select
             class="ring-1 ring-gray-300 text-center ml-4"
-            [options]="seasons"
-            [(ngModel)]="selectedSeason"
+            [options]="seasons()"
+            [loading]="seasonList.loading()"
+            [ngModel]="selectedSeason()"
             optionLabel="year"
             placeholder="Season"
-            (onChange)="onSeasonChange()"
+            (onChange)="onSeasonChange($event.value)"
           >
             <ng-template #selectedItem let-selectedOption>
               @if (selectedOption) {
@@ -53,8 +54,11 @@
             placeholder="Select Tournament"
             (onChange)="onTournamentChange()"
             [loading]="isLoadingTournaments"
-            [disabled]="!selectedSeason"
+            [disabled]="!selectedSeason()"
           />
+          @if (seasonList.error()) {
+            <app-section-error message="Couldn't load seasons" (retry)="seasonList.retry()" />
+          }
           @if (tournamentList.error()) {
             <app-section-error
               class="w-auto"

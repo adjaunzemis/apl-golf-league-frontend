@@ -1,6 +1,5 @@
 import {
   Component,
-  OnDestroy,
   OnInit,
   inject,
   ChangeDetectionStrategy,
@@ -12,7 +11,6 @@ import {
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { Subscription } from 'rxjs';
 
 import { FlightsService } from '../flights.service';
 import { CoursesService } from '../../courses/courses.service';
@@ -76,7 +74,7 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
     SectionErrorComponent,
   ],
 })
-export class FlightMatchCreateComponent implements OnInit, OnDestroy {
+export class FlightMatchCreateComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private flightsService = inject(FlightsService);
   private coursesService = inject(CoursesService);
@@ -92,7 +90,9 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
   /** The flight whose substitutes were last requested and not yet added to its teams. */
   private substitutesPendingFor: number | null = null;
   readonly loadingFlights = computed(
-    () => !this.requestedFlights() || (!this.flightList.value() && !this.flightList.error()),
+    () =>
+      !this.seasons.error() &&
+      (!this.requestedFlights() || (!this.flightList.value() && !this.flightList.error())),
   );
   /** The course list and the chosen course's details, from CoursesService. */
   readonly courseList = this.coursesService.courses;
@@ -109,8 +109,8 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
   );
   isSubmittingRounds = false;
 
-  private currentYear: number;
-  private seasonsSub: Subscription;
+  /** Matches are posted for the active season; loaded with the season list. */
+  readonly seasons = this.seasonsService.seasons;
 
   showInstructions = false;
 
@@ -163,6 +163,14 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
   roundIdx = 0;
 
   constructor() {
+    // List the active season's flights once the season list is in.
+    effect(() => {
+      const season = this.seasonsService.activeSeason();
+      if (season) {
+        untracked(() => this.getFlightOptions(season.year));
+      }
+    });
+
     // The flight list arrived: pick the flight named in the URL, if any
     effect(() => {
       const flights = this.flightOptions();
@@ -299,17 +307,8 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
       this.flightId = Number(paramsFlightId);
     }
 
-    this.seasonsSub = this.seasonsService.getActiveSeason().subscribe((result) => {
-      this.cdr.markForCheck();
-      this.currentYear = result.year;
-
-      this.getCourseOptions();
-      this.getFlightOptions();
-    });
-  }
-
-  ngOnDestroy(): void {
-    this.seasonsSub.unsubscribe();
+    this.seasonsService.getSeasons();
+    this.getCourseOptions();
   }
 
   private getCourseOptions(): void {
@@ -360,8 +359,8 @@ export class FlightMatchCreateComponent implements OnInit, OnDestroy {
     }
   }
 
-  private getFlightOptions(): void {
-    this.flightsService.getList(this.currentYear);
+  private getFlightOptions(year: number): void {
+    this.flightsService.getList(year);
     this.requestedFlights.set(true);
   }
 

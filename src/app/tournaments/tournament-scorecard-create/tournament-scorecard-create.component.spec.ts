@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
-import { of } from 'rxjs';
 
 import { TournamentScorecardCreateComponent } from './tournament-scorecard-create.component';
 import { TournamentsService } from '../tournaments.service';
@@ -8,7 +7,11 @@ import { SeasonsService } from '../../seasons/seasons.service';
 import { CoursesService } from '../../courses/courses.service';
 import { TournamentData, TournamentInfo } from '../../shared/tournament.model';
 import { Course } from '../../shared/course.model';
-import { FakeRequestState, fakeRequestState } from 'src/app/testing/component-testing';
+import {
+  FakeRequestState,
+  fakeRequestState,
+  fakeSeasonsService,
+} from 'src/app/testing/component-testing';
 
 describe('TournamentScorecardCreateComponent loading states', () => {
   let fixture: ComponentFixture<TournamentScorecardCreateComponent>;
@@ -61,7 +64,7 @@ describe('TournamentScorecardCreateComponent loading states', () => {
         { provide: CoursesService, useValue: coursesService },
         {
           provide: SeasonsService,
-          useValue: { getSeasons: () => of([season]), getActiveSeason: () => of(season) },
+          useValue: fakeSeasonsService([season]),
         },
         { provide: MessageService, useValue: { add: vi.fn() } },
       ],

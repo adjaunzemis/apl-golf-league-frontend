@@ -38,7 +38,8 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
   ],
 })
 export class FlightsDashboardComponent implements OnChanges {
-  readonly season = input.required<Season>();
+  /** The season to show; `undefined` while the season list loads. */
+  readonly season = input.required<Season | undefined>();
 
   private flightsService = inject(FlightsService);
   /** The season's flights. (Not `list`: the template has a `#list` ref.) */
@@ -61,7 +62,8 @@ export class FlightsDashboardComponent implements OnChanges {
 
   getName(flight: FlightInfo) {
     let name = flight.name;
-    if (!this.season().is_active) {
+    const season = this.season();
+    if (season && !season.is_active) {
       name += ` (${flight.year})`;
     }
     return name;
