@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { DialogService } from 'primeng/dynamicdialog';
+import { GolferRegistrationService } from 'src/app/golfers/golfer-registration.service';
 
 import { TournamentTeamCreateComponent } from './tournament-team-create.component';
 import { TeamsService } from '../teams.service';
@@ -43,7 +44,12 @@ describe('TournamentTeamCreateComponent', () => {
         { provide: NotificationService, useValue: notifications },
       ],
     }).overrideComponent(TournamentTeamCreateComponent, {
-      set: { providers: [{ provide: DialogService, useValue: { open: vi.fn() } }] },
+      set: {
+        providers: [
+          { provide: DialogService, useValue: { open: vi.fn() } },
+          { provide: GolferRegistrationService, useValue: { open: vi.fn() } },
+        ],
+      },
     });
 
     fixture = TestBed.createComponent(TournamentTeamCreateComponent);

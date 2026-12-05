@@ -1,0 +1,46 @@
+import { Injectable, inject } from '@angular/core';
+import { DialogService } from 'primeng/dynamicdialog';
+
+import { GolfersService } from './golfers.service';
+import { NotificationService } from '../notifications/notification.service';
+
+/**
+ * "Register Golfer": opens the new-golfer dialog, then creates the golfer it returns and refreshes
+ * the golfer list. The dialog is loaded on first use, so pages that only link to it stay small.
+ *
+ * Provide it beside the `DialogService` it uses: `providers: [DialogService, GolferRegistrationService]`.
+ */
+@Injectable()
+export class GolferRegistrationService {
+  private dialogService = inject(DialogService);
+  private golfersService = inject(GolfersService);
+  private notificationService = inject(NotificationService);
+
+  async open(): Promise<void> {
+    const { GolferCreateComponent } = await import('./golfer-create/golfer-create.component');
+    const dialogRef = this.dialogService.open(GolferCreateComponent, {
+      width: '300px',
+      modal: true,
+    });
+    dialogRef?.onClose.subscribe((golferData) => {
+      if (golferData === null || golferData === undefined) {
+        return; // cancelled
+      }
+      this.golfersService
+        .createGolfer(
+          golferData.name,
+          golferData.affiliation,
+          golferData.email,
+          golferData.phone !== '' ? golferData.phone : null,
+        )
+        .subscribe((result) => {
+          this.notificationService.showSuccess(
+            'Registered Golfer',
+            `Successfully registered golfer: ${result.name}`,
+            5000,
+          );
+          this.golfersService.getAllGolfers();
+        });
+    });
+  }
+}

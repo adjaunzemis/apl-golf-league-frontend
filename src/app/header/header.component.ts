@@ -6,10 +6,8 @@ import { AuthService } from '../auth/auth.service';
 import { NotificationService } from '../notifications/notification.service';
 import { User } from '../shared/user.model';
 import { environment } from 'src/environments/environment';
-import { TeamCreateComponent } from '../teams/team-create/team-create.component';
+import { GolferRegistrationService } from '../golfers/golfer-registration.service';
 import { ThemeService } from '../theme/theme.service';
-import { LeagueDuesPaymentComponent } from '../payments/league-dues-payment/league-dues-payment.component';
-import { TournamentEntryFeePaymentComponent } from '../payments/tournament-entry-fee-payment/tournament-entry-fee-payment.component';
 import { Bind } from 'primeng/bind';
 import { Menubar } from 'primeng/menubar';
 import { Image } from 'primeng/image';
@@ -20,7 +18,7 @@ import { Button } from 'primeng/button';
   selector: 'app-header',
   templateUrl: './header.component.html',
   styleUrl: './header.component.css',
-  providers: [TeamCreateComponent, DialogService],
+  providers: [DialogService, GolferRegistrationService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Bind, Menubar, Image, RouterLink, Button],
 })
@@ -31,7 +29,7 @@ export class HeaderComponent {
   public themeService = inject(ThemeService);
   private authService = inject(AuthService);
   private notificationService = inject(NotificationService);
-  private teamCreateComponent = inject(TeamCreateComponent);
+  private golferRegistration = inject(GolferRegistrationService);
   private dialogService = inject(DialogService);
 
   readonly isAuthenticated = computed(() => !!this.authService.user());
@@ -68,7 +66,7 @@ export class HeaderComponent {
             label: 'Register Golfer',
             icon: 'pi pi-user-plus',
             visible: true,
-            callback: () => this.teamCreateComponent.onRegisterGolfer(),
+            callback: () => this.golferRegistration.open(),
           },
           {
             label: 'Flights',
@@ -192,7 +190,10 @@ export class HeaderComponent {
     this.authService.logout();
   }
 
-  onPayDues(): void {
+  // The payment dialogs (and PayPal's buttons) load on first use, not with every page.
+  async onPayDues(): Promise<void> {
+    const { LeagueDuesPaymentComponent } =
+      await import('../payments/league-dues-payment/league-dues-payment.component');
     this.dialogService.open(LeagueDuesPaymentComponent, {
       header: 'Pay League Dues',
       width: 'auto',
@@ -204,7 +205,9 @@ export class HeaderComponent {
     });
   }
 
-  onPayEntryFees(): void {
+  async onPayEntryFees(): Promise<void> {
+    const { TournamentEntryFeePaymentComponent } =
+      await import('../payments/tournament-entry-fee-payment/tournament-entry-fee-payment.component');
     this.dialogService.open(TournamentEntryFeePaymentComponent, {
       header: 'Pay Tournament Entry Fees',
       width: 'auto',

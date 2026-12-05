@@ -17,7 +17,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
-import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
+import { DialogService } from 'primeng/dynamicdialog';
 
 import { NotificationService } from '../../notifications/notification.service';
 import { Golfer } from '../../shared/golfer.model';
@@ -26,7 +26,7 @@ import { FlightDivision, FlightTeam, FlightGolfer } from 'src/app/shared/flight.
 import { TeamsService } from '../teams.service';
 import { TeamCreate, TeamGolferCreate } from 'src/app/shared/team.model';
 import { validateTeam } from '../team-validation';
-import { GolferCreateComponent } from 'src/app/golfers/golfer-create/golfer-create.component';
+import { GolferRegistrationService } from 'src/app/golfers/golfer-registration.service';
 import { GolfersService } from 'src/app/golfers/golfers.service';
 
 @Component({
@@ -44,7 +44,7 @@ import { GolfersService } from 'src/app/golfers/golfers.service';
     TableModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [DialogService],
+  providers: [DialogService, GolferRegistrationService],
 })
 export class TeamCreateComponent implements OnInit, OnChanges {
   private cdr = inject(ChangeDetectorRef);
@@ -73,8 +73,7 @@ export class TeamCreateComponent implements OnInit, OnChanges {
 
   private teamsService = inject(TeamsService);
 
-  dialogRef: DynamicDialogRef | null;
-  public dialogService = inject(DialogService);
+  private golferRegistration = inject(GolferRegistrationService);
   private golfersService = inject(GolfersService);
 
   private notificationService = inject(NotificationService);
@@ -262,38 +261,7 @@ export class TeamCreateComponent implements OnInit, OnChanges {
     this.newGolferDivision = null;
   }
 
-  // TODO: Consolidate with HeaderComponent?
   onRegisterGolfer(): void {
-    this.dialogRef = this.dialogService.open(GolferCreateComponent, {
-      width: '300px',
-      modal: true,
-    });
-    if (this.dialogRef === null) {
-      return;
-    }
-
-    this.dialogRef.onClose.subscribe((golferData) => {
-      this.cdr.markForCheck();
-      if (golferData !== null && golferData !== undefined) {
-        this.golfersService
-          .createGolfer(
-            golferData.name,
-            golferData.affiliation,
-            golferData.email,
-            golferData.phone !== '' ? golferData.phone : null,
-          )
-          .subscribe((result) => {
-            this.cdr.markForCheck();
-            console.log(`[TeamCreateComponent] Successfully registered golfer: ${result.name}`);
-            this.notificationService.showSuccess(
-              'Registered Golfer',
-              `Successfully registered golfer: ${result.name}`,
-              5000,
-            );
-
-            this.golfersService.getAllGolfers();
-          });
-      }
-    });
+    this.golferRegistration.open();
   }
 }
