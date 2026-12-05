@@ -2,24 +2,24 @@
   <tbody>
     <tr class="par" (click)="toggleDetails()">
       <td class="label" [ngStyle]="{ 'background-color': color() }">Par</td>
-      @for (hole of holes; track hole.number) {
+      @for (hole of holes(); track hole.number) {
         <td class="hole">{{ hole.par }}</td>
       }
-      <td class="total">{{ totalPar }}</td>
+      <td class="total">{{ totalPar() }}</td>
     </tr>
-    @if (showDetails) {
+    @if (detailsShown()) {
       <tr class="stroke-index">
         <td class="label" [ngStyle]="{ 'background-color': color() }">Hcp</td>
-        @for (hole of holes; track hole.number) {
+        @for (hole of holes(); track hole.number) {
           <td class="hole">{{ hole.stroke_index }}</td>
         }
         <td class="total">--</td>
       </tr>
     }
-    @if (showDetails) {
+    @if (detailsShown()) {
       <tr class="yardage">
         <td class="label" [ngStyle]="{ 'background-color': color() }">Yds</td>
-        @for (hole of holes; track hole.number) {
+        @for (hole of holes(); track hole.number) {
           <td class="hole">
             @if (hole.yardage) {
               <div>{{ hole.yardage }}</div>
@@ -29,12 +29,12 @@
             }
           </td>
         }
-        @if (showDetails) {
+        @if (detailsShown()) {
           <td class="total">
-            @if (totalYardage !== 0) {
-              <div>{{ totalYardage }}</div>
+            @if (totalYardage() !== 0) {
+              <div>{{ totalYardage() }}</div>
             }
-            @if (totalYardage === 0) {
+            @if (totalYardage() === 0) {
               <div>--</div>
             }
           </td>

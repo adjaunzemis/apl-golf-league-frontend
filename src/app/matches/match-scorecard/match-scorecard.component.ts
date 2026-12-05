@@ -1,12 +1,4 @@
-import {
-  Component,
-  Input,
-  OnChanges,
-  OnInit,
-  SimpleChanges,
-  ChangeDetectionStrategy,
-  input,
-} from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, input } from '@angular/core';
 
 import { MatchData } from '../../shared/match.model';
 import { RoundData } from '../../shared/round.model';
@@ -31,34 +23,19 @@ import { ScorecardTitleLineComponent } from '../../shared/scorecard/scorecard-ti
     MatchScorecardScoreLineComponent,
   ],
 })
-export class MatchScorecardComponent implements OnInit, OnChanges {
+export class MatchScorecardComponent {
   readonly match = input.required<MatchData>();
-  @Input({ required: true }) topTeamId!: number;
-  bottomTeamId: number;
+  /** The team to show on top; 0 (or unset) means the home team. */
+  readonly topTeamId = input.required<number>();
+  readonly topTeam = computed(() => this.topTeamId() || this.match().home_team_id);
+  readonly bottomTeam = computed(() => {
+    const match = this.match();
+    return this.topTeam() === match.home_team_id ? match.away_team_id : match.home_team_id;
+  });
 
   scoreMode = ScoreMode.GROSS;
 
   roundIdx = 0;
-
-  ngOnInit(): void {
-    this.setTopAndBottomTeamIds();
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes.topTeamId) {
-      this.topTeamId = changes.topTeamId.currentValue;
-    }
-    this.setTopAndBottomTeamIds();
-  }
-
-  private setTopAndBottomTeamIds(): void {
-    if (!this.topTeamId) {
-      this.topTeamId = this.match().home_team_id;
-    }
-    const match = this.match();
-    this.bottomTeamId =
-      this.topTeamId === match.home_team_id ? match.away_team_id : match.home_team_id;
-  }
 
   getMatchTitle(): string {
     return this.match().rounds[0].course_name + ' - ' + this.match().rounds[0].track_name;

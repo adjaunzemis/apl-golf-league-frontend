@@ -1,12 +1,4 @@
-import {
-  Component,
-  Input,
-  OnChanges,
-  OnInit,
-  ChangeDetectionStrategy,
-  input,
-  output,
-} from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, input, model } from '@angular/core';
 
 import { HoleResultData } from '../../hole-result.model';
 import { Hole } from '../../hole.model';
@@ -22,38 +14,22 @@ import { FormsModule } from '@angular/forms';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Bind, Select, FormsModule],
 })
-export class ScorecardHoleLineComponent implements OnInit, OnChanges {
-  @Input() holes: Hole[] = [];
+export class ScorecardHoleLineComponent {
   readonly holeResultData = input.required<HoleResultData[]>();
+  /** The holes to number, from the round's hole results. */
+  readonly holes = computed<Hole[]>(() =>
+    this.holeResultData().map((holeResult) => ({
+      id: holeResult.hole_id,
+      number: holeResult.number,
+      par: holeResult.par,
+      stroke_index: holeResult.stroke_index,
+      yardage: holeResult.yardage,
+    })),
+  );
 
-  @Input() selectedScoreMode!: string;
-  readonly selectedScoreModeChange = output<string>();
+  /** Gross, adjusted gross or net; a parent binds `[(selectedScoreMode)]`. */
+  readonly selectedScoreMode = model<string>();
   scoreModes = [ScoreMode.GROSS, ScoreMode.ADJ_GROSS, ScoreMode.NET];
 
   readonly showScoreModeButtons = input(true);
-
-  ngOnInit(): void {
-    if (this.holes.length === 0) {
-      this.holes = this.holeResultData().map(function (holeResult: HoleResultData) {
-        return {
-          id: holeResult.hole_id,
-          number: holeResult.number,
-          par: holeResult.par,
-          stroke_index: holeResult.stroke_index,
-          yardage: holeResult.yardage,
-        };
-      });
-    }
-  }
-
-  ngOnChanges(): void {
-    if (this.holeResultData()) {
-      this.holes = [];
-    }
-    this.ngOnInit();
-  }
-
-  onChangeScoreMode(): void {
-    this.selectedScoreModeChange.emit(this.selectedScoreMode);
-  }
 }
