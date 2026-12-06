@@ -11,6 +11,8 @@ import { TournamentScorecardComponent } from './tournament-scorecard/tournament-
 import { TournamentsService } from '../tournaments.service';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
+import { LoggerService } from 'src/app/shared/logger.service';
+
 @Component({
   selector: 'app-tournament-home',
   templateUrl: './tournament-home.component.html',
@@ -27,6 +29,7 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
   ],
 })
 export class TournamentHomeComponent implements OnInit {
+  private log = inject(LoggerService).scoped('TournamentHomeComponent');
   private route = inject(ActivatedRoute);
   private tournamentsService = inject(TournamentsService);
 
@@ -44,9 +47,7 @@ export class TournamentHomeComponent implements OnInit {
   ngOnInit(): void {
     this.route.queryParams.subscribe((params) => {
       if (params && params.id) {
-        console.log(
-          '[TournamentHomeComponent] Processing route with query parameter: id=' + params.id,
-        );
+        this.log.debug('Processing route with query parameter: id=' + params.id);
         const tournamentId = params.id;
 
         // Each request clears its section, so it shows its skeleton until its own data arrives.

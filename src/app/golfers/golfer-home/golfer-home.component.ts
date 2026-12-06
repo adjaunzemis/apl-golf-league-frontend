@@ -26,6 +26,8 @@ import { GolferHandicapComponent } from './golfer-handicap/golfer-handicap.compo
 import { GolferStatisticsComponent } from './golfer-statistics/golfer-statistics.component';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
+import { LoggerService } from 'src/app/shared/logger.service';
+
 @Component({
   selector: 'app-golfer-home',
   templateUrl: './golfer-home.component.html',
@@ -45,6 +47,7 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
   ],
 })
 export class GolferHomeComponent {
+  private log = inject(LoggerService).scoped('GolferHomeComponent');
   golferId: number;
 
   private golfersService = inject(GolfersService);
@@ -134,7 +137,7 @@ export class GolferHomeComponent {
   private getSelectedSeasonData(): void {
     const season = this.selectedSeason();
     if (this.golferId && season) {
-      console.log(`[GolferHomeComponent] Fetching golfer data for year=${season.year}`);
+      this.log.debug(`Fetching golfer data for year=${season.year}`);
 
       // Back to "not loaded" so each section shows its skeleton until its own data arrives.
       // (Sections backed by a service RequestState do this themselves when requested.)

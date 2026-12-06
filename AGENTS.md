@@ -101,6 +101,7 @@ Defines architecture, UI patterns, and expectations for the Angular frontend.
 - Handle API errors gracefully
 - Display meaningful messages to users
 - Never retry writes (scores, payments) automatically; a retry could post them twice
+- Log with `LoggerService` (`private log = inject(LoggerService).scoped('MyComponent')`), not `console` (lint-enforced): `debug`/`info` are dropped in production builds, `warn`/`error` always log
 
 ---
 

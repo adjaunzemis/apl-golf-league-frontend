@@ -10,6 +10,8 @@ import { FlightScheduleComponent } from './flight-schedule/flight-schedule.compo
 import { FlightsService } from '../flights.service';
 import { FlightStatisticsComponent } from './flight-statistics/flight-statistics.component';
 
+import { LoggerService } from 'src/app/shared/logger.service';
+
 @Component({
   selector: 'app-flight-home',
   templateUrl: './flight-home.component.html',
@@ -25,6 +27,7 @@ import { FlightStatisticsComponent } from './flight-statistics/flight-statistics
   ],
 })
 export class FlightHomeComponent implements OnInit {
+  private log = inject(LoggerService).scoped('FlightHomeComponent');
   private route = inject(ActivatedRoute);
   private flightsService = inject(FlightsService);
 
@@ -43,7 +46,7 @@ export class FlightHomeComponent implements OnInit {
   ngOnInit(): void {
     this.route.queryParams.subscribe((params) => {
       if (params && params.id) {
-        console.log('[FlightHomeComponent] Processing route with query parameter: id=' + params.id);
+        this.log.debug('Processing route with query parameter: id=' + params.id);
         const flightId = params.id;
 
         // Each request clears its section, so it shows its skeleton until its own data arrives.

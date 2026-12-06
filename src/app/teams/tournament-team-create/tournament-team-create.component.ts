@@ -33,6 +33,8 @@ import { validateTeam } from '../team-validation';
 import { GolferRegistrationService } from 'src/app/golfers/golfer-registration.service';
 import { GolfersService } from 'src/app/golfers/golfers.service';
 
+import { LoggerService } from 'src/app/shared/logger.service';
+
 @Component({
   selector: 'app-tournament-team-create',
   templateUrl: './tournament-team-create.component.html',
@@ -51,6 +53,7 @@ import { GolfersService } from 'src/app/golfers/golfers.service';
   providers: [DialogService, GolferRegistrationService],
 })
 export class TournamentTeamCreateComponent implements OnInit, OnChanges {
+  private log = inject(LoggerService).scoped('TournamentTeamCreateComponent');
   private cdr = inject(ChangeDetectorRef);
   readonly refreshTeamsForTournament = output<number>();
 
@@ -182,7 +185,7 @@ export class TournamentTeamCreateComponent implements OnInit, OnChanges {
       this.teamsService.updateTeam(teamData).subscribe(
         (team) => {
           this.cdr.markForCheck();
-          console.log(`[TeamCreateComponent] Updated team '${team.name}' (id=${team.id})`);
+          this.log.info(`Updated team '${team.name}' (id=${team.id})`);
           this.notificationService.showSuccess(
             'Team Updated',
             `Successfully updated team '${team.name}'`,
@@ -195,9 +198,7 @@ export class TournamentTeamCreateComponent implements OnInit, OnChanges {
         },
         () => {
           this.cdr.markForCheck();
-          console.error(
-            `[TeamCreateComponent] Unable to update team '${teamData.name}' (id=${teamData.id})`,
-          );
+          this.log.error(`Unable to update team '${teamData.name}' (id=${teamData.id})`);
         },
       );
     } else {
@@ -205,7 +206,7 @@ export class TournamentTeamCreateComponent implements OnInit, OnChanges {
       this.teamsService.createTeam(teamData).subscribe(
         (team) => {
           this.cdr.markForCheck();
-          console.log(`[TeamCreateComponent] Created team '${team.name}' (id=${team.id})`);
+          this.log.info(`Created team '${team.name}' (id=${team.id})`);
           this.notificationService.showSuccess(
             'Team Created',
             `Successfully created team '${team.name}'`,
@@ -218,7 +219,7 @@ export class TournamentTeamCreateComponent implements OnInit, OnChanges {
         },
         () => {
           this.cdr.markForCheck();
-          console.error(`[TeamCreateComponent] Unable to create team '${teamData.name}'`);
+          this.log.error(`Unable to create team '${teamData.name}'`);
         },
       );
     }
@@ -229,7 +230,7 @@ export class TournamentTeamCreateComponent implements OnInit, OnChanges {
       this.teamsService.deleteTeam(this.teamId).subscribe(
         (team) => {
           this.cdr.markForCheck();
-          console.log(`[TeamCreateComponent] Deleted team '${team.name}' (id=${team.id})`);
+          this.log.info(`Deleted team '${team.name}' (id=${team.id})`);
           this.notificationService.showSuccess(
             'Team Deleted',
             `Successfully deleted team '${team.name}'`,
@@ -242,7 +243,7 @@ export class TournamentTeamCreateComponent implements OnInit, OnChanges {
         },
         () => {
           this.cdr.markForCheck();
-          console.error(`[TeamCreateComponent] Unable to delete team id=${this.teamId}`);
+          this.log.error(`Unable to delete team id=${this.teamId}`);
         },
       );
     }

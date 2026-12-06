@@ -3,6 +3,7 @@ import { DialogService } from 'primeng/dynamicdialog';
 
 import { GolfersService } from './golfers.service';
 import { NotificationService } from '../notifications/notification.service';
+import { LoggerService } from 'src/app/shared/logger.service';
 
 /**
  * "Register Golfer": opens the new-golfer dialog, then creates the golfer it returns and refreshes
@@ -15,6 +16,7 @@ export class GolferRegistrationService {
   private dialogService = inject(DialogService);
   private golfersService = inject(GolfersService);
   private notificationService = inject(NotificationService);
+  private log = inject(LoggerService).scoped('GolferRegistrationService');
 
   async open(): Promise<void> {
     const { GolferCreateComponent } = await import('./golfer-create/golfer-create.component');
@@ -34,6 +36,7 @@ export class GolferRegistrationService {
           golferData.phone !== '' ? golferData.phone : null,
         )
         .subscribe((result) => {
+          this.log.info(`Registered golfer: ${result.name}`);
           this.notificationService.showSuccess(
             'Registered Golfer',
             `Successfully registered golfer: ${result.name}`,

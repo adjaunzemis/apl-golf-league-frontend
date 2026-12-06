@@ -12,6 +12,8 @@ import { Golfer, GolferAffiliation } from '../../shared/golfer.model';
 import { TableSkeletonComponent } from '../../shared/skeleton/table-skeleton.component';
 import { SectionErrorComponent } from '../../shared/section-error/section-error.component';
 
+import { LoggerService } from 'src/app/shared/logger.service';
+
 @Component({
   selector: 'app-golfer-search',
   templateUrl: './golfer-search.component.html',
@@ -29,6 +31,7 @@ import { SectionErrorComponent } from '../../shared/section-error/section-error.
   ],
 })
 export class GolferSearchComponent implements OnInit {
+  private log = inject(LoggerService).scoped('GolferSearchComponent');
   private golfersService = inject(GolfersService);
   private router = inject(Router);
 
@@ -68,7 +71,7 @@ export class GolferSearchComponent implements OnInit {
 
   onRowSelect(event: TableRowSelectEvent): void {
     const selectedGolfer = event.data as Golfer;
-    console.log(`[GolferSearchComponent] Selected golfer: ${selectedGolfer.name}`);
+    this.log.debug(`Selected golfer: ${selectedGolfer.name}`);
 
     const queryParams = { id: selectedGolfer.id };
     this.router.navigate([`/golfer`], { queryParams });
