@@ -3,12 +3,12 @@ import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/ht
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
-import Aura from '@primeuix/themes/aura';
 
 import { environment } from 'src/environments/environment';
 import { routes } from './app.routes';
 import { authInterceptor } from './auth/auth.interceptor';
 import { errorInterceptor } from './shared/error/error-interceptor';
+import { AppPreset } from './theme/preset';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -18,7 +18,7 @@ export const appConfig: ApplicationConfig = {
     providePrimeNG({
       license: environment.primeuiLicense,
       theme: {
-        preset: Aura,
+        preset: AppPreset,
         options: {
           prefix: 'p',
           darkModeSelector: '.dark',
