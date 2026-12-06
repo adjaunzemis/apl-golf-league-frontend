@@ -33,7 +33,7 @@
 
       <!-- Handicap Index Info (if already has one) -->
       @if (selectedGolfer && hasHandicap) {
-        <div class="p-4 bg-gray-50 dark:bg-zinc-700 border border-blue-200 rounded-md">
+        <div class="p-4 bg-surface-50 dark:bg-surface-700 border border-blue-200 rounded-md">
           <p>
             <strong>{{ selectedGolfer.name }}</strong> already has a handicap index of
             <strong>{{ selectedGolfer.handicap_index | number: '1.1-1' }}</strong>.
@@ -108,7 +108,7 @@
                 />
               </div>
 
-              <small class="text-gray-500">
+              <small class="text-muted-color">
                 This will create two qualifying scores, each with a differential of
                 {{ (officialHandicapIndex || 0) / 2 | number: '1.1-1' }}.
               </small>
@@ -168,7 +168,7 @@
 
       <!-- No Golfer Selected Message -->
       @if (!selectedGolfer) {
-        <div class="text-center py-8 text-gray-500">
+        <div class="text-center py-8 text-muted-color">
           Please select a golfer to add qualifying scores.
         </div>
       }

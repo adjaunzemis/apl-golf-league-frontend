@@ -30,7 +30,7 @@ import { placeholderWidth, range } from './skeleton-utils';
       <div
         class="flex flex-row items-center gap-4 p-2"
         [class.border-t]="!first"
-        [class.border-gray-300]="!first"
+        [class.border-surface]="!first"
         data-testid="skeleton-item"
       >
         @if (image()) {
