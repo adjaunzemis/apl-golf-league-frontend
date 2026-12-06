@@ -26,7 +26,7 @@ export const appConfig: ApplicationConfig = {
             name: 'primeng',
             // Same order as the @layer statement in styles.css
             order:
-              'properties, theme, base, primeng, v3-preflight, primeicons, components, utilities',
+              'properties, theme, base, primeng, v3-preflight, primeicons, primeng-overrides, components, utilities',
           },
         },
       },
