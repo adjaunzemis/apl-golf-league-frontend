@@ -18,10 +18,12 @@ export default defineConfig({
     toHaveScreenshot: {
       animations: 'disabled',
       caret: 'hide',
-      // Rendering in the Docker image is deterministic, so no pixel may change
-      // beyond the per-pixel color tolerance (`threshold`, default 0.2). A ratio
-      // allowance would hide small changes, like a recolored tab underline.
+      // Rendering in the Docker image is deterministic, so no pixel may change.
+      // A ratio allowance would hide small changes, like a recolored tab
+      // underline, and the default per-pixel tolerance (0.2) treats colors of
+      // similar brightness as equal (it can't tell Aura's emerald from blue).
       maxDiffPixels: 0,
+      threshold: 0.05,
     },
   },
   use: {
