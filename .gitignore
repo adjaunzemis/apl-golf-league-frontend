@@ -128,3 +128,7 @@ dist
 
 # APL golf backend server start script (local testing)
 startServerLocal.bat
+
+# Playwright visual tests (e2e/)
+/e2e/test-results
+/e2e/report
