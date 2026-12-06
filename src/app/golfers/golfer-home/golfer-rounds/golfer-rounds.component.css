@@ -15,7 +15,7 @@
 }
 
 .box {
-  @apply ring-1 ring-gray-500 rounded-none;
+  @apply ring-1 ring-surface-500 rounded-none;
 }
 
 .circle {

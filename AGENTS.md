@@ -78,6 +78,10 @@ Defines architecture, UI patterns, and expectations for the Angular frontend.
 - Cascade layers: the `@layer` order at the top of `styles.css` and `cssLayer.order` in `app.config.ts` must match. PrimeNG beats Tailwind's reset (`base`); Tailwind utilities beat PrimeNG
 - PrimeNG theme: `src/app/theme/preset.ts` (Aura with a blue primary). Change theme colors and component tokens there, not with CSS on `.p-*` classes
 - `src/primeng-overrides.css` holds the app's PrimeNG look that tokens can't express (gray buttons/selects/inputs with a ring). It sets colors for light and dark, so don't put color classes (`bg-*`, `ring-gray-*`, `text-*`) on PrimeNG buttons, selects or inputs: they win over it and break dark mode
+- Neutral colors come from the theme, not Tailwind's `gray`/`zinc`/`slate`, so light and dark match PrimeNG:
+  - Prefer the theme-aware utilities, which switch with `.dark` on their own: `text-color`, `text-muted-color`, `border-surface`, `bg-emphasis`, `bg-highlight`
+  - Otherwise use the `surface-*` palette with a `dark:` pair (`bg-surface-50 dark:bg-surface-700`): `surface-*` alone does not flip shade in dark mode
+  - Accents use `primary-*`; raw palette colors only for status (red, green, orange)
 - `src/tailwind-v3-preflight.css` keeps the Tailwind 3 look (no PrimeNG borders, inherited form-control fonts). Don't add rules to it; remove them only on purpose, with a visual check
 - Put utilities in templates. A component stylesheet that uses `@apply` must start with `@reference '<relative path>/styles.css';`, or the build fails
 - An uncolored `border` is gray-200 (kept from v3), but `ring-*` defaults to `currentColor`: always give a ring a color

@@ -24,7 +24,7 @@
 
 .styled-table tbody tr {
   border-bottom: thin solid;
-  @apply border-zinc-200 dark:border-zinc-700;
+  @apply border-surface;
 }
 
 .styled-table .label,
