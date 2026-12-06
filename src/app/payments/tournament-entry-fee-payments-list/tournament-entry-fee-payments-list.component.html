@@ -15,7 +15,7 @@
         <div class="flex items-center">
           <span class="text-lg font-semibold">Season</span>
           <p-select
-            class="ring-1 ring-gray-300 text-center ml-4"
+            class="ring-1 text-center ml-4"
             [options]="seasons()"
             [loading]="seasonList.loading()"
             [ngModel]="selectedSeason()"
@@ -47,7 +47,7 @@
         <div class="flex items-center">
           <span class="text-lg font-semibold">Tournament</span>
           <p-select
-            class="ring-1 ring-gray-300 ml-4 w-64"
+            class="ring-1 ml-4 w-64"
             [options]="tournaments()"
             [(ngModel)]="selectedTournament"
             optionLabel="name"

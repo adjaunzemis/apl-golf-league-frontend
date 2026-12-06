@@ -1,0 +1,64 @@
+/*
+  The app's look for PrimeNG components, on top of the theme preset
+  (src/app/theme/preset.ts): light gray buttons, selects and inputs with a thin
+  ring instead of a border, whatever their severity.
+
+  These stay CSS rather than preset tokens because the preset can't express
+  them: a ring plus shadow (box-shadow), margins, line height and hover
+  shadows have no tokens, and Tailwind 4's palette (OKLCH) differs slightly
+  from the hex primitives tokens like `{gray.200}` resolve to.
+
+  The layer sits above PrimeNG and below Tailwind's utilities (see the @layer
+  order in styles.css), so a utility class in a template still wins.
+*/
+@layer primeng-overrides {
+  .p-button,
+  .p-togglebutton {
+    @apply ring-1 text-sm py-2 px-4 mx-2 rounded-md shadow-md transition;
+  }
+
+  .p-button,
+  .p-togglebutton,
+  .p-select {
+    @apply bg-gray-50 text-gray-800 ring-gray-200;
+    @apply dark:bg-zinc-800 dark:text-white dark:ring-zinc-700;
+  }
+
+  .p-button:hover:not(:disabled),
+  .p-togglebutton:hover:not(:disabled),
+  .p-select:hover:not(:disabled) {
+    @apply shadow-lg text-blue-600 dark:text-blue-400;
+  }
+
+  .p-button:disabled,
+  .p-togglebutton:disabled,
+  .p-select:disabled {
+    @apply bg-gray-300 text-gray-500;
+  }
+
+  .p-inputtext {
+    @apply ring-1 rounded-md px-2 py-1;
+    @apply bg-gray-50 ring-gray-200;
+    @apply dark:bg-zinc-800 dark:ring-zinc-700;
+  }
+
+  .p-carousel-indicator-button {
+    @apply bg-gray-200 rounded-3xl shadow-none;
+  }
+
+  .p-carousel-indicator-button:hover {
+    @apply bg-gray-400;
+  }
+
+  .p-carousel-indicator-active .p-carousel-indicator-button {
+    @apply bg-blue-400;
+  }
+
+  .p-paginator-page-selected {
+    @apply text-blue-600 font-semibold;
+  }
+
+  .p-menubar-item-link {
+    @apply h-10 px-2;
+  }
+}

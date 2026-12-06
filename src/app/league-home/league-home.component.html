@@ -10,7 +10,7 @@
           <app-section-error message="Couldn't load seasons" (retry)="seasons.retry()" />
         } @else {
           <p-select
-            class="ring-1 ring-gray-300 text-center ml-4"
+            class="ring-1 text-center ml-4"
             [options]="seasons.value() ?? []"
             [loading]="seasons.loading()"
             [ngModel]="selectedSeason()"
