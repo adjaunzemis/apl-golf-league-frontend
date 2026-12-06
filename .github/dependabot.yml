@@ -41,10 +41,6 @@ updates:
       # future Angular release supports TypeScript 7.
       - dependency-name: 'typescript'
         update-types: ['version-update:semver-major']
-      # Tailwind 4 needs a manual migration (new PostCSS plugin, CSS-first
-      # config, PrimeNG layer ordering); remove once that's done.
-      - dependency-name: 'tailwindcss'
-        update-types: ['version-update:semver-major']
 
   - package-ecosystem: 'github-actions'
     directory: '/'

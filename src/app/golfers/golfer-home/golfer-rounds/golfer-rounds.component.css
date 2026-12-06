@@ -1,3 +1,5 @@
+@reference '../../../../styles.css';
+
 .crosshatch {
   background-image: linear-gradient(
     -45deg,
@@ -17,5 +19,5 @@
 }
 
 .circle {
-  @apply ring-1 rounded-full;
+  @apply ring-1 ring-blue-500/50 rounded-full;
 }

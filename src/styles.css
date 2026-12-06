@@ -1,6 +1,16 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/*
+  Cascade layer order: PrimeNG's styles beat Tailwind's reset (base) and
+  Tailwind utilities beat PrimeNG. Keep in sync with `cssLayer.order` in
+  app.config.ts; whichever stylesheet loads first fixes the order.
+*/
+@layer properties, theme, base, primeng, v3-preflight, primeicons, components, utilities;
+
+@import 'tailwindcss';
+@import 'tailwindcss-primeui';
+@import './tailwind-v3-preflight.css';
+@import 'primeicons/primeicons.css' layer(primeicons);
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --primary-color: #2563eb; /* Tailwind Blue-600 */
