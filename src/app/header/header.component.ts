@@ -20,6 +20,7 @@ import { Button } from 'primeng/button';
   styleUrl: './header.component.css',
   providers: [DialogService, GolferRegistrationService],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'print:hidden' },
   imports: [Bind, Menubar, Image, RouterLink, Button],
 })
 export class HeaderComponent {

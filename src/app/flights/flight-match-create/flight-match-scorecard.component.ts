@@ -19,7 +19,6 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
 @Component({
   selector: 'app-flight-match-scorecard',
   templateUrl: './flight-match-create.component.html',
-  styleUrl: './flight-match-create.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     Bind,

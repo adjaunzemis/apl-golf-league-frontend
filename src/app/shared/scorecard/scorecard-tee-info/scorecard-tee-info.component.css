@@ -52,7 +52,9 @@
 }
 
 @media print {
-  .styled-table tbody tr {
-    border-bottom: 1px solid #e5e7eb !important;
+  /* Includes the last row: no blue rule above the scores on paper */
+  .styled-table tbody tr,
+  .styled-table tbody tr:last-of-type {
+    border-bottom: 1px solid #e5e7eb;
   }
 }
