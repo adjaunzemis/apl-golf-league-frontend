@@ -13,6 +13,14 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Buttons get a pointer cursor, as in Tailwind 3 (Tailwind 4 uses the default) */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 body {
   @apply bg-gray-100 transition-colors duration-200;
   @apply dark:bg-zinc-800;
