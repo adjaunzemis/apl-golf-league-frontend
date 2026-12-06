@@ -21,6 +21,8 @@ import { Season } from 'src/app/shared/season.model';
 import { AuthService } from 'src/app/auth/auth.service';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
+import { emailList } from 'src/app/shared/email-list';
+
 @Component({
   selector: 'app-tournaments-dashboard',
   templateUrl: './tournaments-dashboard.component.html',
@@ -71,13 +73,6 @@ export class TournamentsDashboardComponent implements OnChanges {
   }
 
   getOrganizersEmailList(): string {
-    // TODO: Deduplicate emails
-    let emailList = '';
-    for (const tournament of this.tournaments()) {
-      if (tournament.secretary_email) {
-        emailList += tournament.secretary_email + ';';
-      }
-    }
-    return emailList.substring(0, emailList.length - 1);
+    return emailList(this.tournaments().map((tournament) => tournament.secretary_email));
   }
 }

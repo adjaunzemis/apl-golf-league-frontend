@@ -9,6 +9,8 @@ import { TeamGolferData } from 'src/app/shared/golfer.model';
 import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
+import { emailList } from 'src/app/shared/email-list';
+
 @Component({
   selector: 'app-team-roster',
   templateUrl: './team-roster.component.html',
@@ -50,13 +52,7 @@ export class TeamRosterComponent {
     }
   }
 
-  getTeamEmailList(): string | null {
-    let emailList = '';
-    for (const golfer of this.golfers() ?? []) {
-      if (golfer.golfer_email) {
-        emailList += golfer.golfer_email + ';';
-      }
-    }
-    return emailList.substring(0, emailList.length - 1);
+  getTeamEmailList(): string {
+    return emailList((this.golfers() ?? []).map((g) => g.golfer_email));
   }
 }

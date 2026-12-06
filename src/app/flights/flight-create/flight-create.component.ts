@@ -6,7 +6,7 @@ import {
   computed,
   effect,
   untracked,
-  OnDestroy,
+  DestroyRef,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
 } from '@angular/core';
@@ -18,7 +18,7 @@ import {
   signupWindowValidator,
 } from 'src/app/shared/date-validation';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CardModule } from 'primeng/card';
 import { SelectModule } from 'primeng/select';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -56,7 +56,7 @@ import { LoggerService } from 'src/app/shared/logger.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './flight-create.component.css',
 })
-export class FlightCreateComponent implements OnInit, OnDestroy {
+export class FlightCreateComponent implements OnInit {
   private log = inject(LoggerService).scoped('FlightCreateComponent');
   private cdr = inject(ChangeDetectorRef);
   private fb = inject(FormBuilder);
@@ -98,7 +98,7 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
     { label: "Ladies'", value: "Ladies'" },
   ];
 
-  private subscriptions = new Subscription();
+  private destroyRef = inject(DestroyRef);
 
   constructor() {
     // Edit mode: fill the form once this flight's data has loaded
@@ -141,10 +141,6 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
     }
   }
 
-  ngOnDestroy() {
-    this.subscriptions.unsubscribe();
-  }
-
   private initForm() {
     const currentYear = new Date().getFullYear();
     this.flightForm = this.fb.group(
@@ -168,16 +164,17 @@ export class FlightCreateComponent implements OnInit, OnDestroy {
     );
 
     // Watch course changes to load tees
-    this.subscriptions.add(
-      this.flightForm.get('course_id')?.valueChanges.subscribe((courseId) => {
+    this.flightForm
+      .get('course_id')
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((courseId) => {
         this.cdr.markForCheck();
         this.log.debug('Course changed to:', courseId);
         this.selectedCourseId.set(courseId || null);
         if (courseId) {
           this.coursesService.getCourse(courseId);
         }
-      }),
-    );
+      });
   }
 
   private loadFlightData(id: number) {
