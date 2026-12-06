@@ -116,6 +116,48 @@ jobs:
           name: coverage-summary
           path: coverage/apl-golf-league/coverage-summary.json
 
+  # Visual regression tests (e2e/): screenshots of the main pages against the
+  # committed baselines, with the API answered from fixtures. Runs in the same
+  # Playwright image as `npm run e2e`, so fonts render identically.
+  visual:
+    runs-on: ubuntu-latest
+    container:
+      # Keep in step with @playwright/test in package.json (checked below)
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+    env:
+      PLAYWRIGHT_IMAGE_VERSION: 1.65.2
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check Playwright image version
+        run: |
+          pkg=$(node -p "require('./package.json').devDependencies['@playwright/test']")
+          if [ "$pkg" != "$PLAYWRIGHT_IMAGE_VERSION" ]; then
+            echo "::error::@playwright/test is $pkg but the visual job's image is $PLAYWRIGHT_IMAGE_VERSION. Update the image tag and PLAYWRIGHT_IMAGE_VERSION in code-quality.yml, then run 'npm run e2e' to check the baselines."
+            exit 1
+          fi
+
+      - name: Install Dependencies
+        run: npm install
+
+      - name: Type-check fixtures
+        run: npm run e2e:typecheck
+
+      - name: Build
+        run: npm run e2e:build
+
+      - name: Run visual tests
+        run: npx playwright test
+
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-test-report
+          path: |
+            e2e/report/
+            e2e/test-results/
+
   # Publishes a shields.io endpoint file to the orphan `badges` branch, which the
   # README coverage badge reads. Only main pushes update it; PRs never write.
   coverage-badge:

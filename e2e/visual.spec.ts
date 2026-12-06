@@ -1,0 +1,136 @@
+import type { Page } from '@playwright/test';
+
+import { expect, expectPage, settle, test } from './fixtures/test';
+
+/**
+ * Full-page screenshots of the main pages, in every project of
+ * playwright.config.ts (desktop and mobile, light and dark). Data comes from
+ * e2e/fixtures/league.ts. Update the baselines with
+ * `npm run e2e -- --update-snapshots` after an intended visual change.
+ */
+
+test.describe('public pages', () => {
+  test('home', async ({ page }) => {
+    await expectPage(page, '/', 'home');
+  });
+
+  test('login', async ({ page }) => {
+    await expectPage(page, '/auth/login', 'login');
+  });
+
+  test('golfer search', async ({ page }) => {
+    await expectPage(page, '/golfer-search', 'golfer-search');
+  });
+
+  test('golfer home', async ({ page }) => {
+    await expectPage(page, '/golfer?id=1', 'golfer-home');
+  });
+
+  test('flight home', async ({ page }) => {
+    await expectPage(page, '/flight?id=1', 'flight-home');
+  });
+
+  test('flight schedule matrix', async ({ page }) => {
+    await page.goto('/flight?id=1');
+    await settle(page);
+    await page.getByRole('tab', { name: 'Matrix' }).click();
+    await expect(page).toHaveScreenshot('flight-schedule-matrix.png', { fullPage: true });
+  });
+
+  test('team home', async ({ page }) => {
+    await expectPage(page, '/flight-team?id=1', 'team-home');
+  });
+
+  test('flight match scorecard', async ({ page }) => {
+    await expectPage(page, '/flight-scorecard?flight_id=1', 'flight-scorecard');
+  });
+
+  test('tournament home', async ({ page }) => {
+    await expectPage(page, '/tournament?id=1', 'tournament-home');
+  });
+
+  test('flight sign-up', async ({ page }) => {
+    await expectPage(page, '/flight-signup', 'flight-signup');
+  });
+
+  test('tournament sign-up', async ({ page }) => {
+    await expectPage(page, '/tournament-signup', 'tournament-signup');
+  });
+});
+
+/**
+ * Clicks a header menu item's own link. In the mobile menu only the label is
+ * clickable, not the whole row, so tests click the link like a user taps the
+ * label. A top-level item also contains its submenu's links, hence `first()`.
+ */
+async function clickMenuItem(page: Page, name: string): Promise<void> {
+  await page.getByRole('menuitem', { name }).locator('.p-menubar-item-link').first().click();
+}
+
+/** Opens the home page and the header submenu `menu`. */
+async function openMenu(page: Page, isMobile: boolean, menu: string): Promise<void> {
+  await page.goto('/');
+  await settle(page);
+  if (isMobile) {
+    await page.locator('.p-menubar-button').click();
+  }
+  await clickMenuItem(page, menu);
+}
+
+test.describe('header', () => {
+  test('menu open', async ({ page, isMobile }) => {
+    await openMenu(page, isMobile, 'Search');
+    await expect(page.getByRole('menuitem', { name: 'Golfers' })).toBeVisible();
+    await expect(page).toHaveScreenshot('header-menu.png');
+  });
+
+  test('register golfer dialog', async ({ page, isMobile }) => {
+    await openMenu(page, isMobile, 'Sign-Ups');
+    await clickMenuItem(page, 'Register Golfer');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot('register-golfer-dialog.png');
+  });
+});
+
+test.describe('logged-in pages', () => {
+  test.use({ loggedIn: true });
+
+  test('flight scorecard entry', async ({ page }) => {
+    await page.goto('/flight-scorecard/edit?flight_id=1');
+    await settle(page);
+
+    /** Picks an option (by label, or by position) in the select named `name`. */
+    const pick = async (name: string, option: RegExp | number) => {
+      await page.getByRole('combobox', { name }).click();
+      const options = page.getByRole('option');
+      await (
+        typeof option === 'number' ? options.nth(option) : options.filter({ hasText: option })
+      ).click();
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+    };
+    await pick('Week', /^6:/);
+    await pick('Select match', 0);
+    await pick('Team 1 Golfer 1', 0);
+    await pick('Team 1 Golfer 2', 1);
+    await pick('Team 2 Golfer 1', 0);
+    await pick('Team 2 Golfer 2', 1);
+    await page.getByRole('button', { name: 'Generate Scorecard' }).click();
+    await settle(page);
+    // The button's ripple
+    await page.mouse.move(0, 0);
+    await expect(page).toHaveScreenshot('flight-scorecard-edit.png', { fullPage: true });
+  });
+
+  test('league dues payments', async ({ page }) => {
+    await expectPage(page, '/dues-payments', 'dues-payments');
+  });
+
+  test('tournament entry fee payments', async ({ page }) => {
+    await expectPage(page, '/fee-payments', 'fee-payments');
+  });
+
+  test('season setup', async ({ page }) => {
+    await expectPage(page, '/season/setup', 'season-setup');
+  });
+});
