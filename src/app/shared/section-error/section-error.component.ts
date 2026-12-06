@@ -18,7 +18,7 @@ import { ButtonModule } from 'primeng/button';
   host: { class: 'block w-full', role: 'alert' },
   template: `
     <div class="flex flex-col items-center gap-2 px-4 py-6 text-center">
-      <span class="text-gray-600 dark:text-gray-300">
+      <span class="text-muted-color">
         <i class="pi pi-exclamation-circle mr-2" aria-hidden="true"></i>{{ message() }}
       </span>
       @if (retryable()) {

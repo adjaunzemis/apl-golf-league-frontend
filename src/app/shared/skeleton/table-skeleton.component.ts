@@ -42,20 +42,14 @@ import { placeholderWidth, range } from './skeleton-utils';
   },
   template: `
     @if (header()) {
-      <div
-        class="flex gap-4 px-3 py-3 border-b border-gray-300 dark:border-gray-600"
-        data-testid="skeleton-header"
-      >
+      <div class="flex gap-4 px-3 py-3 border-b border-surface" data-testid="skeleton-header">
         @for (col of colIndexes(); track col) {
           <div class="flex-1"><p-skeleton width="60%" height="1rem" /></div>
         }
       </div>
     }
     @for (row of rowIndexes(); track row) {
-      <div
-        class="flex gap-4 px-3 py-3 border-b border-gray-200 dark:border-gray-700"
-        data-testid="skeleton-row"
-      >
+      <div class="flex gap-4 px-3 py-3 border-b border-surface" data-testid="skeleton-row">
         @for (col of colIndexes(); track col) {
           <div class="flex-1"><p-skeleton [width]="width(row + col)" height="1rem" /></div>
         }

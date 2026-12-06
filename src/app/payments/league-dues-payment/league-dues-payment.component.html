@@ -10,7 +10,7 @@
         <p-skeleton width="22rem" height="1.25rem" />
       </div>
     }
-    <p class="italic text-sm text-gray-500">
+    <p class="italic text-sm text-muted-color">
       Note: "Flight Dues" grant eligibility for both flight and tournament play
     </p>
   </div>
@@ -20,7 +20,7 @@
   } @else if (isLoading()) {
     <!-- Placeholder for one golfer row: golfer, type, and the remove/add buttons -->
     <div
-      class="flex flex-nowrap items-start gap-4 p-3 border border-gray-200 rounded-lg dark:border-gray-700 mb-4"
+      class="flex flex-nowrap items-start gap-4 p-3 border border-surface rounded-lg mb-4"
       role="status"
       aria-busy="true"
       aria-label="Loading dues"
@@ -50,9 +50,7 @@
           track golferPayment;
           let idx = $index
         ) {
-          <div
-            class="flex flex-nowrap items-start gap-4 p-3 border border-gray-200 rounded-lg dark:border-gray-700 mb-4"
-          >
+          <div class="flex flex-nowrap items-start gap-4 p-3 border border-surface rounded-lg mb-4">
             <div [formGroupName]="idx" class="flex flex-nowrap items-start gap-4">
               <div class="flex flex-col gap-1">
                 <label [for]="'golfer-' + idx" class="text-sm font-medium">Golfer</label>

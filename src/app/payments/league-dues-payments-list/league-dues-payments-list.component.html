@@ -272,9 +272,9 @@
 
     @if (unpaidGolfersWithoutEmail.length > 0) {
       <div class="border rounded-md p-2">
-        <p class="text-sm font-semibold mb-2 text-gray-600">Golfers without email addresses:</p>
+        <p class="text-sm font-semibold mb-2 text-muted-color">Golfers without email addresses:</p>
         <div class="max-h-32 overflow-y-auto">
-          <ul class="list-disc list-inside text-sm text-gray-700">
+          <ul class="list-disc list-inside text-sm text-color">
             @for (golfer of unpaidGolfersWithoutEmail; track golfer.id) {
               <li>{{ golfer.golfer_name }}</li>
             }
@@ -283,7 +283,7 @@
       </div>
     }
 
-    <p class="text-sm text-gray-500 italic mt-4">
+    <p class="text-sm text-muted-color italic mt-4">
       Clicking 'Send' will open your default email client with all valid addresses in the BCC field.
     </p>
   </div>
