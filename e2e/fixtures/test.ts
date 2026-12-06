@@ -1,4 +1,4 @@
-import { test as base, expect, Page } from '@playwright/test';
+import { test as base, expect, Page, PageScreenshotOptions } from '@playwright/test';
 
 import { apiRoutes, NOW } from './api';
 
@@ -91,10 +91,15 @@ export { expect };
  * Opens `url`, waits for the app to settle (no pending requests, no
  * skeletons), and compares a full-page screenshot with the baseline `name`.
  */
-export async function expectPage(page: Page, url: string, name: string): Promise<void> {
+export async function expectPage(
+  page: Page,
+  url: string,
+  name: string,
+  options: PageScreenshotOptions = {},
+): Promise<void> {
   await page.goto(url);
   await settle(page);
-  await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
+  await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true, ...options });
 }
 
 /** Waits until the network is idle and no loading skeletons are showing. */
@@ -102,8 +107,23 @@ export async function settle(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle');
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
-  // Chart.js animates for 1s after drawing
+  // Chart.js animates after drawing: wait until every canvas stops changing
   if ((await page.locator('canvas').count()) > 0) {
-    await page.waitForTimeout(1500);
+    await expect
+      .poll(
+        async () => {
+          const snapshot = () =>
+            page
+              .locator('canvas')
+              .evaluateAll((canvases) =>
+                canvases.map((c) => (c as HTMLCanvasElement).toDataURL()).join(),
+              );
+          const before = await snapshot();
+          await page.waitForTimeout(300);
+          return before === (await snapshot());
+        },
+        { message: 'charts to finish animating', timeout: 10_000 },
+      )
+      .toBe(true);
   }
 }

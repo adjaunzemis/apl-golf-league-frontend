@@ -18,8 +18,10 @@ export default defineConfig({
     toHaveScreenshot: {
       animations: 'disabled',
       caret: 'hide',
-      // Anti-aliasing noise only; a layout, color or border change is far bigger
-      maxDiffPixelRatio: 0.001,
+      // Rendering in the Docker image is deterministic, so no pixel may change
+      // beyond the per-pixel color tolerance (`threshold`, default 0.2). A ratio
+      // allowance would hide small changes, like a recolored tab underline.
+      maxDiffPixels: 0,
     },
   },
   use: {

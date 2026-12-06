@@ -23,7 +23,11 @@ test.describe('public pages', () => {
   });
 
   test('golfer home', async ({ page }) => {
-    await expectPage(page, '/golfer?id=1', 'golfer-home');
+    // The small scoring-to-par radar chart shows or hides its scale labels
+    // depending on its size when Chart.js first draws it, which varies with load
+    await expectPage(page, '/golfer?id=1', 'golfer-home', {
+      mask: [page.locator('p-chart[type="radar"]')],
+    });
   });
 
   test('flight home', async ({ page }) => {
