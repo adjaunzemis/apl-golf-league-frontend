@@ -1,5 +1,0 @@
-@reference '../../../styles.css';
-
-input {
-  @apply py-2;
-}

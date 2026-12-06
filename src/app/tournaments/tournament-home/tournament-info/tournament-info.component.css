@@ -1,5 +1,0 @@
-@reference '../../../../styles.css';
-
-.contactButton {
-  @apply m-0 py-1 px-2;
-}

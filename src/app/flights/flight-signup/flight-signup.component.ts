@@ -32,7 +32,6 @@ import { retryFailed } from 'src/app/shared/request-state';
 @Component({
   selector: 'app-flight-signup',
   templateUrl: './flight-signup.component.html',
-  styleUrl: './flight-signup.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DatePipe,

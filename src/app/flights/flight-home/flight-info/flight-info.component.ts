@@ -9,7 +9,6 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
 @Component({
   selector: 'app-flight-info',
   templateUrl: './flight-info.component.html',
-  styleUrl: './flight-info.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, LowerCasePipe, CardModule, SkeletonModule, SectionErrorComponent],
 })

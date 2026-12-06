@@ -9,7 +9,6 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
 @Component({
   selector: 'app-tournament-info',
   templateUrl: './tournament-info.component.html',
-  styleUrl: './tournament-info.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, LowerCasePipe, CardModule, SkeletonModule, SectionErrorComponent],
 })

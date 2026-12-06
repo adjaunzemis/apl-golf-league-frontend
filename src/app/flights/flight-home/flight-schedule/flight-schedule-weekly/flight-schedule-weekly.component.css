@@ -1,5 +1,0 @@
-@reference '../../../../../styles.css';
-
-.winner {
-  @apply font-bold;
-}

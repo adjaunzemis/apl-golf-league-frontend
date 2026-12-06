@@ -13,7 +13,6 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
 @Component({
   selector: 'app-flight-schedule-weekly',
   templateUrl: './flight-schedule-weekly.component.html',
-  styleUrl: './flight-schedule-weekly.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DatePipe,

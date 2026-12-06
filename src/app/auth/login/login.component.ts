@@ -12,7 +12,6 @@ import { NotificationService } from 'src/app/notifications/notification.service'
 @Component({
   selector: 'app-login',
   templateUrl: './login.component.html',
-  styleUrl: './login.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, CardModule, ButtonModule, InputTextModule, FloatLabel],
 })

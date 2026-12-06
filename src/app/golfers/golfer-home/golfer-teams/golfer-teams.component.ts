@@ -16,7 +16,6 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
 @Component({
   selector: 'app-golfer-teams',
   templateUrl: './golfer-teams.component.html',
-  styleUrl: './golfer-teams.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgClass,

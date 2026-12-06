@@ -1,6 +1,0 @@
-@reference '../../../styles.css';
-
-.listItem:hover {
-  @apply shadow-lg -translate-y-1 transition-all;
-  cursor: pointer;
-}
