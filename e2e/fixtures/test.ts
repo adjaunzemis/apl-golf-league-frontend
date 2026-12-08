@@ -80,12 +80,43 @@ export const test = base.extend<VisualOptions & { unmatched: string[] }>({
 
       expect(unmatched, 'API calls without a fixture in e2e/fixtures/api.ts').toEqual([]);
       expect(pageErrors, 'Uncaught errors in the page').toEqual([]);
+      expect(
+        await unnamedControls(page),
+        'Form controls without an accessible name (#344): give PrimeNG controls an ariaLabel, or an inputId that a <label for> points at',
+      ).toEqual([]);
     },
     { auto: true },
   ],
 });
 
 export { expect };
+
+const FORM_ROLES = [
+  'combobox',
+  'textbox',
+  'searchbox',
+  'spinbutton',
+  'checkbox',
+  'radio',
+  'switch',
+];
+
+/**
+ * Form controls on the page, as the accessibility tree shows them, that have
+ * no name (e.g. `- combobox` rather than `- combobox "Week"`). A PrimeNG
+ * select without one is read as "[object Object]" once a value is picked.
+ */
+async function unnamedControls(page: Page): Promise<string[]> {
+  if (page.isClosed()) {
+    return [];
+  }
+  const snapshot = await page.locator('body').ariaSnapshot();
+  const unnamed = new RegExp(`^\\s*- (${FORM_ROLES.join('|')})(?: \\[[^\\]]*\\])*:?(?: .*)?$`);
+  return snapshot
+    .split('\n')
+    .filter((line) => unnamed.test(line) && !/^\s*- \w+ "/.test(line))
+    .map((line) => line.trim());
+}
 
 /**
  * Opens `url`, waits for the app to settle (no pending requests, no
