@@ -42,6 +42,14 @@
     @apply dark:bg-zinc-800 dark:ring-zinc-700;
   }
 
+  /* px-2 above would also remove the room PrimeNG leaves for an icon inside
+     a date picker's input, so the text ran under the calendar icon (#351) */
+  .p-datepicker:has(.p-datepicker-input-icon-container) .p-inputtext {
+    padding-inline-end: calc(
+      var(--spacing) * 2 + var(--p-icon-size) + var(--p-form-field-padding-x)
+    );
+  }
+
   .p-carousel-indicator-button {
     @apply rounded-3xl bg-gray-200 shadow-none;
   }
