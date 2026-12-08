@@ -25,11 +25,11 @@ import { placeholderWidth, range } from './skeleton-utils';
   },
   template: `
     @if (title()) {
-      <p-skeleton class="block mb-4" width="50%" height="1.5rem" data-testid="skeleton-title" />
+      <p-skeleton class="mb-4 block" width="50%" height="1.5rem" data-testid="skeleton-title" />
     }
     <div class="flex flex-col gap-3">
       @for (row of rowIndexes(); track row) {
-        <div class="flex justify-between items-center gap-4" data-testid="skeleton-row">
+        <div class="flex items-center justify-between gap-4" data-testid="skeleton-row">
           <p-skeleton [width]="width(row)" height="1rem" class="flex-1" />
           <p-skeleton width="3rem" height="1rem" />
         </div>

@@ -1,7 +1,7 @@
 <p-card>
   @if (loaded(); as data) {
     <div class="flex flex-col justify-center px-8 pt-4 pb-6">
-      <div class="flex flex-row flex-1 items-center ml-2">
+      <div class="ml-2 flex flex-1 flex-row items-center">
         <div class="w-30">
           <a routerLink="/flight" [queryParams]="{ id: data.flight.id }">
             <img
@@ -12,23 +12,23 @@
           </a>
         </div>
 
-        <div class="flex flex-row flex-2 justify-between items-center ml-4">
-          <div class="flex flex-row md:flex-col justify-center items-center gap-2 w-full">
-            <div class="flex flex-col justify-stretch items-center w-full">
+        <div class="ml-4 flex flex-2 flex-row items-center justify-between">
+          <div class="flex w-full flex-row items-center justify-center gap-2 md:flex-col">
+            <div class="flex w-full flex-col items-center justify-stretch">
               <div class="text-xl font-semibold">{{ data.team.name }}</div>
-              <div class="font-medium text-sm">{{ data.flight.name }} ({{ data.flight.year }})</div>
+              <div class="text-sm font-medium">{{ data.flight.name }} ({{ data.flight.year }})</div>
               @if (teamStandings(); as teamStandings) {
-                <div class="font-semibold text-sm pt-1">
+                <div class="pt-1 text-sm font-semibold">
                   Position: {{ teamStandings.position }} of {{ data.flight.num_teams }}
                 </div>
               }
               @if (teamStandings(); as teamStandings) {
-                <div class="font-normal text-sm">
+                <div class="text-sm font-normal">
                   Avg. Points: {{ teamStandings.avg_points | number: '1.2-2' }}
                 </div>
               }
               @if (teamStandings(); as teamStandings) {
-                <div class="font-normal text-sm">
+                <div class="text-sm font-normal">
                   Matches Played: {{ teamStandings.matches_played }}
                 </div>
               }
@@ -37,14 +37,14 @@
         </div>
       </div>
 
-      <div class="flex flex-col justify-stretch items-center w-full pt-4">
+      <div class="flex w-full flex-col items-center justify-stretch pt-4">
         <div class="text-sm font-medium">
           @if (getCaptainEmail() !== null) {
             <div>
               <span>Captain: </span>
               @if (getCaptainEmail()) {
                 <a class="p-button contactButton" href="mailto:{{ getCaptainEmail() | lowercase }}">
-                  <span class="text-sm pi pi-send"></span>
+                  <span class="pi pi-send text-sm"></span>
                   <span>{{ getCaptainName() }}</span>
                 </a>
               }
@@ -65,9 +65,9 @@
       aria-busy="true"
       aria-label="Loading team"
     >
-      <div class="flex flex-row items-center gap-4 w-full">
+      <div class="flex w-full flex-row items-center gap-4">
         <p-skeleton size="6rem" />
-        <div class="flex flex-col gap-2 flex-1 items-center">
+        <div class="flex flex-1 flex-col items-center gap-2">
           <p-skeleton width="70%" height="1.5rem" />
           <p-skeleton width="60%" height="1rem" />
           <p-skeleton width="50%" height="1rem" />

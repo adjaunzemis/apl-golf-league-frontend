@@ -33,17 +33,17 @@
 
       <!-- Handicap Index Info (if already has one) -->
       @if (selectedGolfer && hasHandicap) {
-        <div class="p-4 bg-surface-50 dark:bg-surface-700 border border-blue-200 rounded-md">
+        <div class="rounded-md border border-blue-200 bg-surface-50 p-4 dark:bg-surface-700">
           <p>
             <strong>{{ selectedGolfer.name }}</strong> already has a handicap index of
             <strong>{{ selectedGolfer.handicap_index | number: '1.1-1' }}</strong>.
           </p>
           @if (selectedGolfer.handicap_index_updated) {
-            <p class="text-sm mt-1">
+            <p class="mt-1 text-sm">
               Last updated: {{ selectedGolfer.handicap_index_updated | date: 'mediumDate' }}
             </p>
           }
-          <p class="text-sm mt-2">
+          <p class="mt-2 text-sm">
             Adding more qualifying scores is disabled for golfers with an existing handicap index.
           </p>
         </div>
@@ -67,7 +67,7 @@
           <!-- Official Handicap Index Input -->
           @if (qualifyingScoreType === QualifyingScoreType.OFFICIAL_HANDICAP_INDEX) {
             <div class="flex flex-col gap-4">
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div class="flex flex-col gap-2">
                   <label for="handicapIndex" class="font-semibold">Handicap Index</label>
                   <p-inputgroup>
@@ -113,7 +113,7 @@
                 {{ (officialHandicapIndex || 0) / 2 | number: '1.1-1' }}.
               </small>
 
-              <div class="flex justify-center mt-4">
+              <div class="mt-4 flex justify-center">
                 <p-button
                   label="Submit"
                   icon="pi pi-check"
@@ -148,7 +148,7 @@
                 </p-tabpanels>
               </p-tabs>
 
-              <div class="flex flex-col items-center mt-4">
+              <div class="mt-4 flex flex-col items-center">
                 <p-button
                   label="Submit"
                   icon="pi pi-check"
@@ -156,7 +156,7 @@
                   [disabled]="!isQualifyingRoundValid"
                 ></p-button>
                 @if (!isQualifyingRoundValid) {
-                  <small class="text-orange-500 block mt-2 text-center">
+                  <small class="mt-2 block text-center text-orange-500">
                     Please complete both round scorecards and all metadata to submit.
                   </small>
                 }
@@ -168,7 +168,7 @@
 
       <!-- No Golfer Selected Message -->
       @if (!selectedGolfer) {
-        <div class="text-center py-8 text-muted-color">
+        <div class="py-8 text-center text-muted-color">
           Please select a golfer to add qualifying scores.
         </div>
       }

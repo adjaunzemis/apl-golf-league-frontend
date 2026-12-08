@@ -4,7 +4,7 @@
     <div class="mx-auto"></div>
     @if (showFlightEmailButton() && teams()) {
       <a class="p-button hidden md:block" href="mailto:{{ getFlightEmailList() }}">
-        <span class="text-sm pi pi-send pr-2"></span>
+        <span class="pi pi-send pr-2 text-sm"></span>
         <span>Flight</span>
       </a>
     }
@@ -18,11 +18,11 @@
     >
       @if (substitutes().length > 0) {
         <p-accordion-panel [value]="-1">
-          <p-accordion-header class="font-semibold px-4 py-2">Substitutes</p-accordion-header>
+          <p-accordion-header class="px-4 py-2 font-semibold">Substitutes</p-accordion-header>
           <p-accordion-content>
-            <div class="flex flex-col items-end w-full py-1">
+            <div class="flex w-full flex-col items-end py-1">
               <a class="p-button contactButton" href="mailto:{{ getSubstitutesEmailList() }}">
-                <span class="text-sm pi pi-send"></span>
+                <span class="pi pi-send text-sm"></span>
               </a>
             </div>
             <p-table
@@ -57,12 +57,12 @@
       }
       @for (team of teams; track team; let idx = $index) {
         <p-accordion-panel [value]="idx">
-          <p-accordion-header class="font-semibold px-4 py-2">
+          <p-accordion-header class="px-4 py-2 font-semibold">
             <span>{{ team.name }}</span>
           </p-accordion-header>
           <p-accordion-content>
             @if (linkTeamHome() || showTeamEmailButton()) {
-              <div class="flex flex-row justify-end w-full py-1">
+              <div class="flex w-full flex-row justify-end py-1">
                 @if (linkTeamHome()) {
                   <p-button
                     icon="pi pi-home"
@@ -72,7 +72,7 @@
                 }
                 @if (showTeamEmailButton()) {
                   <a class="p-button contactButton" href="mailto:{{ getTeamEmailList(team) }}">
-                    <span class="text-sm pi pi-send"></span>
+                    <span class="pi pi-send text-sm"></span>
                   </a>
                 }
               </div>

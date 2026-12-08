@@ -2,7 +2,7 @@
   <div class="flex flex-col items-start px-4 py-4">
     <span class="text-2xl font-semibold">Free Agents</span>
 
-    <span class="font-normal pt-2"
+    <span class="pt-2 font-normal"
       >Golfers looking to join a team with a target playing cadence.</span
     >
     <span class="font-normal"
@@ -14,7 +14,7 @@
     <p-inputgroup-addon><i class="pi pi-user"></i></p-inputgroup-addon>
 
     <p-select
-      class="w-40 ml-2"
+      class="ml-2 w-40"
       [options]="golferOptions()"
       [(ngModel)]="newGolfer"
       optionLabel="name"
@@ -35,7 +35,7 @@
     </p-select>
 
     <p-select
-      class="w-28 ml-2"
+      class="ml-2 w-28"
       [options]="divisionOptions()"
       [(ngModel)]="newGolferDivision"
       optionLabel="name"
@@ -44,7 +44,7 @@
 
     @if (flightId()) {
       <p-select
-        class="w-28 ml-2"
+        class="ml-2 w-28"
         [options]="cadenceOptions"
         [(ngModel)]="newGolferCadence"
         placeholder="Cadence"
@@ -58,7 +58,7 @@
 
   <p-accordion>
     <p-accordion-panel [value]="0">
-      <p-accordion-header class="font-semibold px-4 py-2"
+      <p-accordion-header class="px-4 py-2 font-semibold"
         >Roster ({{ freeAgents().length }} golfer{{
           freeAgents().length !== 1 ? 's' : ''
         }})</p-accordion-header

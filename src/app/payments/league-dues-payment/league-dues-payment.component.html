@@ -1,16 +1,16 @@
 <div class="p-4">
   <div class="mb-4">
     @if (duesAmountsLoaded()) {
-      <p class="font-semibold text-lg">
+      <p class="text-lg font-semibold">
         Flight Dues: <span class="text-green-600">${{ leagueDuesFlight() }}</span> | Tournament-Only
         Dues: <span class="text-green-600">${{ leagueDuesTournamentOnly() }}</span>
       </p>
     } @else if (!loadError()) {
-      <div class="flex items-center gap-2 h-7">
+      <div class="flex h-7 items-center gap-2">
         <p-skeleton width="22rem" height="1.25rem" />
       </div>
     }
-    <p class="italic text-sm text-muted-color">
+    <p class="text-sm text-muted-color italic">
       Note: "Flight Dues" grant eligibility for both flight and tournament play
     </p>
   </div>
@@ -20,7 +20,7 @@
   } @else if (isLoading()) {
     <!-- Placeholder for one golfer row: golfer, type, and the remove/add buttons -->
     <div
-      class="flex flex-nowrap items-start gap-4 p-3 border border-surface rounded-lg mb-4"
+      class="mb-4 flex flex-nowrap items-start gap-4 rounded-lg border border-surface p-3"
       role="status"
       aria-busy="true"
       aria-label="Loading dues"
@@ -33,7 +33,7 @@
         <p-skeleton width="2.5rem" height="0.875rem" />
         <p-skeleton width="12rem" height="2.5rem" />
       </div>
-      <div class="flex items-center pt-6 gap-2">
+      <div class="flex items-center gap-2 pt-6">
         <p-skeleton shape="circle" size="2.5rem" />
         <p-skeleton shape="circle" size="2.5rem" />
       </div>
@@ -50,7 +50,7 @@
           track golferPayment;
           let idx = $index
         ) {
-          <div class="flex flex-nowrap items-start gap-4 p-3 border border-surface rounded-lg mb-4">
+          <div class="mb-4 flex flex-nowrap items-start gap-4 rounded-lg border border-surface p-3">
             <div [formGroupName]="idx" class="flex flex-nowrap items-start gap-4">
               <div class="flex flex-col gap-1">
                 <label [for]="'golfer-' + idx" class="text-sm font-medium">Golfer</label>
@@ -99,7 +99,7 @@
                 }
               </div>
 
-              <div class="flex items-center pt-6 gap-2">
+              <div class="flex items-center gap-2 pt-6">
                 <p-button
                   icon="pi pi-minus"
                   severity="danger"
@@ -130,7 +130,7 @@
 
   @if (!golferPaymentsForm.valid && golferPaymentsForm.touched) {
     <div class="mt-2">
-      <p class="text-red-600 font-semibold">Complete form before selecting payment option!</p>
+      <p class="font-semibold text-red-600">Complete form before selecting payment option!</p>
     </div>
   }
 

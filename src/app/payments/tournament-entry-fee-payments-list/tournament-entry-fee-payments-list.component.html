@@ -15,7 +15,7 @@
         <div class="flex items-center">
           <span class="text-lg font-semibold">Season</span>
           <p-select
-            class="ring-1 text-center ml-4"
+            class="ml-4 text-center ring-1"
             [options]="seasons()"
             [loading]="seasonList.loading()"
             [ngModel]="selectedSeason()"
@@ -47,7 +47,7 @@
         <div class="flex items-center">
           <span class="text-lg font-semibold">Tournament</span>
           <p-select
-            class="ring-1 ml-4 w-64"
+            class="ml-4 w-64 ring-1"
             [options]="tournaments()"
             [(ngModel)]="selectedTournament"
             optionLabel="name"
@@ -255,13 +255,13 @@
         <tr>
           <td colspan="8">
             @if (!selectedTournament) {
-              <div class="text-center p-4">Select a tournament to view payments.</div>
+              <div class="p-4 text-center">Select a tournament to view payments.</div>
             } @else if (paymentList.error()) {
               <app-section-error message="Couldn't load payments" (retry)="paymentList.retry()" />
             } @else if (isLoading) {
               <app-table-skeleton [rows]="8" [cols]="8" [header]="false" label="Loading payments" />
             } @else {
-              <div class="text-center p-4">No payments found for the selected tournament.</div>
+              <div class="p-4 text-center">No payments found for the selected tournament.</div>
             }
           </td>
         </tr>
@@ -297,10 +297,10 @@
     </div>
 
     @if (unpaidGolfersWithoutEmail.length > 0) {
-      <div class="border rounded-md p-2">
-        <p class="text-sm font-semibold mb-2 text-muted-color">Golfers without email addresses:</p>
+      <div class="rounded-md border p-2">
+        <p class="mb-2 text-sm font-semibold text-muted-color">Golfers without email addresses:</p>
         <div class="max-h-32 overflow-y-auto">
-          <ul class="list-disc list-inside text-sm text-color">
+          <ul class="list-inside list-disc text-sm text-color">
             @for (golfer of unpaidGolfersWithoutEmail; track golfer.id) {
               <li>{{ golfer.golfer_name }}</li>
             }
@@ -309,7 +309,7 @@
       </div>
     }
 
-    <p class="text-sm text-muted-color italic mt-4">
+    <p class="mt-4 text-sm text-muted-color italic">
       Clicking 'Send' will open your default email client with all valid addresses in the BCC field.
     </p>
   </div>

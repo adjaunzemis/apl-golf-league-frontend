@@ -1,6 +1,6 @@
-<form [formGroup]="roundForm" class="flex flex-col gap-6 p-4 border border-surface rounded-lg">
+<form [formGroup]="roundForm" class="flex flex-col gap-6 rounded-lg border border-surface p-4">
   <!-- Round Metadata -->
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
     <div class="flex flex-col gap-1">
       <label [for]="instanceId() + '-date'" class="text-sm font-semibold">Date Played</label>
       <p-datepicker
@@ -96,40 +96,40 @@
 
   <!-- Scorecard -->
   <div class="overflow-x-auto">
-    <table class="w-full text-center border-collapse">
+    <table class="w-full border-collapse text-center">
       <thead>
-        <tr class="bg-surface-50 dark:bg-surface-700 border-b">
-          <th class="p-1 sm:p-2 border text-xs sm:text-sm">Hole</th>
+        <tr class="border-b bg-surface-50 dark:bg-surface-700">
+          <th class="border p-1 text-xs sm:p-2 sm:text-sm">Hole</th>
           @for (h of [1, 2, 3, 4, 5, 6, 7, 8, 9]; track h) {
-            <th class="p-1 sm:p-2 border text-xs sm:text-sm">{{ h }}</th>
+            <th class="border p-1 text-xs sm:p-2 sm:text-sm">{{ h }}</th>
           }
-          <th class="p-1 sm:p-2 border font-bold text-xs sm:text-sm">TOT</th>
+          <th class="border p-1 text-xs font-bold sm:p-2 sm:text-sm">TOT</th>
         </tr>
       </thead>
       <tbody formArrayName="holes">
         <!-- Par Row -->
         <tr>
           <td
-            class="p-1 sm:p-2 border font-semibold bg-surface-50 dark:bg-surface-700 text-xs sm:text-sm"
+            class="border bg-surface-50 p-1 text-xs font-semibold sm:p-2 sm:text-sm dark:bg-surface-700"
           >
             Par
           </td>
           @for (holeGroup of holesControls; track holeGroup; let i = $index) {
-            <td [formGroupName]="i" class="p-0.5 border">
+            <td [formGroupName]="i" class="border p-0.5">
               <p-inputnumber
                 [inputId]="instanceId() + '-par-' + i"
                 formControlName="par"
                 [min]="3"
                 [max]="5"
                 [showButtons]="false"
-                class="w-8 sm:w-12 text-center"
-                inputStyleClass="text-center w-8 sm:w-12 px-0.5 sm:px-1 text-xs sm:text-sm"
+                class="w-8 text-center sm:w-12"
+                inputStyleClass="w-8 px-0.5 text-center text-xs sm:w-12 sm:px-1 sm:text-sm"
                 [ariaLabel]="'Hole ' + (i + 1) + ' Par'"
               />
             </td>
           }
           <td
-            class="p-1 sm:p-2 border font-bold bg-surface-100 dark:bg-surface-600 text-xs sm:text-sm"
+            class="border bg-surface-100 p-1 text-xs font-bold sm:p-2 sm:text-sm dark:bg-surface-600"
           >
             {{ totalPar }}
           </td>
@@ -137,25 +137,25 @@
         <!-- Score Row -->
         <tr>
           <td
-            class="p-1 sm:p-2 border font-semibold bg-surface-50 dark:bg-surface-700 text-xs sm:text-sm"
+            class="border bg-surface-50 p-1 text-xs font-semibold sm:p-2 sm:text-sm dark:bg-surface-700"
           >
             Gross
           </td>
           @for (holeGroup of holesControls; track holeGroup; let i = $index) {
-            <td [formGroupName]="i" class="p-0.5 border">
+            <td [formGroupName]="i" class="border p-0.5">
               <p-inputnumber
                 [inputId]="instanceId() + '-score-' + i"
                 formControlName="score"
                 [min]="1"
                 [showButtons]="false"
-                class="w-8 sm:w-12 text-center"
-                inputStyleClass="text-center w-8 sm:w-12 px-0.5 sm:px-1 font-semibold text-xs sm:text-sm"
+                class="w-8 text-center sm:w-12"
+                inputStyleClass="w-8 px-0.5 text-center text-xs font-semibold sm:w-12 sm:px-1 sm:text-sm"
                 [ariaLabel]="'Hole ' + (i + 1) + ' Score'"
               />
             </td>
           }
           <td
-            class="p-1 sm:p-2 border font-bold bg-surface-100 dark:bg-surface-600 text-xs sm:text-sm"
+            class="border bg-surface-100 p-1 text-xs font-bold sm:p-2 sm:text-sm dark:bg-surface-600"
           >
             {{ formatScore(totalScore, totalPar) }}
           </td>
@@ -163,13 +163,13 @@
         <!-- Adjusted Gross Row -->
         <tr>
           <td
-            class="p-1 sm:p-2 border font-semibold bg-surface-50 dark:bg-surface-700 text-xs sm:text-sm"
+            class="border bg-surface-50 p-1 text-xs font-semibold sm:p-2 sm:text-sm dark:bg-surface-700"
           >
             A.G.
           </td>
           @for (adjScore of holeAdjustedScores; track $index; let i = $index) {
             <td
-              class="p-0.5 border text-xs sm:text-sm"
+              class="border p-0.5 text-xs sm:text-sm"
               [class.bg-orange-100]="isAdjusted(i)"
               [class.dark:bg-orange-900/30]="isAdjusted(i)"
               [class.text-orange-700]="isAdjusted(i)"
@@ -180,7 +180,7 @@
             </td>
           }
           <td
-            class="p-1 sm:p-2 border font-bold bg-surface-100 dark:bg-surface-600 text-xs sm:text-sm"
+            class="border bg-surface-100 p-1 text-xs font-bold sm:p-2 sm:text-sm dark:bg-surface-600"
             [class.bg-orange-100]="isTotalAdjusted"
             [class.dark:bg-orange-900/30]="isTotalAdjusted"
             [class.text-orange-700]="isTotalAdjusted"
@@ -194,9 +194,9 @@
   </div>
 
   <!-- Summary Info -->
-  <div class="flex justify-end items-center gap-4 pt-4 border-t">
+  <div class="flex items-center justify-end gap-4 border-t pt-4">
     <div class="flex flex-col items-end">
-      <span class="text-xs text-muted-color uppercase font-semibold">Score Differential</span>
+      <span class="text-xs font-semibold text-muted-color uppercase">Score Differential</span>
       <span class="text-xl font-bold" [class.text-blue-600]="scoreDifferential !== null">
         {{ scoreDifferential !== null ? (scoreDifferential | number: '1.1-1') : '--' }}
       </span>

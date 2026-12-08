@@ -36,7 +36,7 @@ import { placeholderWidth, range } from './skeleton-utils';
         @if (image()) {
           <p-skeleton class="ml-4 shrink-0" size="4.5rem" />
         }
-        <div class="flex flex-col gap-2 flex-1 ml-4">
+        <div class="ml-4 flex flex-1 flex-col gap-2">
           <p-skeleton [width]="width(item)" height="1.25rem" />
           @for (line of lineIndexes(); track line) {
             <p-skeleton [width]="width(item + line + 1)" height="0.875rem" />
