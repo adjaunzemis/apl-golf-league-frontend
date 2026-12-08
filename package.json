@@ -45,7 +45,7 @@
     "eslint-config-prettier": "^10.1.9",
     "jsdom": "^31.0.1",
     "postcss": "^8.5.26",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "tailwindcss": "^4.3.5",
     "tailwindcss-primeui": "^0.6.1",
     "typescript": "~6.0.3",
