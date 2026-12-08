@@ -10,7 +10,7 @@ Defines architecture, UI patterns, and expectations for the Angular frontend.
 
 - Framework: Angular (standalone components, zoneless change detection)
 - UI: PrimeNG
-- Styling: TailwindCSS
+- Styling: Tailwind CSS 4 (see Styling below)
 - Routes in `app.routes.ts` use `loadComponent`; app-wide providers live in `app.config.ts`
 - Models live in `src/app/shared/*.model.ts`; each feature folder has its own data service
 
@@ -68,6 +68,17 @@ Defines architecture, UI patterns, and expectations for the Angular frontend.
 - Mobile-first for score entry
 - Keep the UI clean and consistent with existing pages
 - PrimeNG 22 `p-message` has no `text` input; project the content (`<p-message severity="error">msg</p-message>`)
+
+---
+
+## 🖌️ Styling (Tailwind 4 + PrimeNG)
+
+- Config is CSS-first: `src/styles.css` imports `tailwindcss` and `tailwindcss-primeui` and defines the `dark` variant (the `.dark` class on `<html>`); there is no `tailwind.config.js`
+- PostCSS config must be `.postcssrc.json`: Angular's builder ignores `postcss.config.js`
+- Cascade layers: the `@layer` order at the top of `styles.css` and `cssLayer.order` in `app.config.ts` must match. PrimeNG beats Tailwind's reset (`base`); Tailwind utilities beat PrimeNG
+- `src/tailwind-v3-preflight.css` keeps the Tailwind 3 look (no PrimeNG borders, inherited form-control fonts). Don't add rules to it; remove them only on purpose, with a visual check
+- Put utilities in templates. A component stylesheet that uses `@apply` must start with `@reference '<relative path>/styles.css';`, or the build fails
+- An uncolored `border` is gray-200 (kept from v3), but `ring-*` defaults to `currentColor`: always give a ring a color
 
 ---
 
