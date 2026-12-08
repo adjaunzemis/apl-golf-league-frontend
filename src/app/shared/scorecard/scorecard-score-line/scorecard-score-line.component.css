@@ -22,7 +22,7 @@
 
 .styled-table tbody tr {
   border-bottom: thin solid;
-  @apply border-zinc-200 dark:border-zinc-700;
+  @apply border-surface;
 }
 
 .styled-table tbody tr.hole,
@@ -126,14 +126,14 @@ a:hover {
 
 .circle {
   border-radius: 50%;
-  @apply border border-blue-400 dark:border-blue-600;
-  @apply bg-blue-100 dark:bg-blue-900;
+  @apply border border-primary-400 dark:border-primary-600;
+  @apply bg-primary-100 dark:bg-primary-900;
 }
 
 .square {
   border-radius: 0%;
-  @apply border border-zinc-400 dark:border-zinc-400;
-  @apply bg-zinc-200 dark:bg-zinc-600;
+  @apply border border-surface-400;
+  @apply bg-surface-200 dark:bg-surface-600;
 }
 
 .crosshatch {
@@ -171,8 +171,8 @@ a:hover {
   }
 
   .square {
-    background-color: #e4e4e7 !important; /* zinc-200 */
-    border: 1px solid #a1a1aa !important; /* zinc-400 */
+    background-color: #e2e8f0 !important; /* slate-200, the light surface-200 */
+    border: 1px solid #94a3b8 !important; /* slate-400, the light surface-400 */
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact !important;
   }

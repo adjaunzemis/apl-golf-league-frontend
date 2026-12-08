@@ -10,7 +10,9 @@
         <p-tabpanel [value]="0">
           <div class="flex flex-col gap-6 pt-4">
             <!-- Create Season -->
-            <div class="flex items-center gap-4 p-4 border rounded-sm bg-gray-50 dark:bg-gray-800">
+            <div
+              class="flex items-center gap-4 p-4 border rounded-sm bg-surface-50 dark:bg-surface-800"
+            >
               <div class="flex flex-col gap-2">
                 <label for="newYear" class="font-bold">New Season Year</label>
                 <p-inputnumber
@@ -175,7 +177,7 @@
 
         <p-tabpanel [value]="2">
           <div class="flex flex-col gap-4 pt-4">
-            <p class="text-gray-500 italic text-sm">
+            <p class="text-muted-color italic text-sm">
               League Dues entries for the selected season (UI Stub)
             </p>
             <p-table [value]="leagueDues" responsiveLayout="scroll">
