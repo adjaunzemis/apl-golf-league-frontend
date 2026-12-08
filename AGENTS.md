@@ -117,6 +117,7 @@ Defines architecture, UI patterns, and expectations for the Angular frontend.
 
 - Handle API errors gracefully
 - Display meaningful messages to users
+- `errorInterceptor` shows every failed request once, with the API's reason (FastAPI validation errors as `field: message`). A component's `error` handler resets its state and logs, but doesn't show another notification for the same error, unless it adds something the API can't know (e.g. that an earlier request in the same action succeeded). Client-side checks still show their own message
 - Never retry writes (scores, payments) automatically; a retry could post them twice
 - Log with `LoggerService` (`private log = inject(LoggerService).scoped('MyComponent')`), not `console` (lint-enforced): `debug`/`info` are dropped in production builds, `warn`/`error` always log
 

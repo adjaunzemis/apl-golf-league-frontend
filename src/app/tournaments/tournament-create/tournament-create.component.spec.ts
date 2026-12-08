@@ -188,14 +188,12 @@ describe('TournamentCreateComponent', () => {
       expect(router.navigate).toHaveBeenCalledWith(['/tournament'], { queryParams: { id: 12 } });
     });
 
-    it('shows the API reason when creation fails', () => {
+    it('stays on the form when creation fails, leaving the error to the interceptor', () => {
       tournamentsService.createTournament.mockReturnValue(throwError(() => apiError('Bad date')));
       fillValidForm();
       component.onSubmit();
-      expect(notifications.showError).toHaveBeenCalledWith(
-        'Error',
-        expect.stringContaining('Bad date'),
-      );
+      expect(notifications.showError).not.toHaveBeenCalled();
+      expect(router.navigate).not.toHaveBeenCalled();
       expect(component.isLoading()).toBe(false);
     });
   });

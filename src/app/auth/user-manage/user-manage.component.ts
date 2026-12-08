@@ -71,13 +71,8 @@ export class UserManageComponent {
             this.notificationService.showSuccess('Success', 'Password changed successfully!', 5000);
             this.manageFormGroup.reset();
           },
-          error: (err) => {
-            this.cdr.markForCheck();
-            this.notificationService.showError(
-              'Error',
-              'Failed to change password: ' + (err.error?.detail || err.message),
-              5000,
-            );
+          error: () => {
+            this.cdr.markForCheck(); // errorInterceptor has shown the error
           },
         });
     }

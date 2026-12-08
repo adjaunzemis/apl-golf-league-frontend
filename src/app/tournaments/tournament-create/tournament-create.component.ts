@@ -332,11 +332,9 @@ export class TournamentCreateComponent implements OnInit {
           this.notificationService.showSuccess('Success', 'Tournament updated successfully!');
           this.router.navigate(['/tournament'], { queryParams: { id: res.id } });
         },
-        error: (err) => {
+        error: () => {
           this.cdr.markForCheck();
-          this.saving.set(false);
-          const errorMsg = err.error?.detail || err.message || 'An unknown error occurred';
-          this.notificationService.showError('Error', `Failed to update tournament: ${errorMsg}`);
+          this.saving.set(false); // errorInterceptor has shown the error
         },
       });
     } else {
@@ -347,11 +345,9 @@ export class TournamentCreateComponent implements OnInit {
           this.notificationService.showSuccess('Success', 'Tournament created successfully!');
           this.router.navigate(['/tournament'], { queryParams: { id: res.id } });
         },
-        error: (err) => {
+        error: () => {
           this.cdr.markForCheck();
-          this.saving.set(false);
-          const errorMsg = err.error?.detail || err.message || 'An unknown error occurred';
-          this.notificationService.showError('Error', `Failed to create tournament: ${errorMsg}`);
+          this.saving.set(false); // errorInterceptor has shown the error
         },
       });
     }

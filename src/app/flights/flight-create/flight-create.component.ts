@@ -321,11 +321,9 @@ export class FlightCreateComponent implements OnInit {
           this.notificationService.showSuccess('Success', 'Flight updated successfully!');
           this.router.navigate(['/flight'], { queryParams: { id: res.id } });
         },
-        error: (err) => {
+        error: () => {
           this.cdr.markForCheck();
-          this.saving.set(false);
-          const errorMsg = err.error?.detail || err.message || 'An unknown error occurred';
-          this.notificationService.showError('Error', `Failed to update flight: ${errorMsg}`);
+          this.saving.set(false); // errorInterceptor has shown the error
         },
       });
     } else {
@@ -336,11 +334,9 @@ export class FlightCreateComponent implements OnInit {
           this.notificationService.showSuccess('Success', 'Flight created successfully!');
           this.router.navigate(['/flight'], { queryParams: { id: res.id } });
         },
-        error: (err) => {
+        error: () => {
           this.cdr.markForCheck();
-          this.saving.set(false);
-          const errorMsg = err.error?.detail || err.message || 'An unknown error occurred';
-          this.notificationService.showError('Error', `Failed to create flight: ${errorMsg}`);
+          this.saving.set(false); // errorInterceptor has shown the error
         },
       });
     }
