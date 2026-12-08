@@ -1,18 +1,23 @@
 /*
   Tailwind 3's preflight was unlayered, so it overrode PrimeNG's layered
   styles: PrimeNG components lost their own borders, list padding and
-  form-control fonts, and the app's look (and the overrides in styles.css,
-  e.g. `ring-1` instead of borders on buttons and inputs) was built on that.
+  form-control fonts, and the app's look (and the overrides in
+  primeng-overrides.css, e.g. `ring-1` instead of borders on buttons and
+  inputs) was built on that.
 
   Tailwind 4's preflight lives in the `base` layer below PrimeNG, which is
   what we want for everything else: it resets margin and padding on every
   element, so putting it above PrimeNG would strip PrimeNG's spacing.
 
-  This layer sits above PrimeNG and below the utilities, and restores only the
-  v3 preflight rules for elements PrimeNG also styles. Remove a rule here to
-  let PrimeNG's own styling for those elements through.
+  This layer sits above PrimeNG and below the utilities, and keeps only the v3
+  rules whose removal changes the visual baselines (each was removed on its
+  own and measured, #327). Rules that only repeated Tailwind 4's preflight
+  are gone. Remove a rule here to let PrimeNG's own styling through, and
+  update the baselines on purpose.
 */
 @layer v3-preflight {
+  /* No borders unless asked for. Without it PrimeNG's own borders come back
+     on buttons, inputs, selects, cards and tables (every page changes). */
   *,
   ::before,
   ::after,
@@ -23,6 +28,7 @@
     border-color: var(--color-gray-200, currentcolor);
   }
 
+  /* v3's font stack and line height (every page changes) */
   html,
   :host {
     line-height: 1.5;
@@ -33,43 +39,16 @@
     font-variation-settings: normal;
   }
 
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
-    font-size: inherit;
-    font-weight: inherit;
-  }
-
-  blockquote,
-  dl,
-  dd,
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6,
-  hr,
-  figure,
-  p,
-  pre {
-    margin: 0;
-  }
-
+  /* Links inherit color: PrimeNG's menubar toggle (the hamburger) and menu
+     links keep the text color */
   a {
     color: inherit;
     text-decoration: inherit;
   }
 
-  table {
-    text-indent: 0;
-    border-color: inherit;
-    border-collapse: collapse;
-  }
-
+  /* Form controls inherit the page font and have no padding of their own:
+     PrimeNG's input, select and button sizes, and so the forms and dialogs,
+     depend on it */
   button,
   input,
   optgroup,
@@ -87,11 +66,8 @@
     padding: 0;
   }
 
-  button,
-  select {
-    text-transform: none;
-  }
-
+  /* Buttons have no background: without it PrimeNG's highlight shows behind
+     the selected paginator page, menubar items and other bare buttons */
   button,
   input:where([type='button']),
   input:where([type='reset']),
@@ -101,6 +77,8 @@
     background-image: none;
   }
 
+  /* Lists have no padding: PrimeNG's menubar submenu and list padding move
+     the header menu and team lists */
   ol,
   ul,
   menu {
@@ -109,54 +87,10 @@
     padding: 0;
   }
 
-  fieldset {
-    margin: 0;
-    padding: 0;
-  }
-
-  legend,
-  dialog {
-    padding: 0;
-  }
-
-  textarea {
-    resize: vertical;
-  }
-
+  /* Lighter placeholders than PrimeNG's (search and payments filters) */
   input::placeholder,
   textarea::placeholder {
     opacity: 1;
     color: var(--color-gray-400);
-  }
-
-  button,
-  [role='button'] {
-    cursor: pointer;
-  }
-
-  :disabled {
-    cursor: default;
-  }
-
-  img,
-  svg,
-  video,
-  canvas,
-  audio,
-  iframe,
-  embed,
-  object {
-    display: block;
-    vertical-align: middle;
-  }
-
-  img,
-  video {
-    max-width: 100%;
-    height: auto;
-  }
-
-  [hidden]:where(:not([hidden='until-found'])) {
-    display: none;
   }
 }

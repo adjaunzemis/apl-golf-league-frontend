@@ -29,7 +29,6 @@ import { NotificationService } from 'src/app/notifications/notification.service'
   ],
   templateUrl: './user-manage.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './user-manage.component.css',
 })
 export class UserManageComponent {
   private cdr = inject(ChangeDetectorRef);

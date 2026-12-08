@@ -55,7 +55,6 @@ import { LoggerService } from 'src/app/shared/logger.service';
 @Component({
   selector: 'app-flight-match-create',
   templateUrl: './flight-match-create.component.html',
-  styleUrl: './flight-match-create.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     Bind,

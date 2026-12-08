@@ -97,32 +97,37 @@ test.describe('header', () => {
   });
 });
 
+/** Opens scorecard entry and generates week 6's first match's scorecard. */
+async function generateScorecard(page: Page): Promise<void> {
+  await page.goto('/flight-scorecard/edit?flight_id=1');
+  await settle(page);
+
+  /** Picks an option (by label, or by position) in the select named `name`. */
+  const pick = async (name: string, option: RegExp | number) => {
+    await page.getByRole('combobox', { name }).click();
+    const options = page.getByRole('option');
+    await (
+      typeof option === 'number' ? options.nth(option) : options.filter({ hasText: option })
+    ).click();
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+  };
+  await pick('Week', /^6:/);
+  await pick('Select match', 0);
+  await pick('Team 1 Golfer 1', 0);
+  await pick('Team 1 Golfer 2', 1);
+  await pick('Team 2 Golfer 1', 0);
+  await pick('Team 2 Golfer 2', 1);
+  await page.getByRole('button', { name: 'Generate Scorecard' }).click();
+  await settle(page);
+  // The button's ripple
+  await page.mouse.move(0, 0);
+}
+
 test.describe('logged-in pages', () => {
   test.use({ loggedIn: true });
 
   test('flight scorecard entry', async ({ page }) => {
-    await page.goto('/flight-scorecard/edit?flight_id=1');
-    await settle(page);
-
-    /** Picks an option (by label, or by position) in the select named `name`. */
-    const pick = async (name: string, option: RegExp | number) => {
-      await page.getByRole('combobox', { name }).click();
-      const options = page.getByRole('option');
-      await (
-        typeof option === 'number' ? options.nth(option) : options.filter({ hasText: option })
-      ).click();
-      await expect(page.getByRole('listbox')).toHaveCount(0);
-    };
-    await pick('Week', /^6:/);
-    await pick('Select match', 0);
-    await pick('Team 1 Golfer 1', 0);
-    await pick('Team 1 Golfer 2', 1);
-    await pick('Team 2 Golfer 1', 0);
-    await pick('Team 2 Golfer 2', 1);
-    await page.getByRole('button', { name: 'Generate Scorecard' }).click();
-    await settle(page);
-    // The button's ripple
-    await page.mouse.move(0, 0);
+    await generateScorecard(page);
     await expect(page).toHaveScreenshot('flight-scorecard-edit.png', { fullPage: true });
   });
 
@@ -136,5 +141,23 @@ test.describe('logged-in pages', () => {
 
   test('season setup', async ({ page }) => {
     await expectPage(page, '/season/setup', 'season-setup');
+  });
+});
+
+/**
+ * Printed scorecards (CSS `@media print`), on the desktop projects: league
+ * members print the generated scorecard to take onto the course.
+ */
+test.describe('print', () => {
+  test.use({ loggedIn: true });
+  test.beforeEach(({ isMobile }) => {
+    test.skip(isMobile, 'Scorecards are printed from a computer');
+  });
+
+  test('generated scorecard', async ({ page }) => {
+    await generateScorecard(page);
+    await page.emulateMedia({ media: 'print' });
+    await settle(page);
+    await expect(page).toHaveScreenshot('flight-scorecard-edit-print.png', { fullPage: true });
   });
 });

@@ -13,6 +13,14 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Buttons get a pointer cursor, as in Tailwind 3 (Tailwind 4 uses the default) */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 body {
   @apply bg-gray-100 transition-colors duration-200;
   @apply dark:bg-zinc-800;
@@ -29,32 +37,33 @@ body {
   .p-dialog,
   .p-confirm-dialog,
   .p-message {
+    /* PrimeNG can set inline styles on overlays */
     display: none !important;
   }
 
   body {
-    background-color: white !important;
-    color: black !important;
+    background-color: white;
+    color: black;
   }
 
   /* Force light theme colors for printing */
   .dark body {
-    background-color: white !important;
-    color: black !important;
+    background-color: white;
+    color: black;
   }
 
   .dark .p-card {
-    background-color: white !important;
-    color: black !important;
+    background-color: white;
+    color: black;
   }
 
   /* Adjust other common elements */
   .dark .text-white {
-    color: black !important;
+    color: black;
   }
 
   .dark .bg-zinc-800,
   .dark .bg-zinc-900 {
-    background-color: white !important;
+    background-color: white;
   }
 }

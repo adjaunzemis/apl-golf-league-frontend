@@ -9,7 +9,7 @@
         <div class="grid grid-cols-12 gap-0 grid-nogutter p-4">
           @for (item of items; track item; let first = $first) {
             <div
-              class="col-span-12 listItem"
+              class="col-span-12 cursor-pointer transition-all hover:-translate-y-1 hover:shadow-lg"
               [routerLink]="getLinkRoute(item)"
               [queryParams]="{ id: getLinkId(item) }"
             >

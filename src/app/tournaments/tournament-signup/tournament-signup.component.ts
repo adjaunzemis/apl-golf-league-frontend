@@ -30,7 +30,6 @@ import { FreeAgentsSignupComponent } from 'src/app/flights/flight-signup/free-ag
 @Component({
   selector: 'app-tournament-signup',
   templateUrl: './tournament-signup.component.html',
-  styleUrl: './tournament-signup.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DatePipe,

@@ -26,7 +26,6 @@ import { emailList } from 'src/app/shared/email-list';
 @Component({
   selector: 'app-tournaments-dashboard',
   templateUrl: './tournaments-dashboard.component.html',
-  styleUrl: './tournaments-dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DatePipe,

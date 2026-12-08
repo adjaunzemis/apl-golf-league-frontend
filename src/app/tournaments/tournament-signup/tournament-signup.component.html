@@ -18,7 +18,8 @@
               <div
                 class="col-span-12"
                 [ngClass]="{
-                  listItem: isSignupOpen(item) || isUserAdmin() || canUserEditTournaments(),
+                  'cursor-pointer transition-all hover:-translate-y-1 hover:shadow-lg':
+                    isSignupOpen(item) || isUserAdmin() || canUserEditTournaments(),
                 }"
               >
                 <div

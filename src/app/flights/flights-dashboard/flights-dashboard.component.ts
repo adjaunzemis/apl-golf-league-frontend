@@ -26,7 +26,6 @@ import { emailList } from 'src/app/shared/email-list';
 @Component({
   selector: 'app-flights-dashboard',
   templateUrl: './flights-dashboard.component.html',
-  styleUrl: './flights-dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgClass,

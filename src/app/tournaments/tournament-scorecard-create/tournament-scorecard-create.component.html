@@ -17,7 +17,7 @@
           optionLabel="year"
           placeholder="Select Season"
           (onChange)="onSeasonChange($event)"
-          [style]="{ width: '100%' }"
+          class="w-full md:max-w-75"
         >
           <ng-template #selectedItem let-selectedOption>
             @if (selectedOption) {
@@ -49,7 +49,7 @@
           optionLabel="name"
           placeholder="Select Tournament"
           (onChange)="onTournamentChange($event)"
-          [style]="{ width: '100%' }"
+          class="w-full md:max-w-75"
           [loading]="loadingTournaments()"
           [disabled]="!selectedSeason() || loadingTournaments()"
         ></p-select>
@@ -84,7 +84,7 @@
             optionLabel="name"
             placeholder="Select Team"
             (onChange)="onTeamChange($event)"
-            [style]="{ width: '100%' }"
+            class="w-full md:max-w-75"
             [loading]="loadingCourse()"
             [disabled]="loadingCourse() || courseDetails.error()"
           >
