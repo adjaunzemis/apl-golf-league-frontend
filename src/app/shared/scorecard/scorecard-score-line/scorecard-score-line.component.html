@@ -37,6 +37,7 @@
                 <input
                   class="score-entry-field"
                   type="number"
+                  [attr.aria-label]="title() + ', hole ' + hole.number"
                   min="0"
                   [(ngModel)]="hole.gross_score"
                   (input)="onHoleScoreChanged()"
@@ -63,6 +64,7 @@
             <input
               class="handicap-entry-field"
               type="text"
+              [attr.aria-label]="title() + ', playing handicap'"
               [(ngModel)]="round().golfer_playing_handicap"
               (input)="onGolferHandicapChanged()"
             />

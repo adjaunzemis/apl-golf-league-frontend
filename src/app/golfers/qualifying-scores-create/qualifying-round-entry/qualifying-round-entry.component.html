@@ -48,6 +48,7 @@
     <div class="flex flex-col gap-1">
       <label [for]="instanceId() + '-gender'" class="text-sm font-semibold">Tee Gender</label>
       <p-select
+        ariaLabel="Tee gender"
         [inputId]="instanceId() + '-gender'"
         formControlName="tee_gender"
         [options]="genderOptions"

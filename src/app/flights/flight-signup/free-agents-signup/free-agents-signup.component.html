@@ -14,6 +14,7 @@
     <p-inputgroup-addon><i class="pi pi-user"></i></p-inputgroup-addon>
 
     <p-select
+      ariaLabel="Golfer"
       class="ml-2 w-40"
       [options]="golferOptions()"
       [(ngModel)]="newGolfer"
@@ -35,6 +36,7 @@
     </p-select>
 
     <p-select
+      ariaLabel="Division"
       class="ml-2 w-28"
       [options]="divisionOptions()"
       [(ngModel)]="newGolferDivision"
@@ -44,6 +46,7 @@
 
     @if (flightId()) {
       <p-select
+        ariaLabel="Cadence"
         class="ml-2 w-28"
         [options]="cadenceOptions"
         [(ngModel)]="newGolferCadence"

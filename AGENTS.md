@@ -68,6 +68,7 @@ Defines architecture, UI patterns, and expectations for the Angular frontend.
 - Mobile-first for score entry
 - Keep the UI clean and consistent with existing pages
 - PrimeNG 22 `p-message` has no `text` input; project the content (`<p-message severity="error">msg</p-message>`)
+- Every form control has an accessible name. A PrimeNG control's `id` lands on its host element, so a `<label for>` pointing at it names nothing: use `inputId` (inputs, date pickers, input numbers, passwords, autocompletes), or `ariaLabel` where there's no visible label. Give every `p-select` an `ariaLabel`: without `optionLabel` it's read as "[object Object]". In table rows, include the row in the name (`[ariaLabel]="'Amount paid for ' + payment.golfer_name"`). The visual tests fail on a control with no name
 
 ---
 

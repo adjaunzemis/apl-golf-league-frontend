@@ -3,7 +3,12 @@
     <tr class="hole">
       <td class="label">
         @if (showScoreModeButtons()) {
-          <p-select [(ngModel)]="selectedScoreMode" [options]="scoreModes" size="small" />
+          <p-select
+            ariaLabel="Score type"
+            [(ngModel)]="selectedScoreMode"
+            [options]="scoreModes"
+            size="small"
+          />
         }
       </td>
       @for (hole of holes(); track hole.number) {

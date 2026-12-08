@@ -18,7 +18,7 @@
                 <p-inputnumber
                   [(ngModel)]="newSeasonYear"
                   [useGrouping]="false"
-                  id="newYear"
+                  inputId="newYear"
                   placeholder="Year"
                 ></p-inputnumber>
               </div>
@@ -99,6 +99,7 @@
               <div class="flex items-center gap-2">
                 <label for="officerYear" class="font-bold">Select Year:</label>
                 <p-select
+                  ariaLabel="Officer year"
                   [options]="seasons()"
                   [ngModel]="selectedYearForOfficers()"
                   (ngModelChange)="selectedYearForOfficers.set($event)"
@@ -225,6 +226,7 @@
     <div class="flex flex-col gap-1">
       <label for="golfer" class="font-bold">Select Golfer</label>
       <p-select
+        ariaLabel="Golfer"
         [options]="golfers()"
         [(ngModel)]="newOfficer.golfer_id"
         optionLabel="name"
@@ -244,7 +246,12 @@
 
     <div class="flex flex-col gap-1">
       <label for="committee" class="font-bold">Committee</label>
-      <p-select [options]="committees" [(ngModel)]="newOfficer.committee" id="committee"></p-select>
+      <p-select
+        ariaLabel="Committee"
+        [options]="committees"
+        [(ngModel)]="newOfficer.committee"
+        id="committee"
+      ></p-select>
     </div>
 
     <div class="flex flex-col gap-1">
