@@ -83,6 +83,7 @@ Defines architecture, UI patterns, and expectations for the Angular frontend.
   - Otherwise use the `surface-*` palette with a `dark:` pair (`bg-surface-50 dark:bg-surface-700`): `surface-*` alone does not flip shade in dark mode
   - Accents use `primary-*`; raw palette colors only for status (red, green, orange)
 - `src/tailwind-v3-preflight.css` keeps the Tailwind 3 look (no PrimeNG borders, inherited form-control fonts). Don't add rules to it; remove them only on purpose, with a visual check
+- Class order is set by `prettier-plugin-tailwindcss` (`npm run format:fix`, including `@apply`, `styleClass` and `inputStyleClass`); don't sort classes by hand
 - Put utilities in templates. A component stylesheet that uses `@apply` must start with `@reference '<relative path>/styles.css';`, or the build fails
 - An uncolored `border` is gray-200 (kept from v3), but `ring-*` defaults to `currentColor`: always give a ring a color
 
