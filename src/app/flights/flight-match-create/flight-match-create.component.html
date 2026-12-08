@@ -6,7 +6,7 @@
       <span class="text-2xl font-semibold">Match Scorecard</span>
     </div>
 
-    <div class="flex flex-col px-4 pb-4 sm:flex-row sm:items-center">
+    <div class="flex flex-wrap items-center gap-y-2 px-4 pb-4">
       @if (!editMode) {
         <p-button class="font-semibold" (click)="showInstructions = !showInstructions"
           >Instructions</p-button
@@ -67,7 +67,7 @@
       </div>
     </p-dialog>
 
-    <div class="flex flex-col px-4 pb-4 sm:flex-row sm:items-center">
+    <div class="flex flex-col gap-2 px-4 pb-4 sm:flex-row sm:items-center">
       <p-datepicker
         ariaLabel="Date played"
         [(ngModel)]="selectedDate"
@@ -78,7 +78,7 @@
       />
 
       <p-select
-        class="ml-2 w-55"
+        class="w-full sm:w-55"
         [options]="flightOptions()"
         [(ngModel)]="selectedFlightInfo"
         (onChange)="onSelectedFlightChanged($event)"
@@ -100,7 +100,7 @@
       </p-select>
 
       <p-select
-        class="ml-2 w-70"
+        class="w-full sm:w-70"
         [options]="courseOptions()"
         [(ngModel)]="selectedCourseInfo"
         (onChange)="onSelectedCourseChanged($event)"
@@ -123,43 +123,48 @@
 
       @if (seasons.error()) {
         <app-section-error
-          class="ml-2 w-auto"
+          class="w-auto"
           message="Couldn't load seasons"
           (retry)="seasons.retry()"
         />
       }
       @if (flightList.error()) {
         <app-section-error
-          class="ml-2 w-auto"
+          class="w-auto"
           message="Couldn't load flights"
           (retry)="flightList.retry()"
         />
       }
       @if (flightData.error()) {
         <app-section-error
-          class="ml-2 w-auto"
+          class="w-auto"
           message="Couldn't load this flight"
           (retry)="flightData.retry()"
         />
       }
       @if (courseList.error() && !courseList.value()) {
         <app-section-error
-          class="ml-2 w-auto"
+          class="w-auto"
           message="Couldn't load courses"
           (retry)="courseList.retry()"
         />
       }
       @if (loadingCourse()) {
-        <p-skeleton class="ml-2" width="6.25rem" height="2.5rem" aria-label="Loading tracks" />
+        <p-skeleton
+          class="w-full sm:w-25"
+          width="100%"
+          height="2.5rem"
+          aria-label="Loading tracks"
+        />
       } @else if (courseDetails.error()) {
         <app-section-error
-          class="ml-2 w-auto"
+          class="w-auto"
           message="Couldn't load this course"
           (retry)="courseDetails.retry()"
         />
       } @else if (selectedCourse) {
         <p-select
-          class="ml-2 w-25"
+          class="w-full sm:w-25"
           [options]="selectedCourse.tracks"
           [(ngModel)]="selectedTrack"
           (onChange)="onSelectedTrackChanged($event)"
@@ -181,7 +186,7 @@
       }
     </div>
 
-    <div class="flex flex-col px-4 pb-4 sm:flex-row sm:items-center">
+    <div class="flex flex-col gap-2 px-4 pb-4 sm:flex-row sm:items-center">
       <p-select
         class="w-full sm:w-45"
         [options]="weekOptions"
@@ -195,14 +200,14 @@
 
       @if (loadingFlight()) {
         <p-skeleton
-          class="mt-2 w-full sm:mt-0 sm:ml-2 sm:w-100"
+          class="w-full sm:w-100"
           width="100%"
           height="2.5rem"
           aria-label="Loading matches"
         />
       } @else if (selectedFlight) {
         <p-select
-          class="mt-2 w-full sm:mt-0 sm:ml-2 sm:w-100"
+          class="w-full sm:w-100"
           [(ngModel)]="selectedMatch"
           [options]="selectedWeekMatches"
           (onChange)="onMatchSelected()"
@@ -247,17 +252,17 @@
           aria-busy="true"
           [attr.aria-label]="'Loading team ' + team"
         >
-          <p-skeleton width="13.75rem" height="2.5rem" />
-          <p-skeleton width="12.5rem" height="2.5rem" />
-          <p-skeleton width="12.5rem" height="2.5rem" />
+          <p-skeleton class="w-full sm:w-55" width="100%" height="2.5rem" />
+          <p-skeleton class="w-full sm:w-50" width="100%" height="2.5rem" />
+          <p-skeleton class="w-full sm:w-50" width="100%" height="2.5rem" />
         </div>
       }
     }
 
     @if (!loadingFlight() && selectedFlight) {
-      <div class="flex flex-col px-4 pb-4 sm:flex-row sm:items-start">
+      <div class="flex flex-col gap-2 px-4 pb-4 sm:flex-row sm:items-start">
         <p-select
-          class="w-55"
+          class="w-full sm:w-55"
           [(ngModel)]="selectedTeam1"
           [options]="selectedFlight.teams"
           placeholder="Team 1"
@@ -276,10 +281,10 @@
           </ng-template>
         </p-select>
 
-        <div class="flex flex-col gap-2">
+        <div class="flex flex-col gap-2 empty:hidden">
           @if (selectedTeam1) {
             <p-select
-              class="ml-2 w-50"
+              class="w-full sm:w-50"
               [(ngModel)]="selectedTeam1Golfer1"
               [options]="selectedTeam1.golfers"
               placeholder="Team 1 Golfer 1"
@@ -306,7 +311,7 @@
 
           @if (selectedTrack && selectedTeam1Golfer1) {
             <p-select
-              class="ml-2 w-50"
+              class="w-full sm:w-50"
               [(ngModel)]="selectedTeam1Golfer1Tee"
               [options]="selectedTrack.tees"
               placeholder="Team 1 Golfer 1 Tees"
@@ -332,10 +337,10 @@
           }
         </div>
 
-        <div class="flex flex-col gap-2">
+        <div class="flex flex-col gap-2 empty:hidden">
           @if (selectedTeam1) {
             <p-select
-              class="ml-2 w-50"
+              class="w-full sm:w-50"
               [(ngModel)]="selectedTeam1Golfer2"
               [options]="selectedTeam1.golfers"
               placeholder="Team 1 Golfer 2"
@@ -362,7 +367,7 @@
 
           @if (selectedTrack && selectedTeam1Golfer2) {
             <p-select
-              class="ml-2 w-50"
+              class="w-full sm:w-50"
               [(ngModel)]="selectedTeam1Golfer2Tee"
               [options]="selectedTrack.tees"
               placeholder="Team 1 Golfer 2 Tees"
@@ -393,9 +398,9 @@
     }
 
     @if (!loadingFlight() && selectedFlight) {
-      <div class="flex flex-col px-4 pb-4 sm:flex-row sm:items-start">
+      <div class="flex flex-col gap-2 px-4 pb-4 sm:flex-row sm:items-start">
         <p-select
-          class="w-55"
+          class="w-full sm:w-55"
           [(ngModel)]="selectedTeam2"
           [options]="selectedFlight.teams"
           (onChange)="onSelectedTeamChanged($event, 2)"
@@ -414,10 +419,10 @@
           </ng-template>
         </p-select>
 
-        <div class="flex flex-col gap-2">
+        <div class="flex flex-col gap-2 empty:hidden">
           @if (selectedTeam2) {
             <p-select
-              class="ml-2 w-50"
+              class="w-full sm:w-50"
               [(ngModel)]="selectedTeam2Golfer1"
               [options]="selectedTeam2.golfers"
               placeholder="Team 2 Golfer 1"
@@ -444,7 +449,7 @@
 
           @if (selectedTrack && selectedTeam2Golfer1) {
             <p-select
-              class="ml-2 w-50"
+              class="w-full sm:w-50"
               [(ngModel)]="selectedTeam2Golfer1Tee"
               [options]="selectedTrack.tees"
               placeholder="Team 2 Golfer 1 Tees"
@@ -472,10 +477,10 @@
           }
         </div>
 
-        <div class="flex flex-col gap-2">
+        <div class="flex flex-col gap-2 empty:hidden">
           @if (selectedTeam2) {
             <p-select
-              class="ml-2 w-50"
+              class="w-full sm:w-50"
               [(ngModel)]="selectedTeam2Golfer2"
               [options]="selectedTeam2.golfers"
               placeholder="Team 2 Golfer 2"
@@ -502,7 +507,7 @@
 
           @if (selectedTrack && selectedTeam2Golfer2) {
             <p-select
-              class="ml-2 w-50"
+              class="w-full sm:w-50"
               [(ngModel)]="selectedTeam2Golfer2Tee"
               [options]="selectedTrack.tees"
               placeholder="Team 2 Golfer 2 Tees"
@@ -551,10 +556,15 @@
             >Match card must be selected before generating scorecard!</span
           >
         }
-        @if (isMatchDataInvalid()) {
+        <!-- Red only for a score that's out of range, not for holes not entered yet (#345) -->
+        @if (hasOutOfRangeHoleScores()) {
           <span class="italic" style="color: red; margin-bottom: 12px"
-            >Check hole-by-hole scores: must be greater than zero and less than league maximum (2 x
-            par + handicap strokes)</span
+            >Check the outlined hole scores: each must be at least 1 and at most the league maximum
+            (2 x par + handicap strokes)</span
+          >
+        } @else if (hasEmptyHoleScores()) {
+          <span class="text-muted-color" style="margin-bottom: 12px"
+            >Enter a score for every hole to post</span
           >
         }
         <p-button [disabled]="isMatchDataInvalid() || loadingAny()" (click)="postMatchRounds()">

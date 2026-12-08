@@ -51,6 +51,7 @@ import {
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 import { LoggerService } from 'src/app/shared/logger.service';
+import { holeScoreState } from '../../shared/scorecard/hole-score';
 
 @Component({
   selector: 'app-flight-match-create',
@@ -983,22 +984,31 @@ export class FlightMatchCreateComponent implements OnInit {
     return score;
   }
 
-  isMatchDataInvalid(): boolean {
-    // Check for valid gross score entries (positive-definite, not above 2*par+handicap)
-    for (const round of [
+  /** The four golfers' holes, or undefined until the scorecard is generated */
+  private matchHoles(): HoleResultData[] | undefined {
+    const rounds = [
       this.team1Golfer1Round,
       this.team1Golfer2Round,
       this.team2Golfer1Round,
       this.team2Golfer2Round,
-    ]) {
-      if (!round) {
-        return true;
-      }
-      for (const hole of round.holes) {
-        if (hole.gross_score < 1 || hole.gross_score > 2 * hole.par + hole.handicap_strokes) {
-          return true;
-        }
-      }
+    ];
+    return rounds.every((round) => round) ? rounds.flatMap((round) => round!.holes) : undefined;
+  }
+
+  /** Some hole has no score yet: Post stays disabled, without an error (#345) */
+  hasEmptyHoleScores(): boolean {
+    return this.matchHoles()?.some((hole) => holeScoreState(hole) === 'empty') ?? false;
+  }
+
+  /** Some entered score is outside 1 to 2 x par + handicap strokes */
+  hasOutOfRangeHoleScores(): boolean {
+    return this.matchHoles()?.some((hole) => holeScoreState(hole) === 'out-of-range') ?? false;
+  }
+
+  isMatchDataInvalid(): boolean {
+    const holes = this.matchHoles();
+    if (!holes || holes.some((hole) => holeScoreState(hole) !== 'valid')) {
+      return true;
     }
 
     // Check other entries for validity
