@@ -86,11 +86,4 @@
     margin: 0;
     padding: 0;
   }
-
-  /* Lighter placeholders than PrimeNG's (search and payments filters) */
-  input::placeholder,
-  textarea::placeholder {
-    opacity: 1;
-    color: var(--color-gray-400);
-  }
 }
