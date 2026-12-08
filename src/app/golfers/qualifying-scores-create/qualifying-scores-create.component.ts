@@ -258,13 +258,17 @@ export class QualifyingScoresCreateComponent implements OnInit {
           },
           error: () => {
             this.cdr.markForCheck();
-            this.notificationService.showError('Error', 'Failed to add second qualifying score');
+            // errorInterceptor has shown why; only this component knows the first score was saved
+            this.notificationService.showWarning(
+              'Partly saved',
+              "The first qualifying score was saved, but the second wasn't. Add only the second score again.",
+              10000,
+            );
           },
         });
       },
       error: () => {
-        this.cdr.markForCheck();
-        this.notificationService.showError('Error', 'Failed to add first qualifying score');
+        this.cdr.markForCheck(); // errorInterceptor has shown the error
       },
     });
   }

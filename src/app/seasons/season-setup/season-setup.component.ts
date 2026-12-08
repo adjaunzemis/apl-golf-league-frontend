@@ -124,9 +124,8 @@ export class SeasonSetupComponent implements OnInit {
         this.cdr.markForCheck();
         this.notificationService.showSuccess('Success', `Season ${this.newSeasonYear} created`);
       },
-      error: (err) => {
-        this.cdr.markForCheck();
-        this.notificationService.showError('Error', err.error?.detail || 'Failed to create season');
+      error: () => {
+        this.cdr.markForCheck(); // errorInterceptor has shown the error
       },
     });
   }
@@ -138,8 +137,7 @@ export class SeasonSetupComponent implements OnInit {
         this.notificationService.showSuccess('Success', `Season ${year} is now active`);
       },
       error: () => {
-        this.cdr.markForCheck();
-        this.notificationService.showError('Error', 'Failed to set active season');
+        this.cdr.markForCheck(); // errorInterceptor has shown the error
       },
     });
   }
@@ -182,12 +180,8 @@ export class SeasonSetupComponent implements OnInit {
           this.notificationService.showSuccess('Success', 'Officer updated');
           this.displayOfficerDialog = false; // the service refreshes the list
         },
-        error: (err) => {
-          this.cdr.markForCheck();
-          this.notificationService.showError(
-            'Error',
-            err.error?.detail || 'Failed to update officer',
-          );
+        error: () => {
+          this.cdr.markForCheck(); // errorInterceptor has shown the error
         },
       });
     } else {
@@ -197,12 +191,8 @@ export class SeasonSetupComponent implements OnInit {
           this.notificationService.showSuccess('Success', 'Officer created');
           this.displayOfficerDialog = false; // the service refreshes the list
         },
-        error: (err) => {
-          this.cdr.markForCheck();
-          this.notificationService.showError(
-            'Error',
-            err.error?.detail || 'Failed to create officer',
-          );
+        error: () => {
+          this.cdr.markForCheck(); // errorInterceptor has shown the error
         },
       });
     }

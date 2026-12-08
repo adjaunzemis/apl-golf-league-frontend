@@ -65,17 +65,14 @@ describe('UserManageComponent', () => {
     expect(component.manageFormGroup.value.usernameControl).toBeNull();
   });
 
-  it('shows the API reason when the change fails and keeps the form', () => {
+  it('keeps the form when the change fails, leaving the error to the interceptor', () => {
     authService.changePassword.mockReturnValue(
       throwError(() => apiError('Incorrect password', 401)),
     );
     fill();
     component.onSubmit();
-    expect(notifications.showError).toHaveBeenCalledWith(
-      'Error',
-      'Failed to change password: Incorrect password',
-      5000,
-    );
+    expect(notifications.showError).not.toHaveBeenCalled();
+    expect(notifications.showSuccess).not.toHaveBeenCalled();
     expect(component.manageFormGroup.value.usernameControl).toBe('golfer1');
   });
 });

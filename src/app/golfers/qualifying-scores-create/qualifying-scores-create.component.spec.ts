@@ -145,23 +145,23 @@ describe('QualifyingScoresCreateComponent', () => {
       component.officialHandicapIndex = 10;
       component.onSubmit();
       expect(golfersService.postQualifyingScore).toHaveBeenCalledTimes(1);
-      expect(notifications.showError).toHaveBeenCalledWith(
-        'Error',
-        'Failed to add first qualifying score',
-      );
+      expect(notifications.showError).not.toHaveBeenCalled(); // the interceptor shows it
       expect(component.selectedGolfer).toBe(newGolfer);
     });
 
-    it('reports when only the second score fails', () => {
+    it('warns that the first score was saved when only the second fails', () => {
       golfersService.postQualifyingScore
         .mockReturnValueOnce(of({}))
         .mockReturnValueOnce(throwError(() => apiError('nope')));
       component.officialHandicapIndex = 10;
       component.onSubmit();
-      expect(notifications.showError).toHaveBeenCalledWith(
-        'Error',
-        'Failed to add second qualifying score',
+      expect(notifications.showWarning).toHaveBeenCalledWith(
+        'Partly saved',
+        expect.stringContaining('first qualifying score was saved'),
+        10000,
       );
+      expect(notifications.showError).not.toHaveBeenCalled(); // the interceptor shows why
+      expect(component.selectedGolfer).toBe(newGolfer); // kept, to add the second score again
     });
   });
 

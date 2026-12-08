@@ -274,14 +274,11 @@ describe('FlightCreateComponent', () => {
       expect(component.isLoading()).toBe(false);
     });
 
-    it('shows the API reason when creation fails', () => {
+    it('stays on the form when creation fails, leaving the error to the interceptor', () => {
       flightsService.createFlight.mockReturnValue(throwError(() => apiError('Name taken')));
       fillValidForm();
       component.onSubmit();
-      expect(notifications.showError).toHaveBeenCalledWith(
-        'Error',
-        'Failed to create flight: Name taken',
-      );
+      expect(notifications.showError).not.toHaveBeenCalled();
       expect(router.navigate).not.toHaveBeenCalled();
       expect(component.isLoading()).toBe(false);
     });

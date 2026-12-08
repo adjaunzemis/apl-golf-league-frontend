@@ -45,7 +45,7 @@ describe('errorInterceptor', () => {
   async function send(
     method: Method,
     responses: (number | 'ok')[],
-    errorBody: { detail: string } | null = null,
+    errorBody: { detail: unknown } | null = null,
   ) {
     let error: unknown;
     let value: unknown;
@@ -81,6 +81,21 @@ describe('errorInterceptor', () => {
         5000,
       );
       expect(error).toMatchObject({ status: 400 });
+    });
+
+    it('shows a validation error (422) as readable text', async () => {
+      await send('POST', [422], {
+        detail: [
+          { type: 'missing', loc: ['body', 'golfer_id'], msg: 'Field required', input: {} },
+          { type: 'greater_than', loc: ['body', 'score'], msg: 'Input should be greater than 0' },
+        ],
+      });
+
+      expect(notificationServiceMock.showError).toHaveBeenCalledWith(
+        'Error',
+        'golfer_id: Field required; score: Input should be greater than 0',
+        5000,
+      );
     });
 
     it('shows the default message when the error response has no body', async () => {

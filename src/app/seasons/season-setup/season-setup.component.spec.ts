@@ -105,10 +105,11 @@ describe('SeasonSetupComponent', () => {
       expect(seasonsService.createSeason).not.toHaveBeenCalled();
     });
 
-    it('shows the API reason when a season cannot be created', () => {
+    it('leaves a failed season creation to the interceptor', () => {
       seasonsService.createSeason.mockReturnValue(throwError(() => apiError('Season exists')));
       component.onCreateSeason();
-      expect(notifications.showError).toHaveBeenCalledWith('Error', 'Season exists');
+      expect(notifications.showError).not.toHaveBeenCalled();
+      expect(notifications.showSuccess).not.toHaveBeenCalled();
     });
 
     it('activates a season', () => {
@@ -178,7 +179,7 @@ describe('SeasonSetupComponent', () => {
       component.showAddOfficerDialog();
       Object.assign(component.newOfficer, { role: 'President', name: 'Sam' });
       component.onSaveOfficer();
-      expect(notifications.showError).toHaveBeenCalledWith('Error', 'Duplicate role');
+      expect(notifications.showError).not.toHaveBeenCalled(); // the interceptor shows it
       expect(component.displayOfficerDialog).toBe(true);
     });
   });
