@@ -11,7 +11,7 @@
     "format:fix": "prettier . --write",
     "lint:check": "ng lint",
     "lint:fix": "ng lint --fix",
-    "e2e": "npm run e2e:build && node e2e/docker.mjs",
+    "e2e": "node e2e/docker.mjs --build",
     "e2e:build": "ng build --configuration=e2e",
     "e2e:typecheck": "tsc -p e2e/tsconfig.json"
   },
