@@ -127,6 +127,15 @@ Defines architecture, UI patterns, and expectations for the Angular frontend.
 - `fakeAsync` isn't supported; use `vi.useFakeTimers()`
 - Set signal inputs with `fixture.componentRef.setInput`
 
+### Visual regression tests (`e2e/`)
+
+- Playwright screenshots of the main pages, desktop and mobile, light and dark, compared with the baselines in `e2e/__screenshots__/`. CI runs them on every PR into `main`
+- Run `npm run e2e`: it builds the `e2e` configuration and runs Playwright in the Playwright Docker image (Docker Desktop must be running). Don't run a bare `npx playwright test` on Windows or macOS: fonts render differently, so every screenshot would fail
+- After an intended visual change, update the baselines with `npm run e2e -- --update-snapshots`, look at the changed PNGs, and commit them with the change. On failure, `e2e/report/index.html` shows expected, actual and diff
+- The API is fake: `environment.e2e.ts` points at `https://api.e2e.test/`, and `e2e/fixtures/api.ts` answers each route from the synthetic league in `e2e/fixtures/league.ts` (typed against the app's models; check with `npm run e2e:typecheck`). A test fails if a page calls a route with no fixture, or throws an uncaught error
+- A new page or API call needs a fixture route; a new page worth guarding gets a test in `e2e/visual.spec.ts`
+- Keep the Playwright image tag in `code-quality.yml` equal to `@playwright/test`'s version (the job checks)
+
 ---
 
 ## 🧹 Linting & Build
