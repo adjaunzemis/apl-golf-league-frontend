@@ -1,6 +1,6 @@
-<div class="flex flex-col xl:flex-row gap-4 p-4">
+<div class="flex flex-col gap-4 p-4 xl:flex-row">
   <!-- Column 1: Info, Season, Teams (20% total width on XL) -->
-  <div class="flex flex-col gap-4 w-full xl:w-[calc(20%-0.5rem)]">
+  <div class="flex w-full flex-col gap-4 xl:w-[calc(20%-0.5rem)]">
     <app-golfer-info [golfer]="golfer.value()" [error]="golfer.error()" (retry)="golfer.retry()" />
     <p-card>
       <div class="flex flex-1 items-center">
@@ -10,7 +10,7 @@
           <app-section-error message="Couldn't load seasons" (retry)="seasons.retry()" />
         } @else {
           <p-select
-            class="ring-1 text-center ml-4"
+            class="ml-4 text-center ring-1"
             [options]="seasons.value() ?? []"
             [loading]="seasons.loading()"
             [ngModel]="selectedSeason()"
@@ -50,7 +50,7 @@
   </div>
 
   <!-- Column 2: Statistics and Handicap (40% total width on XL) -->
-  <div class="flex flex-col gap-4 w-full xl:w-[calc(40%-0.5rem)]">
+  <div class="flex w-full flex-col gap-4 xl:w-[calc(40%-0.5rem)]">
     <app-golfer-statistics
       [statistics]="statistics.value()"
       [error]="statistics.error()"

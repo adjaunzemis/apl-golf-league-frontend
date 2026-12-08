@@ -1,4 +1,4 @@
-<div class="p-4 flex justify-center">
+<div class="flex justify-center p-4">
   <p-card
     [header]="isEditMode() ? 'Edit Tournament' : 'Create New Tournament'"
     [style]="{ width: '100%', maxWidth: '900px' }"
@@ -7,7 +7,7 @@
       <app-section-error message="Couldn't load this tournament" (retry)="tournamentData.retry()" />
     }
     <form [formGroup]="tournamentForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <!-- Name -->
         <div class="flex flex-col gap-2">
           <label for="name" class="font-semibold">Tournament Name</label>
@@ -75,7 +75,7 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <!-- Signup Start Date -->
         <div class="flex flex-col gap-2">
           <label for="signup_start_date" class="font-semibold">Signup Start Date</label>
@@ -120,7 +120,7 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
         <!-- Members Fee -->
         <div class="flex flex-col gap-2">
           <label for="members_entry_fee" class="font-semibold">Members Fee ($)</label>
@@ -152,7 +152,7 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <!-- Secretary Name -->
         <div class="flex flex-col gap-2">
           <label for="secretary" class="font-semibold">Secretary Name</label>
@@ -185,7 +185,7 @@
 
       <!-- Format Toggles -->
       <div class="mt-4 border-t pt-4">
-        <h3 class="text-xl font-bold mb-4">Tournament Format</h3>
+        <h3 class="mb-4 text-xl font-bold">Tournament Format</h3>
         <div class="flex flex-wrap gap-4">
           <div class="flex items-center gap-2">
             <p-togglebutton
@@ -262,7 +262,7 @@
 
       <!-- Divisions Section -->
       <div class="mt-4 border-t pt-4">
-        <div class="flex justify-between items-center mb-4">
+        <div class="mb-4 flex items-center justify-between">
           <h3 class="text-xl font-bold">Divisions</h3>
           <p-button
             label="Add Division"
@@ -277,7 +277,7 @@
           @for (division of divisions.controls; track division; let i = $index) {
             <div
               [formGroupName]="i"
-              class="p-4 border rounded-lg bg-surface-50 dark:bg-surface-700 relative"
+              class="relative rounded-lg border bg-surface-50 p-4 dark:bg-surface-700"
             >
               @if (divisions.length > 1) {
                 <p-button
@@ -291,7 +291,7 @@
                 />
               }
 
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div class="flex flex-col gap-2">
                   <label [for]="'div-name-' + i" class="font-semibold">Division Name</label>
                   <input
@@ -365,7 +365,7 @@
       </div>
 
       <!-- Actions -->
-      <div class="flex justify-end gap-2 mt-6">
+      <div class="mt-6 flex justify-end gap-2">
         <p-button label="Cancel" severity="secondary" (click)="cancel()" type="button" />
         <p-button
           [label]="isEditMode() ? 'Update Tournament' : 'Create Tournament'"

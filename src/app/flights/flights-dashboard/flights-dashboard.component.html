@@ -13,7 +13,7 @@
         />
       }
       <a class="p-button hidden md:block" href="mailto:{{ getSecretariesEmailList() }}">
-        <span class="text-sm pi pi-send pr-2"></span>
+        <span class="pi pi-send pr-2 text-sm"></span>
         <span>Secretaries</span>
       </a>
     </div>
@@ -26,17 +26,17 @@
   } @else {
     <p-dataview #dv [value]="flights()">
       <ng-template #list let-items>
-        <div class="grid grid-cols-12 gap-0 grid-nogutter p-4">
+        <div class="grid-nogutter grid grid-cols-12 gap-0 p-4">
           @for (item of items; track item; let first = $first) {
             <div
               class="col-span-12 cursor-pointer transition-all hover:-translate-y-1 hover:shadow-lg"
             >
               <div
-                class="flex flex-col sm:flex-row sm:items-center p-2 gap-4"
+                class="flex flex-col gap-4 p-2 sm:flex-row sm:items-center"
                 [ngClass]="{ 'border-t border-surface': !first }"
               >
                 <div
-                  class="md:w-20 relative ml-4 cursor-pointer"
+                  class="relative ml-4 cursor-pointer md:w-20"
                   routerLink="/flight"
                   [queryParams]="{ id: item.id }"
                 >
@@ -48,26 +48,26 @@
                   />
                 </div>
                 <div
-                  class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6 ml-4"
+                  class="ml-4 flex flex-1 flex-col justify-between gap-6 md:flex-row md:items-center"
                 >
                   <div
-                    class="flex flex-row md:flex-col justify-center items-start gap-2 cursor-pointer"
+                    class="flex cursor-pointer flex-row items-start justify-center gap-2 md:flex-col"
                     routerLink="/flight"
                     [queryParams]="{ id: item.id }"
                   >
                     <div>
-                      <div class="text-lg font-semibold mt-1">
+                      <div class="mt-1 text-lg font-semibold">
                         {{ getName(item) }}
                       </div>
-                      <div class="hidden lg:block font-medium text-sm">
+                      <div class="hidden text-sm font-medium lg:block">
                         {{ item.course }}
                       </div>
-                      <div class="hidden lg:block text-sm font-medium">
+                      <div class="hidden text-sm font-medium lg:block">
                         {{ item.tee_times }}
                       </div>
                     </div>
                   </div>
-                  <div class="flex gap-2 mr-4">
+                  <div class="mr-4 flex gap-2">
                     @if (canEdit()) {
                       <p-button
                         icon="pi pi-pencil"

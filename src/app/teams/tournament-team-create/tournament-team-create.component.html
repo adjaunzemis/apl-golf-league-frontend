@@ -5,19 +5,19 @@
     <div class="mx-auto"></div>
 
     <p-button class="hidden md:block" (click)="onRegisterGolfer()">
-      <span class="text-sm pi pi-user-plus"></span>
+      <span class="pi pi-user-plus text-sm"></span>
       <span class="font-semibold">Register Golfer</span>
     </p-button>
 
     @if (allowDelete() && teamId) {
       <p-button class="hidden md:block" (click)="deleteTeam()">
-        <span class="text-sm pi pi-times"></span>
+        <span class="pi pi-times text-sm"></span>
         <span class="font-semibold">Delete</span>
       </p-button>
     }
   </div>
 
-  <p-inputgroup class="px-4 pt-2 w-92">
+  <p-inputgroup class="w-92 px-4 pt-2">
     <input
       pInputText
       [(ngModel)]="teamName"
@@ -34,7 +34,7 @@
     <p-inputgroup-addon><i class="pi pi-user"></i></p-inputgroup-addon>
 
     <p-select
-      class="ring-1 rounded-md text-left w-40 ml-2"
+      class="ml-2 w-40 rounded-md text-left ring-1"
       [options]="golferOptions()"
       [(ngModel)]="newGolfer"
       optionLabel="name"
@@ -55,14 +55,14 @@
     </p-select>
 
     <p-select
-      class="ring-1 rounded-md text-left w-28 ml-2"
+      class="ml-2 w-28 rounded-md text-left ring-1"
       [options]="roleOptions"
       [(ngModel)]="newGolferRole"
       placeholder="Role"
     />
 
     <p-select
-      class="ring-1 rounded-md text-left w-28 ml-2"
+      class="ml-2 w-28 rounded-md text-left ring-1"
       [options]="divisionOptions()"
       [(ngModel)]="newGolferDivision"
       optionLabel="name"

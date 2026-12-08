@@ -1,9 +1,9 @@
 <p-card>
-  <div class="flex flex-col sm:flex-row sm:items-center px-4 pt-4">
+  <div class="flex flex-col px-4 pt-4 sm:flex-row sm:items-center">
     <span class="text-2xl font-semibold">{{ getTitle() }}</span>
     <div class="mx-auto"></div>
     <a class="p-button hidden md:block" href="mailto:{{ getLeagueOfficersEmailList() }}">
-      <span class="text-sm pi pi-send pr-2"></span>
+      <span class="pi pi-send pr-2 text-sm"></span>
       <span>Officers</span>
     </a>
   </div>
@@ -18,7 +18,7 @@
       aria-label="Loading officers"
     >
       @for (officer of [1, 2, 3, 4]; track officer) {
-        <div class="flex flex-col gap-2 p-2 ml-4">
+        <div class="ml-4 flex flex-col gap-2 p-2">
           <p-skeleton width="8rem" height="1.25rem" />
           <p-skeleton width="5rem" height="0.875rem" />
         </div>
@@ -29,15 +29,15 @@
       <ng-template #list let-items>
         <div class="flex flex-row items-center justify-between p-4">
           @for (item of items; track item) {
-            <div class="col-span-2 listItem">
+            <div class="listItem col-span-2">
               @if (item.committee === 'League') {
-                <div class="flex flex-col sm:flex-row sm:items-center p-2 gap-4">
+                <div class="flex flex-col gap-4 p-2 sm:flex-row sm:items-center">
                   <div
-                    class="flex flex-col md:flex-row justify-between md:items-center flex-1 gap-6 ml-4"
+                    class="ml-4 flex flex-1 flex-col justify-between gap-6 md:flex-row md:items-center"
                   >
-                    <div class="flex flex-row md:flex-col justify-between items-start gap-2">
+                    <div class="flex flex-row items-start justify-between gap-2 md:flex-col">
                       <div>
-                        <div class="text-lg font-semibold mt-1">{{ item.name }}</div>
+                        <div class="mt-1 text-lg font-semibold">{{ item.name }}</div>
                         <div class="text-sm font-medium">{{ item.role }}</div>
                       </div>
                     </div>

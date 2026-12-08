@@ -1,12 +1,12 @@
 <!-- The form always stays rendered: each part waits only for its own data (#278) -->
 <div class="grid grid-cols-12 place-items-stretch gap-4 p-4 print:hidden">
-  <div class="hidden md:block md:col-span-1 bg-transparent"></div>
+  <div class="hidden bg-transparent md:col-span-1 md:block"></div>
   <p-card class="col-span-12 md:col-span-10">
-    <div class="flex flex-col sm:flex-row sm:items-center px-4 py-4">
+    <div class="flex flex-col px-4 py-4 sm:flex-row sm:items-center">
       <span class="text-2xl font-semibold">Match Scorecard</span>
     </div>
 
-    <div class="flex flex-col sm:flex-row sm:items-center px-4 pb-4">
+    <div class="flex flex-col px-4 pb-4 sm:flex-row sm:items-center">
       @if (!editMode) {
         <p-button class="font-semibold" (click)="showInstructions = !showInstructions"
           >Instructions</p-button
@@ -30,7 +30,7 @@
 
     <p-dialog [modal]="true" [(visible)]="showInstructions">
       <ng-template #header>
-        <span class="font-semibold text-2xl px-4">Scorecard Instructions</span>
+        <span class="px-4 text-2xl font-semibold">Scorecard Instructions</span>
       </ng-template>
       <div class="flex flex-col px-4 pb-4">
         <span>Select the anticipated date of the match.</span>
@@ -67,7 +67,7 @@
       </div>
     </p-dialog>
 
-    <div class="flex flex-col sm:flex-row sm:items-center px-4 pb-4">
+    <div class="flex flex-col px-4 pb-4 sm:flex-row sm:items-center">
       <p-datepicker
         [(ngModel)]="selectedDate"
         [iconDisplay]="'input'"
@@ -77,7 +77,7 @@
       />
 
       <p-select
-        class="w-55 ml-2"
+        class="ml-2 w-55"
         [options]="flightOptions()"
         [(ngModel)]="selectedFlightInfo"
         (onChange)="onSelectedFlightChanged($event)"
@@ -98,7 +98,7 @@
       </p-select>
 
       <p-select
-        class="w-70 ml-2"
+        class="ml-2 w-70"
         [options]="courseOptions()"
         [(ngModel)]="selectedCourseInfo"
         (onChange)="onSelectedCourseChanged($event)"
@@ -156,7 +156,7 @@
         />
       } @else if (selectedCourse) {
         <p-select
-          class="w-25 ml-2"
+          class="ml-2 w-25"
           [options]="selectedCourse.tracks"
           [(ngModel)]="selectedTrack"
           (onChange)="onSelectedTrackChanged($event)"
@@ -177,7 +177,7 @@
       }
     </div>
 
-    <div class="flex flex-col sm:flex-row sm:items-center px-4 pb-4">
+    <div class="flex flex-col px-4 pb-4 sm:flex-row sm:items-center">
       <p-select
         class="w-45"
         [options]="weekOptions"
@@ -191,7 +191,7 @@
         <p-skeleton class="ml-2" width="25rem" height="2.5rem" aria-label="Loading matches" />
       } @else if (selectedFlight) {
         <p-select
-          class="w-100 ml-2"
+          class="ml-2 w-100"
           [(ngModel)]="selectedMatch"
           [options]="selectedWeekMatches"
           (onChange)="onMatchSelected()"
@@ -231,7 +231,7 @@
     @if (loadingFlight()) {
       @for (team of [1, 2]; track team) {
         <div
-          class="flex flex-col sm:flex-row sm:items-start gap-2 px-4 pb-4"
+          class="flex flex-col gap-2 px-4 pb-4 sm:flex-row sm:items-start"
           aria-busy="true"
           [attr.aria-label]="'Loading team ' + team"
         >
@@ -243,7 +243,7 @@
     }
 
     @if (!loadingFlight() && selectedFlight) {
-      <div class="flex flex-col sm:flex-row sm:items-start px-4 pb-4">
+      <div class="flex flex-col px-4 pb-4 sm:flex-row sm:items-start">
         <p-select
           class="w-55"
           [(ngModel)]="selectedTeam1"
@@ -266,7 +266,7 @@
         <div class="flex flex-col gap-2">
           @if (selectedTeam1) {
             <p-select
-              class="w-50 ml-2"
+              class="ml-2 w-50"
               [(ngModel)]="selectedTeam1Golfer1"
               [options]="selectedTeam1.golfers"
               placeholder="Team 1 Golfer 1"
@@ -284,7 +284,7 @@
                   golferOption.golfer_name
                 }}</span>
                 @if (golferOption.role === 'Substitute') {
-                  <span class="italic pl-1"> (substitute)</span>
+                  <span class="pl-1 italic"> (substitute)</span>
                 }
               </ng-template>
             </p-select>
@@ -292,7 +292,7 @@
 
           @if (selectedTrack && selectedTeam1Golfer1) {
             <p-select
-              class="w-50 ml-2"
+              class="ml-2 w-50"
               [(ngModel)]="selectedTeam1Golfer1Tee"
               [options]="selectedTrack.tees"
               placeholder="Team 1 Golfer 1 Tees"
@@ -320,7 +320,7 @@
         <div class="flex flex-col gap-2">
           @if (selectedTeam1) {
             <p-select
-              class="w-50 ml-2"
+              class="ml-2 w-50"
               [(ngModel)]="selectedTeam1Golfer2"
               [options]="selectedTeam1.golfers"
               placeholder="Team 1 Golfer 2"
@@ -338,7 +338,7 @@
                   golferOption.golfer_name
                 }}</span>
                 @if (golferOption.role === 'Substitute') {
-                  <span class="italic pl-1"> (substitute)</span>
+                  <span class="pl-1 italic"> (substitute)</span>
                 }
               </ng-template>
             </p-select>
@@ -346,7 +346,7 @@
 
           @if (selectedTrack && selectedTeam1Golfer2) {
             <p-select
-              class="w-50 ml-2"
+              class="ml-2 w-50"
               [(ngModel)]="selectedTeam1Golfer2Tee"
               [options]="selectedTrack.tees"
               placeholder="Team 1 Golfer 2 Tees"
@@ -376,7 +376,7 @@
     }
 
     @if (!loadingFlight() && selectedFlight) {
-      <div class="flex flex-col sm:flex-row sm:items-start px-4 pb-4">
+      <div class="flex flex-col px-4 pb-4 sm:flex-row sm:items-start">
         <p-select
           class="w-55"
           [(ngModel)]="selectedTeam2"
@@ -399,7 +399,7 @@
         <div class="flex flex-col gap-2">
           @if (selectedTeam2) {
             <p-select
-              class="w-50 ml-2"
+              class="ml-2 w-50"
               [(ngModel)]="selectedTeam2Golfer1"
               [options]="selectedTeam2.golfers"
               placeholder="Team 2 Golfer 1"
@@ -417,7 +417,7 @@
                   golferOption.golfer_name
                 }}</span>
                 @if (golferOption.role === 'Substitute') {
-                  <span class="italic pl-1"> (substitute)</span>
+                  <span class="pl-1 italic"> (substitute)</span>
                 }
               </ng-template>
             </p-select>
@@ -425,7 +425,7 @@
 
           @if (selectedTrack && selectedTeam2Golfer1) {
             <p-select
-              class="w-50 ml-2"
+              class="ml-2 w-50"
               [(ngModel)]="selectedTeam2Golfer1Tee"
               [options]="selectedTrack.tees"
               placeholder="Team 2 Golfer 1 Tees"
@@ -455,7 +455,7 @@
         <div class="flex flex-col gap-2">
           @if (selectedTeam2) {
             <p-select
-              class="w-50 ml-2"
+              class="ml-2 w-50"
               [(ngModel)]="selectedTeam2Golfer2"
               [options]="selectedTeam2.golfers"
               placeholder="Team 2 Golfer 2"
@@ -473,7 +473,7 @@
                   golferOption.golfer_name
                 }}</span>
                 @if (golferOption.role === 'Substitute') {
-                  <span class="italic pl-1"> (substitute)</span>
+                  <span class="pl-1 italic"> (substitute)</span>
                 }
               </ng-template>
             </p-select>
@@ -481,7 +481,7 @@
 
           @if (selectedTrack && selectedTeam2Golfer2) {
             <p-select
-              class="w-50 ml-2"
+              class="ml-2 w-50"
               [(ngModel)]="selectedTeam2Golfer2Tee"
               [options]="selectedTrack.tees"
               placeholder="Team 2 Golfer 2 Tees"
@@ -541,7 +541,7 @@
       </div>
     }
   </p-card>
-  <div class="hidden md:block md:col-span-1 bg-transparent"></div>
+  <div class="hidden bg-transparent md:col-span-1 md:block"></div>
 </div>
 
 <!-- Printed on its own: no card chrome, and smaller text so a match fits a page -->

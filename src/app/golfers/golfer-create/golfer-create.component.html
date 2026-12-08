@@ -1,7 +1,7 @@
 <div class="p-4">
   <span class="text-2xl font-semibold">Register Golfer</span>
 
-  <div class="flex flex-col flex-2 w-full items-center p-4 gap-4" [formGroup]="newGolferFormGroup">
+  <div class="flex w-full flex-2 flex-col items-center gap-4 p-4" [formGroup]="newGolferFormGroup">
     <div>
       <p-floatlabel variant="on">
         <input pInputText id="name" formControlName="nameControl" />
@@ -9,7 +9,7 @@
       </p-floatlabel>
       @let name = newGolferFormGroup.controls.nameControl;
       @if (name.touched && name.invalid) {
-        <small class="block text-red-500 mt-1">
+        <small class="mt-1 block text-red-500">
           @if (name.hasError('required')) {
             Name is required.
           } @else if (name.hasError('pattern')) {
@@ -38,7 +38,7 @@
       </p-floatlabel>
       @let email = newGolferFormGroup.controls.emailControl;
       @if (email.touched && email.invalid) {
-        <small class="block text-red-500 mt-1">
+        <small class="mt-1 block text-red-500">
           {{ email.hasError('required') ? 'Email is required.' : 'Enter a valid email address.' }}
         </small>
       }

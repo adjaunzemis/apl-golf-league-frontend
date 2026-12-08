@@ -8,7 +8,7 @@
     (onRowSelected)="onMatchSelected()"
   >
     <ng-template let-weekMatchData #item>
-      <div class="border border-surface rounded-xl m-2 p-4">
+      <div class="m-2 rounded-xl border border-surface p-4">
         <p-table
           [value]="weekMatchData.matches"
           stripedRows
@@ -22,7 +22,7 @@
               <td colspan="5" class="text-center font-semibold">Week {{ weekMatchData.week }}</td>
             </tr>
             <tr>
-              <td colspan="5" class="text-center font-normal italic text-sm pb-2">
+              <td colspan="5" class="pb-2 text-center text-sm font-normal italic">
                 {{ getWeekSpan(weekMatchData.week) }}
               </td>
             </tr>
@@ -30,17 +30,17 @@
           @if (weekMatchData.matches.length > 0) {
             <ng-template #body let-match>
               <tr [pSelectableRow]="match">
-                <td class="text-center w-1/15" [ngClass]="{ 'font-bold': isWinnerHome(match) }">
+                <td class="w-1/15 text-center" [ngClass]="{ 'font-bold': isWinnerHome(match) }">
                   {{ match.home_score }}
                 </td>
-                <td class="text-center w-2/5" [ngClass]="{ 'font-bold': isWinnerHome(match) }">
+                <td class="w-2/5 text-center" [ngClass]="{ 'font-bold': isWinnerHome(match) }">
                   {{ match.home_team_name }}
                 </td>
-                <td class="text-center w-1/15">vs</td>
-                <td class="text-center w-2/5" [ngClass]="{ 'font-bold': isWinnerAway(match) }">
+                <td class="w-1/15 text-center">vs</td>
+                <td class="w-2/5 text-center" [ngClass]="{ 'font-bold': isWinnerAway(match) }">
                   {{ match.away_team_name }}
                 </td>
-                <td class="text-center w-1/15" [ngClass]="{ 'font-bold': isWinnerAway(match) }">
+                <td class="w-1/15 text-center" [ngClass]="{ 'font-bold': isWinnerAway(match) }">
                   {{ match.away_score }}
                 </td>
               </tr>
@@ -54,13 +54,13 @@
   </p-carousel>
   @if (selectedMatch) {
     <div>
-      <div class="flex flex-col items-center w-full pt-4 pb-2">
+      <div class="flex w-full flex-col items-center pt-4 pb-2">
         <span class="font-semibold"
           >Week {{ selectedMatch.week }} -
           {{ getMatchTitle(selectedMatch, selectedMatchData) }}</span
         >
         @if (selectedMatchData && selectedMatchData.rounds.length > 0) {
-          <span class="font-normal text-sm"
+          <span class="text-sm font-normal"
             >Played {{ selectedMatchData.rounds[0].date_played | date: 'longDate' }}</span
           >
         }

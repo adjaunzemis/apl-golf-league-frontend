@@ -1,5 +1,5 @@
 <p-card>
-  <div class="flex flex-col sm:flex-row sm:items-center px-4 pt-4">
+  <div class="flex flex-col px-4 pt-4 sm:flex-row sm:items-center">
     <span class="text-2xl font-semibold">Standings</span>
   </div>
 
@@ -88,7 +88,7 @@
   } @else if (error()) {
     <app-section-error message="Couldn't load standings" (retry)="retry.emit()" />
   } @else {
-    <div class="px-4 pb-4 pt-2">
+    <div class="px-4 pt-2 pb-4">
       <app-table-skeleton [rows]="6" [cols]="3" label="Loading standings" />
     </div>
   }

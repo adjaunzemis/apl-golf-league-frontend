@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-4 p-4">
   <!-- Row 1: Info (30%), Standings (40%), Divisions (30%) -->
-  <div class="flex flex-col xl:flex-row gap-4 items-stretch justify-center">
+  <div class="flex flex-col items-stretch justify-center gap-4 xl:flex-row">
     <app-flight-info
       class="w-full xl:w-[calc(30%-0.5rem)]"
       [info]="info.value()"
@@ -24,7 +24,7 @@
   </div>
 
   <!-- Row 2: Schedule (Full Width) -->
-  <div class="flex justify-center w-full">
+  <div class="flex w-full justify-center">
     <app-flight-schedule
       class="w-full"
       [info]="info.value()"
@@ -35,7 +35,7 @@
   </div>
 
   <!-- Row 3: Teams (33%), Statistics (67%) -->
-  <div class="flex flex-col xl:flex-row gap-4 items-stretch justify-center">
+  <div class="flex flex-col items-stretch justify-center gap-4 xl:flex-row">
     <app-flight-teams
       class="w-full xl:w-[calc(33.333%-0.333rem)]"
       [teams]="teams.value()"

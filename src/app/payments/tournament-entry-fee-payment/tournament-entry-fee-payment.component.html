@@ -4,7 +4,7 @@
     (keydown.enter)="$event.preventDefault()"
     class="space-y-4"
   >
-    <div class="flex flex-col gap-1 mb-4">
+    <div class="mb-4 flex flex-col gap-1">
       <label for="tournament" class="text-sm font-medium">Tournament</label>
       <p-select
         id="tournament"
@@ -35,7 +35,7 @@
 
     @if (selectedTournament) {
       <div class="mb-4">
-        <p class="font-semibold text-lg">
+        <p class="text-lg font-semibold">
           Member Fee:
           <span class="text-green-600">${{ selectedTournament.members_entry_fee }}</span> |
           Non-Member Fee:
@@ -49,7 +49,7 @@
           track golferPayment;
           let idx = $index
         ) {
-          <div class="flex flex-nowrap items-start gap-4 p-3 border border-surface rounded-lg mb-4">
+          <div class="mb-4 flex flex-nowrap items-start gap-4 rounded-lg border border-surface p-3">
             <div [formGroupName]="idx" class="flex flex-nowrap items-start gap-4">
               <div class="flex flex-col gap-1">
                 <label [for]="'golfer-' + idx" class="text-sm font-medium">Golfer</label>
@@ -98,7 +98,7 @@
                 }
               </div>
 
-              <div class="flex items-center pt-6 gap-2">
+              <div class="flex items-center gap-2 pt-6">
                 <p-button
                   icon="pi pi-minus"
                   severity="danger"
@@ -130,7 +130,7 @@
 
     @if (!tournamentPaymentForm.valid && tournamentPaymentForm.touched) {
       <div class="mt-2">
-        <p class="text-red-600 font-semibold">Complete form before selecting payment option!</p>
+        <p class="font-semibold text-red-600">Complete form before selecting payment option!</p>
       </div>
     }
 
