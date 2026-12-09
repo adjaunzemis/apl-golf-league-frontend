@@ -12,8 +12,9 @@
   This layer sits above PrimeNG and below the utilities, and keeps only the v3
   rules whose removal changes the visual baselines (each was removed on its
   own and measured, #327). Rules that only repeated Tailwind 4's preflight
-  are gone. Remove a rule here to let PrimeNG's own styling through, and
-  update the baselines on purpose.
+  are gone, and so are the placeholder color and button background (#340),
+  where PrimeNG's own look is better. Remove a rule here to let PrimeNG's own
+  styling through, and update the baselines on purpose.
 */
 @layer v3-preflight {
   /* No borders unless asked for. Without it PrimeNG's own borders come back
@@ -66,17 +67,6 @@
     padding: 0;
   }
 
-  /* Buttons have no background: without it PrimeNG's highlight shows behind
-     the selected paginator page, menubar items and other bare buttons */
-  button,
-  input:where([type='button']),
-  input:where([type='reset']),
-  input:where([type='submit']) {
-    appearance: button;
-    background-color: transparent;
-    background-image: none;
-  }
-
   /* Lists have no padding: PrimeNG's menubar submenu and list padding move
      the header menu and team lists */
   ol,
@@ -85,12 +75,5 @@
     list-style: none;
     margin: 0;
     padding: 0;
-  }
-
-  /* Lighter placeholders than PrimeNG's (search and payments filters) */
-  input::placeholder,
-  textarea::placeholder {
-    opacity: 1;
-    color: var(--color-gray-400);
   }
 }
