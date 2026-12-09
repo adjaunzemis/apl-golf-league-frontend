@@ -20,7 +20,7 @@
         <!-- Year -->
         <div class="flex flex-col gap-2">
           <label for="year" class="font-semibold">Year</label>
-          <p-inputnumber id="year" formControlName="year" [useGrouping]="false" />
+          <p-inputnumber inputId="year" formControlName="year" [useGrouping]="false" />
           @if (tournamentForm.get('year')?.touched && tournamentForm.get('year')?.invalid) {
             <p-message severity="error">Year is required</p-message>
           }
@@ -30,6 +30,7 @@
         <div class="flex flex-col gap-2">
           <label for="course" class="font-semibold">Course</label>
           <p-select
+            ariaLabel="Course"
             id="course"
             [options]="courses()"
             [loading]="courseList.loading()"
@@ -59,7 +60,7 @@
         <div class="flex flex-col gap-2">
           <label for="date" class="font-semibold">Tournament Date</label>
           <p-datepicker
-            id="date"
+            inputId="date"
             formControlName="date"
             [showIcon]="true"
             [showTime]="true"
@@ -80,7 +81,7 @@
         <div class="flex flex-col gap-2">
           <label for="signup_start_date" class="font-semibold">Signup Start Date</label>
           <p-datepicker
-            id="signup_start_date"
+            inputId="signup_start_date"
             formControlName="signup_start_date"
             [showIcon]="true"
             [showTime]="true"
@@ -99,7 +100,7 @@
         <div class="flex flex-col gap-2">
           <label for="signup_stop_date" class="font-semibold">Signup Stop Date</label>
           <p-datepicker
-            id="signup_stop_date"
+            inputId="signup_stop_date"
             formControlName="signup_stop_date"
             [showIcon]="true"
             [showTime]="true"
@@ -125,7 +126,7 @@
         <div class="flex flex-col gap-2">
           <label for="members_entry_fee" class="font-semibold">Members Fee ($)</label>
           <p-inputnumber
-            id="members_entry_fee"
+            inputId="members_entry_fee"
             formControlName="members_entry_fee"
             mode="currency"
             currency="USD"
@@ -137,7 +138,7 @@
         <div class="flex flex-col gap-2">
           <label for="non_members_entry_fee" class="font-semibold">Non-Members Fee ($)</label>
           <p-inputnumber
-            id="non_members_entry_fee"
+            inputId="non_members_entry_fee"
             formControlName="non_members_entry_fee"
             mode="currency"
             currency="USD"
@@ -148,7 +149,7 @@
         <!-- Bestball -->
         <div class="flex flex-col gap-2">
           <label for="bestball" class="font-semibold">Best Ball Count</label>
-          <p-inputnumber id="bestball" formControlName="bestball" [min]="0" [max]="4" />
+          <p-inputnumber inputId="bestball" formControlName="bestball" [min]="0" [max]="4" />
         </div>
       </div>
 
@@ -308,6 +309,7 @@
                 <div class="flex flex-col gap-2">
                   <label [for]="'div-gender-' + i" class="font-semibold">Gender</label>
                   <p-select
+                    ariaLabel="Gender"
                     [id]="'div-gender-' + i"
                     [options]="genderOptions"
                     formControlName="gender"
@@ -324,6 +326,7 @@
                 <div class="flex flex-col gap-2">
                   <label [for]="'div-primary-' + i" class="font-semibold">Primary Tee</label>
                   <p-select
+                    ariaLabel="Primary tee"
                     [id]="'div-primary-' + i"
                     [options]="getFilteredTees(division.get('gender')?.value)"
                     formControlName="primary_tee_id"
@@ -343,6 +346,7 @@
                 <div class="flex flex-col gap-2">
                   <label [for]="'div-secondary-' + i" class="font-semibold">Secondary Tee</label>
                   <p-select
+                    ariaLabel="Secondary tee"
                     [id]="'div-secondary-' + i"
                     [options]="getFilteredTees(division.get('gender')?.value)"
                     formControlName="secondary_tee_id"

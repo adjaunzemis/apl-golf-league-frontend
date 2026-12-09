@@ -34,6 +34,7 @@
     <p-inputgroup-addon><i class="pi pi-user"></i></p-inputgroup-addon>
 
     <p-select
+      ariaLabel="Golfer"
       class="ml-2 w-40 rounded-md text-left ring-1"
       [options]="golferOptions()"
       [(ngModel)]="newGolfer"
@@ -55,6 +56,7 @@
     </p-select>
 
     <p-select
+      ariaLabel="Role"
       class="ml-2 w-28 rounded-md text-left ring-1"
       [options]="roleOptions"
       [(ngModel)]="newGolferRole"
@@ -62,6 +64,7 @@
     />
 
     <p-select
+      ariaLabel="Division"
       class="ml-2 w-28 rounded-md text-left ring-1"
       [options]="divisionOptions()"
       [(ngModel)]="newGolferDivision"

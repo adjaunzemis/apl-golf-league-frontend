@@ -84,6 +84,7 @@
               <div class="flex flex-col gap-1">
                 <label [for]="'type-' + idx" class="text-sm font-medium">Type</label>
                 <p-select
+                  ariaLabel="Payment type"
                   [inputId]="'type-' + idx"
                   formControlName="type"
                   [options]="typeOptions"

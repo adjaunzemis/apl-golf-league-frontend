@@ -10,6 +10,7 @@
           <app-section-error message="Couldn't load seasons" (retry)="seasons.retry()" />
         } @else {
           <p-select
+            ariaLabel="Season"
             class="ml-4 text-center ring-1"
             [options]="seasons.value() ?? []"
             [loading]="seasons.loading()"

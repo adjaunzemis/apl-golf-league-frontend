@@ -14,6 +14,7 @@
       <div class="flex items-center">
         <span class="text-lg font-semibold">Season</span>
         <p-select
+          ariaLabel="Season"
           class="ml-4 text-center ring-1"
           [options]="seasons()"
           [loading]="seasonList.loading()"
@@ -107,6 +108,7 @@
             <p-celleditor>
               <ng-template #input>
                 <p-inputnumber
+                  [ariaLabel]="'Amount due for ' + payment.golfer_name"
                   [(ngModel)]="payment.amount_due"
                   mode="currency"
                   currency="USD"
@@ -123,6 +125,7 @@
             <p-celleditor>
               <ng-template #input>
                 <p-inputnumber
+                  [ariaLabel]="'Amount paid for ' + payment.golfer_name"
                   [(ngModel)]="payment.amount_paid"
                   mode="currency"
                   currency="USD"
@@ -139,6 +142,7 @@
             <p-celleditor>
               <ng-template #input>
                 <p-select
+                  [ariaLabel]="'Paid status for ' + payment.golfer_name"
                   [options]="statusOptions"
                   [(ngModel)]="payment.is_paid"
                   optionLabel="label"
@@ -159,6 +163,7 @@
             <p-celleditor>
               <ng-template #input>
                 <p-select
+                  [ariaLabel]="'Payment method for ' + payment.golfer_name"
                   [options]="methodOptions"
                   [(ngModel)]="payment.method"
                   optionLabel="label"
