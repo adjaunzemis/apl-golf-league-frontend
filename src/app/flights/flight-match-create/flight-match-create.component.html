@@ -84,6 +84,7 @@
         [loading]="loadingFlights()"
         [disabled]="loadingFlights()"
         placeholder="Flight"
+        ariaLabel="Flight"
       >
         <ng-template #selectedItem let-selectedFlight>
           <div class="flex items-center gap-2">
@@ -105,6 +106,7 @@
         [loading]="loadingCourses()"
         [disabled]="loadingCourses()"
         placeholder="Course"
+        ariaLabel="Course"
       >
         <ng-template #selectedItem let-selectedCourse>
           <div class="flex items-center gap-2">
@@ -162,6 +164,7 @@
           (onChange)="onSelectedTrackChanged($event)"
           [disabled]="!selectedCourse"
           placeholder="Track"
+          ariaLabel="Track"
         >
           <ng-template #selectedItem let-selectedTrack>
             <div class="flex items-center gap-2">
@@ -179,23 +182,31 @@
 
     <div class="flex flex-col px-4 pb-4 sm:flex-row sm:items-center">
       <p-select
-        class="w-45"
+        class="w-full sm:w-45"
         [options]="weekOptions"
+        [ngModel]="weekOptions[selectedWeek - 1]"
         (onChange)="onSelectedWeekChanged($event)"
         [loading]="loadingFlight()"
         [disabled]="loadingFlight()"
         placeholder="Week"
+        ariaLabel="Week"
       />
 
       @if (loadingFlight()) {
-        <p-skeleton class="ml-2" width="25rem" height="2.5rem" aria-label="Loading matches" />
+        <p-skeleton
+          class="mt-2 w-full sm:mt-0 sm:ml-2 sm:w-100"
+          width="100%"
+          height="2.5rem"
+          aria-label="Loading matches"
+        />
       } @else if (selectedFlight) {
         <p-select
-          class="ml-2 w-100"
+          class="mt-2 w-full sm:mt-0 sm:ml-2 sm:w-100"
           [(ngModel)]="selectedMatch"
           [options]="selectedWeekMatches"
           (onChange)="onMatchSelected()"
           placeholder="Select match"
+          ariaLabel="Match"
         >
           <ng-template #selectedItem let-match>
             <div class="flex items-center gap-2">
@@ -249,6 +260,7 @@
           [(ngModel)]="selectedTeam1"
           [options]="selectedFlight.teams"
           placeholder="Team 1"
+          ariaLabel="Team 1"
           (onChange)="onSelectedTeamChanged($event, 1)"
         >
           <ng-template #selectedItem let-selectedTeam>
@@ -270,6 +282,7 @@
               [(ngModel)]="selectedTeam1Golfer1"
               [options]="selectedTeam1.golfers"
               placeholder="Team 1 Golfer 1"
+              ariaLabel="Team 1 Golfer 1"
               [disabled]="!selectedTeam1"
               (onChange)="onSelectedGolferChanged($event, 1, 1)"
             >
@@ -296,6 +309,7 @@
               [(ngModel)]="selectedTeam1Golfer1Tee"
               [options]="selectedTrack.tees"
               placeholder="Team 1 Golfer 1 Tees"
+              ariaLabel="Team 1 Golfer 1 Tees"
               [disabled]="!selectedTrack"
               (onChange)="onSelectedTeeChanged($event, 1, 1)"
             >
@@ -324,6 +338,7 @@
               [(ngModel)]="selectedTeam1Golfer2"
               [options]="selectedTeam1.golfers"
               placeholder="Team 1 Golfer 2"
+              ariaLabel="Team 1 Golfer 2"
               [disabled]="!selectedTeam1"
               (onChange)="onSelectedGolferChanged($event, 1, 2)"
             >
@@ -350,6 +365,7 @@
               [(ngModel)]="selectedTeam1Golfer2Tee"
               [options]="selectedTrack.tees"
               placeholder="Team 1 Golfer 2 Tees"
+              ariaLabel="Team 1 Golfer 2 Tees"
               [disabled]="!selectedTrack"
               (onChange)="onSelectedTeeChanged($event, 1, 2)"
             >
@@ -383,6 +399,7 @@
           [options]="selectedFlight.teams"
           (onChange)="onSelectedTeamChanged($event, 2)"
           placeholder="Team 2"
+          ariaLabel="Team 2"
         >
           <ng-template #selectedItem let-selectedTeam>
             <div class="flex items-center gap-2">
@@ -403,6 +420,7 @@
               [(ngModel)]="selectedTeam2Golfer1"
               [options]="selectedTeam2.golfers"
               placeholder="Team 2 Golfer 1"
+              ariaLabel="Team 2 Golfer 1"
               [disabled]="!selectedTeam2"
               (onChange)="onSelectedGolferChanged($event, 2, 1)"
             >
@@ -429,6 +447,7 @@
               [(ngModel)]="selectedTeam2Golfer1Tee"
               [options]="selectedTrack.tees"
               placeholder="Team 2 Golfer 1 Tees"
+              ariaLabel="Team 2 Golfer 1 Tees"
               [disabled]="!selectedTrack"
               (onChange)="onSelectedTeeChanged($event, 2, 1)"
             >
@@ -459,6 +478,7 @@
               [(ngModel)]="selectedTeam2Golfer2"
               [options]="selectedTeam2.golfers"
               placeholder="Team 2 Golfer 2"
+              ariaLabel="Team 2 Golfer 2"
               [disabled]="!selectedTeam2"
               (onChange)="onSelectedGolferChanged($event, 2, 2)"
             >
@@ -485,6 +505,7 @@
               [(ngModel)]="selectedTeam2Golfer2Tee"
               [options]="selectedTrack.tees"
               placeholder="Team 2 Golfer 2 Tees"
+              ariaLabel="Team 2 Golfer 2 Tees"
               [disabled]="!selectedTrack"
               (onChange)="onSelectedTeeChanged($event, 2, 2)"
             >
@@ -559,7 +580,10 @@
       team2Golfer1Round &&
       team2Golfer2Round
     ) {
-      <div class="flex flex-col p-4 text-sm print:text-[0.65rem]">
+      <!-- The scorecard tables are at least 400px wide: on a phone they scroll inside the card -->
+      <div
+        class="flex flex-col overflow-x-auto p-4 text-sm print:overflow-visible print:text-[0.65rem]"
+      >
         <app-scorecard-title-line
           [rounds]="getRounds()"
           [title]="getMatchTitle()"

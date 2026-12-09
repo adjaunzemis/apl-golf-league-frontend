@@ -132,6 +132,22 @@ describe('FlightMatchCreateComponent loading states', () => {
     expect(el.textContent).toContain('Team 1');
   });
 
+  it('shows the current week in the Week select once the flight loads (#332)', async () => {
+    courses.respond([homeCourse]);
+    flights.respond([flightInfo]);
+    chooseFlight();
+    flightDataState.respond(flightData);
+    fixture.detectChanges();
+    await fixture.whenStable(); // ngModel writes the value asynchronously
+    fixture.detectChanges();
+
+    // The flight starts in the future, so the current week is week 1
+    expect(component.selectedWeek).toBe(1);
+    const week = el.querySelector('p-select[arialabel="Week"] [role="combobox"]')!;
+    expect(week.textContent?.trim()).toBe(component.weekOptions[0]);
+    expect(week.textContent?.trim()).toBe('1: May 3 - May 9');
+  });
+
   it("selects the flight's home course once the course list arrives, even if the flight came first", () => {
     flights.respond([flightInfo]);
     chooseFlight();

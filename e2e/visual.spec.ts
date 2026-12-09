@@ -63,12 +63,12 @@ test.describe('public pages', () => {
 });
 
 /**
- * Clicks a header menu item's own link. In the mobile menu only the label is
- * clickable, not the whole row, so tests click the link like a user taps the
- * label. A top-level item also contains its submenu's links, hence `first()`.
+ * Clicks the middle of a header menu item's row, where a user taps on a phone
+ * (the whole row must respond, not just the label: #332). An item's `<li>`
+ * also holds its open submenu, so this clicks its own row, not the `<li>`.
  */
 async function clickMenuItem(page: Page, name: string): Promise<void> {
-  await page.getByRole('menuitem', { name }).locator('.p-menubar-item-link').first().click();
+  await page.getByRole('menuitem', { name }).locator('> .p-menubar-item-content').click();
 }
 
 /** Opens the home page and the header submenu `menu`. */
@@ -112,7 +112,7 @@ async function generateScorecard(page: Page): Promise<void> {
     await expect(page.getByRole('listbox')).toHaveCount(0);
   };
   await pick('Week', /^6:/);
-  await pick('Select match', 0);
+  await pick('Match', 0);
   await pick('Team 1 Golfer 1', 0);
   await pick('Team 1 Golfer 2', 1);
   await pick('Team 2 Golfer 1', 0);

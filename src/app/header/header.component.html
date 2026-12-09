@@ -16,7 +16,8 @@
           <span>{{ item.label }}</span>
         </a>
       } @else if (item.callback) {
-        <button class="p-menubar-item-link" (click)="item.callback()">
+        <!-- w-full: a button shrinks to its label, leaving the rest of the row dead on mobile -->
+        <button class="p-menubar-item-link w-full" (click)="item.callback()">
           <span [class]="item.icon"></span>
           <span>{{ item.label }}</span>
         </button>
