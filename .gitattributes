@@ -1,0 +1,15 @@
+# Text files use LF in the repo and in every working copy, including Windows
+# (whatever core.autocrlf says), so Prettier's endOfLine: "lf" check passes
+# locally as it does in CI.
+* text=auto eol=lf
+
+# Binary: never convert
+*.png binary
+*.PNG binary
+*.ico binary
+*.pdf binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.woff binary
+*.woff2 binary
