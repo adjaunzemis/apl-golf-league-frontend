@@ -7,6 +7,7 @@ import { RouterLink } from '@angular/router';
 import { NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { computeHandicapStrokes } from '../../handicap';
+import { holeScoreState } from '../hole-score';
 
 @Component({
   selector: 'app-scorecard-score-line',
@@ -27,6 +28,8 @@ export class ScorecardScoreLineComponent {
 
   readonly title = input.required<string>();
   readonly subtitle = input.required<string>();
+  protected readonly holeScoreState = holeScoreState;
+
   readonly linkToGolferHome = input(false);
 
   readonly showScores = input(true);

@@ -69,6 +69,11 @@
   outline: 0;
 }
 
+/* An entered score outside 1 to 2 x par + handicap strokes (#345) */
+.score-entry-field.out-of-range {
+  @apply rounded outline-2 outline-red-500;
+}
+
 .handicap-entry-field {
   width: 12px;
   font-size: 1em;

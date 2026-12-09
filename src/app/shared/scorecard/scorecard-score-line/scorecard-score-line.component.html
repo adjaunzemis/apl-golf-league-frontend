@@ -38,6 +38,8 @@
                   class="score-entry-field"
                   type="number"
                   [attr.aria-label]="title() + ', hole ' + hole.number"
+                  [class.out-of-range]="holeScoreState(hole) === 'out-of-range'"
+                  [attr.aria-invalid]="holeScoreState(hole) === 'out-of-range'"
                   min="0"
                   [(ngModel)]="hole.gross_score"
                   (input)="onHoleScoreChanged()"

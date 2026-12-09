@@ -8,6 +8,7 @@ import { MatchesService } from '../../matches/matches.service';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { FlightData, FlightGolfer, FlightInfo } from '../../shared/flight.model';
 import { Course } from '../../shared/course.model';
+import { RoundData } from '../../shared/round.model';
 import {
   FakeRequestState,
   fakeRequestState,
@@ -146,6 +147,41 @@ describe('FlightMatchCreateComponent loading states', () => {
     const week = el.querySelector('p-select[arialabel="Week"] [role="combobox"]')!;
     expect(week.textContent?.trim()).toBe(component.weekOptions[0]);
     expect(week.textContent?.trim()).toBe('1: May 3 - May 9');
+  });
+
+  it('treats holes not entered yet as incomplete, not out of range (#345)', () => {
+    const round = (...scores: (number | null)[]) =>
+      ({
+        holes: scores.map((gross_score) => ({ gross_score, par: 4, handicap_strokes: 0 })),
+      }) as unknown as RoundData;
+    const setRounds = (...rounds: RoundData[]) => {
+      [
+        component.team1Golfer1Round,
+        component.team1Golfer2Round,
+        component.team2Golfer1Round,
+        component.team2Golfer2Round,
+      ] = rounds;
+    };
+
+    // A new scorecard: every hole 0
+    setRounds(round(0, 0), round(0, 0), round(0, 0), round(0, 0));
+    expect(component.hasEmptyHoleScores()).toBe(true);
+    expect(component.hasOutOfRangeHoleScores()).toBe(false);
+    expect(component.isMatchDataInvalid()).toBe(true);
+
+    // Partly entered, one input cleared, all in range
+    setRounds(round(4, 5), round(3, null), round(0, 8), round(4, 4));
+    expect(component.hasOutOfRangeHoleScores()).toBe(false);
+
+    // 9 is above 2 x par 4
+    setRounds(round(4, 9), round(3, 0), round(4, 4), round(4, 4));
+    expect(component.hasOutOfRangeHoleScores()).toBe(true);
+    expect(component.hasEmptyHoleScores()).toBe(true);
+
+    // Every hole entered and in range: only the other selections decide
+    setRounds(round(4, 5), round(3, 8), round(1, 4), round(4, 4));
+    expect(component.hasEmptyHoleScores()).toBe(false);
+    expect(component.hasOutOfRangeHoleScores()).toBe(false);
   });
 
   it("selects the flight's home course once the course list arrives, even if the flight came first", () => {

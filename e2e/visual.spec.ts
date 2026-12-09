@@ -131,6 +131,20 @@ test.describe('logged-in pages', () => {
     await expect(page).toHaveScreenshot('flight-scorecard-edit.png', { fullPage: true });
   });
 
+  test('flight scorecard entry, score out of range', async ({ page }) => {
+    await generateScorecard(page);
+    // Before any score: a hint, not an error (#345)
+    await expect(page.getByText('Enter a score for every hole to post')).toBeVisible();
+
+    const holes = page.getByRole('spinbutton', { name: /, hole \d+$/ });
+    await holes.nth(0).fill('5');
+    await holes.nth(1).fill('12');
+    await expect(holes.nth(1)).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByText('Check the outlined hole scores')).toBeVisible();
+    await page.locator('body').click({ position: { x: 1, y: 1 } }); // blur, no caret
+    await expect(page).toHaveScreenshot('flight-scorecard-out-of-range.png', { fullPage: true });
+  });
+
   test('league dues payments', async ({ page }) => {
     await expectPage(page, '/dues-payments', 'dues-payments');
   });
