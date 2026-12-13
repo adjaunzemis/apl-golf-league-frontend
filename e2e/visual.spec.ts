@@ -66,9 +66,18 @@ test.describe('public pages', () => {
  * Clicks the middle of a header menu item's row, where a user taps on a phone
  * (the whole row must respond, not just the label: #332). An item's `<li>`
  * also holds its open submenu, so this clicks its own row, not the `<li>`.
+ *
+ * Then it waits for the menu's animations to finish. A submenu animates open,
+ * and Playwright, clicking an item in it before it settles, retried and
+ * scrolled the page to bring the item into view; the menu then took focus
+ * back and the page stayed scrolled 15px (#356). An animation the click cut
+ * short (a submenu closing) counts as done too.
  */
 async function clickMenuItem(page: Page, name: string): Promise<void> {
   await page.getByRole('menuitem', { name }).locator('> .p-menubar-item-content').click();
+  await page.locator('.p-menubar').evaluate(async (menubar) => {
+    await Promise.allSettled(menubar.getAnimations({ subtree: true }).map((a) => a.finished));
+  });
 }
 
 /** Opens the home page and the header submenu `menu`. */
@@ -93,6 +102,8 @@ test.describe('header', () => {
     await clickMenuItem(page, 'Register Golfer');
     await expect(page.getByRole('dialog')).toBeVisible();
     await settle(page);
+    // A scrolled page fails the screenshot too, but this says why
+    expect(await page.evaluate(() => scrollY), 'page scrolled while opening the dialog').toBe(0);
     await expect(page).toHaveScreenshot('register-golfer-dialog.png');
   });
 });
