@@ -8,8 +8,9 @@
 import type { APIInfo } from '../../src/app/shared/api.model';
 import { largeLeagueRoutes } from './large-league';
 import * as league from './league';
-import type { MatchPreviewInput } from '../../src/app/shared/match.model';
+import type { MatchPreviewInput, TournamentInput } from '../../src/app/shared/match.model';
 import { matchPreview } from './match-preview';
+import { teamScorecard, teamTrackRounds, tournamentPreview } from './tournament-scoring';
 
 /** The tests' "now": week 7 of the flight, a week after the tournament. */
 export const NOW = new Date('2026-06-15T10:00:00-04:00');
@@ -83,6 +84,11 @@ export const apiRoutes: ApiRoute[] = [
   get(/^tournaments\/teams\/(\d+)$/, () => league.tournamentTeams),
   get(/^tournaments\/standings\/(\d+)$/, () => league.tournamentStandings),
   get(/^tournaments\/statistics\/(\d+)$/, () => league.tournamentStatistics),
+  get(/^tournaments\/(\d+)\/teams\/(\d+)\/scorecard$/, (m) => teamScorecard(+m[1], +m[2])),
+  get(/^tournaments\/(\d+)\/teams\/(\d+)\/team-rounds$/, (m) => teamTrackRounds(+m[1], +m[2])),
+  post(/^tournaments\/(\d+)\/rounds\/preview$/, (m, _, body) =>
+    tournamentPreview(+m[1], body as TournamentInput),
+  ),
   get(
     /^tournaments\/team-rounds\/(\d+)$/,
     (m) => league.tournamentTeamsData.find((t) => t.id === +m[1])?.rounds ?? [],

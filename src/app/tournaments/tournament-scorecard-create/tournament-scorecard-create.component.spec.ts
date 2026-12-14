@@ -1,3 +1,4 @@
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
 
@@ -5,7 +6,16 @@ import { TournamentScorecardCreateComponent } from './tournament-scorecard-creat
 import { TournamentsService } from '../tournaments.service';
 import { SeasonsService } from '../../seasons/seasons.service';
 import { CoursesService } from '../../courses/courses.service';
-import { TournamentData, TournamentInfo } from '../../shared/tournament.model';
+import {
+  TournamentData,
+  TournamentInfo,
+  TournamentPreview,
+  TournamentTeamRound,
+  TournamentTeamScorecard,
+} from '../../shared/tournament.model';
+import { TournamentInput } from '../../shared/match.model';
+import { RoundData } from '../../shared/round.model';
+import { of } from 'rxjs';
 import { Course } from '../../shared/course.model';
 import {
   FakeRequestState,
@@ -21,6 +31,9 @@ describe('TournamentScorecardCreateComponent loading states', () => {
   let tournaments: FakeRequestState<TournamentInfo[]>;
   let tournament: FakeRequestState<TournamentData>;
   let courseDetails: FakeRequestState<Course>;
+  let teamScorecard: FakeRequestState<TournamentTeamScorecard>;
+  let preview: FakeRequestState<TournamentPreview>;
+  let teamTrackRounds: FakeRequestState<TournamentTeamRound[]>;
   let tournamentsService: Record<string, ReturnType<typeof vi.fn>>;
   let coursesService: Record<string, unknown>;
 
@@ -40,9 +53,16 @@ describe('TournamentScorecardCreateComponent loading states', () => {
     tournaments = fakeRequestState();
     tournament = fakeRequestState({ loading: false });
     courseDetails = fakeRequestState({ loading: false });
+    teamScorecard = fakeRequestState({ loading: false });
+    preview = fakeRequestState({ loading: false });
+    teamTrackRounds = fakeRequestState({ loading: false });
     tournamentsService = {
       getList: vi.fn(() => tournaments.start()),
       getTournament: vi.fn(() => tournament.start()),
+      getTeamScorecard: vi.fn(() => teamScorecard.start()),
+      previewRounds: vi.fn(() => preview.start({ keepValue: true })),
+      clearPreview: vi.fn(() => preview.respond(undefined as never)),
+      getTeamTrackRounds: vi.fn(() => teamTrackRounds.start()),
       postRounds: vi.fn(),
     };
     coursesService = {
@@ -59,6 +79,9 @@ describe('TournamentScorecardCreateComponent loading states', () => {
             ...tournamentsService,
             list: tournaments.state,
             tournament: tournament.state,
+            teamScorecard: teamScorecard.state,
+            preview: preview.state,
+            teamTrackRounds: teamTrackRounds.state,
           },
         },
         { provide: CoursesService, useValue: coursesService },
@@ -147,5 +170,311 @@ describe('TournamentScorecardCreateComponent loading states', () => {
     expect(alert.textContent).toContain("Couldn't load this tournament's course");
     (alert.querySelector('button') as HTMLButtonElement).click();
     expect(courseDetails.state.retry).toHaveBeenCalled();
+  });
+
+  describe('scoring from the API (#361)', () => {
+    const bestBall = { id: 9, name: 'Best Ball Open' } as TournamentInfo;
+    const tee = {
+      id: 31,
+      name: 'White',
+      gender: "Men's",
+      rating: 35.4,
+      slope: 124,
+      color: 'White',
+      holes: [
+        { id: 301, number: 1, par: 4, yardage: 350, stroke_index: 1 },
+        { id: 302, number: 2, par: 3, yardage: 150, stroke_index: 2 },
+      ],
+    };
+    const bestBallCourse = {
+      id: 22,
+      name: 'Pine Hollow',
+      tracks: [{ id: 41, name: 'Front', tees: [tee] }],
+    } as unknown as Course;
+    const team = {
+      id: 51,
+      name: 'Long Hitters',
+      tournament_id: 9,
+      golfers: [
+        { golfer_id: 61, golfer_name: 'Alex', division_name: 'Middle', role: 'Captain' },
+        { golfer_id: 62, golfer_name: 'Emery', division_name: 'Middle', role: 'Player' },
+      ],
+      rounds: [],
+    };
+    const bestBallData = {
+      id: 9,
+      name: 'Best Ball Open',
+      course_id: 22,
+      bestball: 1,
+      scramble: false,
+      date: new Date('2026-06-06T12:00:00Z'),
+      teams: [team],
+      divisions: [],
+    } as unknown as TournamentData;
+    const scorecardRound = (golferId: number, name: string, handicap: number) => ({
+      golfer_ids: [golferId],
+      golfer_names: [name],
+      division_id: 3,
+      course_id: 22,
+      track_id: 41,
+      tee_id: 31,
+      playing_handicap: handicap,
+      holes: [
+        { hole_id: 301, number: 1, par: 4, stroke_index: 1, handicap_strokes: 1, max_strokes: 9 },
+        { hole_id: 302, number: 2, par: 3, stroke_index: 2, handicap_strokes: 0, max_strokes: 6 },
+      ],
+    });
+    const card: TournamentTeamScorecard = {
+      tournament_id: 9,
+      team_id: 51,
+      team_name: 'Long Hitters',
+      date_played: new Date('2026-06-06T12:00:00Z'),
+      rounds: [scorecardRound(61, 'Alex', 4), scorecardRound(62, 'Emery', 0)],
+    };
+    const previewHole = (number: number, gross: number, strokes: number, valid = true) => ({
+      number,
+      par: number === 1 ? 4 : 3,
+      stroke_index: number,
+      gross_score: gross,
+      handicap_strokes: strokes,
+      adjusted_gross_score: gross,
+      net_score: gross - strokes,
+      max_gross_score: 9,
+      is_valid: valid,
+    });
+    /** The server's answer for scores (golfer 61's, then 62's) on holes 1 and 2. */
+    const previewFor = (scores: number[][], valid = true): TournamentPreview => ({
+      tournament_id: 9,
+      rounds: scores.map((gross, i) => ({
+        team_id: 51,
+        golfer_ids: [61 + i],
+        track_id: 41,
+        tee_id: 31,
+        playing_handicap: i === 0 ? 4 : 0,
+        holes: [previewHole(1, gross[0], i === 0 ? 1 : 0, valid), previewHole(2, gross[1], 0)],
+        is_valid: valid,
+      })),
+      team_rounds: [
+        {
+          team_id: 51,
+          track_id: 41,
+          par: 7,
+          holes: [
+            { number: 1, par: 4, gross_score: 4, net_score: 3 },
+            { number: 2, par: 3, gross_score: null, net_score: null },
+          ],
+          gross_score: null,
+          net_score: null,
+        },
+      ],
+      is_valid: valid,
+    });
+
+    const pickTeam = (t: unknown = team) => {
+      tournaments.respond([bestBall]);
+      component.onTournamentChange({ value: bestBall } as never);
+      tournament.respond(bestBallData);
+      fixture.detectChanges();
+      courseDetails.respond(bestBallCourse);
+      fixture.detectChanges();
+      component.onTeamChange({ value: component.teams[0] ?? t } as never);
+      // As the select's change event would
+      fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+      fixture.detectChanges();
+    };
+    const previewInput = (): TournamentInput =>
+      tournamentsService['previewRounds'].mock.lastCall![1] as TournamentInput;
+    const enter = (round: RoundData, scores: number[]) => {
+      round.holes.forEach((h, i) => (h.gross_score = scores[i]));
+      component.onRoundChange();
+    };
+
+    afterEach(() => vi.useRealTimers());
+
+    it("builds the rows from the team's scorecard: server handicaps and strokes", () => {
+      pickTeam();
+      expect(tournamentsService['getTeamScorecard']).toHaveBeenCalledWith(9, 51);
+      teamScorecard.respond(card);
+      fixture.detectChanges();
+
+      expect(component.rounds.map((r) => [r.golfer_name, r.golfer_playing_handicap])).toEqual([
+        ['Alex', 4],
+        ['Emery', 0],
+      ]);
+      expect(component.rounds[0].holes.map((h) => [h.handicap_strokes, h.yardage])).toEqual([
+        [1, 350],
+        [0, 150],
+      ]);
+      expect(component.rounds[0].tee_par).toBe(7);
+      // A first preview, so the team line shows the track's par
+      expect(previewInput().rounds.map((r) => r.golfer_ids)).toEqual([[61], [62]]);
+    });
+
+    it('previews the entered scores after a pause and shows the team score', () => {
+      vi.useFakeTimers();
+      pickTeam();
+      teamScorecard.respond(card);
+      fixture.detectChanges();
+      tournamentsService['previewRounds'].mockClear();
+
+      enter(component.rounds[0], [5, 0]);
+      enter(component.rounds[1], [4, 0]);
+      expect(tournamentsService['previewRounds']).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(300);
+      expect(tournamentsService['previewRounds']).toHaveBeenCalledTimes(1);
+
+      const input = previewInput();
+      expect(input.rounds[0]).toEqual({
+        team_id: 51,
+        golfer_ids: [61],
+        course_id: 22,
+        track_id: 41,
+        tee_id: 31,
+        holes: [
+          { hole_id: 301, gross_score: 5 },
+          { hole_id: 302, gross_score: 0 },
+        ],
+      });
+
+      preview.respond(
+        previewFor([
+          [5, 0],
+          [4, 0],
+        ]),
+      );
+      fixture.detectChanges();
+      const teamLine = component.getTrackTeamRound(41)!;
+      expect(teamLine.tee_par).toBe(7);
+      expect(teamLine.holes.map((h) => h.gross_score)).toEqual([4, 0]);
+      expect(component.isValid()).toBe(false); // hole 2 not entered
+    });
+
+    it('ignores a preview of older scores', () => {
+      pickTeam();
+      teamScorecard.respond(card);
+      fixture.detectChanges();
+      enter(component.rounds[0], [6, 3]);
+      enter(component.rounds[1], [4, 3]);
+
+      preview.respond(
+        previewFor([
+          [5, 3],
+          [4, 3],
+        ]),
+      );
+      fixture.detectChanges();
+      expect(component.isValid()).toBe(false);
+      expect(component.getTrackTeamRound(41)).toBeUndefined();
+
+      preview.respond(
+        previewFor([
+          [6, 3],
+          [4, 3],
+        ]),
+      );
+      fixture.detectChanges();
+      expect(component.isValid()).toBe(true);
+    });
+
+    it("can't post scores the server finds out of range", () => {
+      pickTeam();
+      teamScorecard.respond(card);
+      fixture.detectChanges();
+      enter(component.rounds[0], [12, 3]);
+      enter(component.rounds[1], [4, 3]);
+      preview.respond(
+        previewFor(
+          [
+            [12, 3],
+            [4, 3],
+          ],
+          false,
+        ),
+      );
+      expect(component.isValid()).toBe(false);
+    });
+
+    it('sends a playing handicap changed by hand as an override, and posts gross scores', () => {
+      pickTeam();
+      teamScorecard.respond(card);
+      fixture.detectChanges();
+      component.rounds[0].golfer_playing_handicap = 6;
+      enter(component.rounds[0], [5, 3]);
+      enter(component.rounds[1], [4, 3]);
+      tournamentsService['postRounds'].mockReturnValue(of([]));
+
+      component.onRoundChange();
+      vi.useFakeTimers();
+      component.onRoundChange();
+      vi.advanceTimersByTime(300);
+      expect(previewInput().rounds[0].playing_handicap_override).toBe(6);
+      expect(previewInput().rounds[1].playing_handicap_override).toBeUndefined();
+
+      // Posting doesn't wait for a valid preview in this test: it's what's sent that matters
+      vi.spyOn(component, 'isValid').mockReturnValue(true);
+      component.onSubmit();
+      const posted = tournamentsService['postRounds'].mock.lastCall![0] as TournamentInput;
+      expect(posted.rounds.map((r) => r.playing_handicap_override)).toEqual([6, undefined]);
+      expect(posted.rounds.some((r) => 'golfer_playing_handicap' in r)).toBe(false);
+    });
+
+    it("shows a posted team's scores from the API", () => {
+      const posted = {
+        round_id: 71,
+        golfer_id: 61,
+        golfer_name: 'Alex',
+        team_id: 51,
+        track_id: 41,
+        track_name: 'Front',
+        tee_id: 31,
+        tee_name: 'White',
+        tee_gender: "Men's",
+        tee_rating: 35.4,
+        tee_slope: 124,
+        tee_par: 7,
+        golfer_playing_handicap: 4,
+        holes: [
+          { number: 1, par: 4, stroke_index: 1, yardage: 350, gross_score: 5, handicap_strokes: 1 },
+          { number: 2, par: 3, stroke_index: 2, yardage: 150, gross_score: 3, handicap_strokes: 0 },
+        ],
+      } as unknown as RoundData;
+      bestBallData.teams[0].rounds = [posted];
+      try {
+        pickTeam();
+      } finally {
+        bestBallData.teams[0].rounds = [];
+      }
+
+      expect(component.isReadOnly).toBe(true);
+      expect(tournamentsService['getTeamTrackRounds']).toHaveBeenCalledWith(9, 51);
+      expect(tournamentsService['getTeamScorecard']).not.toHaveBeenCalled();
+      teamTrackRounds.respond([
+        {
+          team_id: 51,
+          track_id: 41,
+          par: 7,
+          holes: [
+            { number: 1, par: 4, gross_score: 5, net_score: 4 },
+            { number: 2, par: 3, gross_score: 3, net_score: 3 },
+          ],
+          gross_score: 8,
+          net_score: 7,
+        },
+      ]);
+      fixture.detectChanges();
+      const teamLine = component.getTrackTeamRound(41)!;
+      expect(teamLine.holes.map((h) => [h.gross_score, h.handicap_strokes])).toEqual([
+        [5, 0],
+        [3, 0],
+      ]);
+    });
+
+    it("shows an error with Retry when the team's scorecard can't load", () => {
+      pickTeam();
+      teamScorecard.fail();
+      fixture.detectChanges();
+      const alert = el.querySelector('[role="alert"]')!;
+      expect(alert.textContent).toContain("Couldn't load this team's scorecard");
+    });
   });
 });

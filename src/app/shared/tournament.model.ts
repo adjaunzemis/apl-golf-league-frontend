@@ -2,6 +2,7 @@ import { DivisionCreate, DivisionData } from './division.model';
 import { TeamGolferStatistics } from './golfer.model';
 import { TournamentTeamData } from './team.model';
 import { RoundData } from './round.model';
+import { HoleResultPreview } from './match.model';
 
 export interface TournamentData {
   id: number;
@@ -147,4 +148,75 @@ export interface TournamentStandings {
 export interface TournamentStatistics {
   tournament_id: number;
   golfers: TeamGolferStatistics[];
+}
+
+/** A hole's handicap strokes and the most strokes allowed on it for a playing handicap. */
+export interface HolePlayingInfo {
+  hole_id: number;
+  number: number;
+  par: number;
+  stroke_index: number;
+  handicap_strokes: number;
+  max_strokes: number;
+}
+
+/**
+ * A round to enter on a tournament team's scorecard: one golfer (or the whole team, in a
+ * scramble) on one tee, with the playing handicap the server computed.
+ */
+export interface TournamentScorecardRound {
+  golfer_ids: number[];
+  golfer_names: string[];
+  division_id: number;
+  course_id: number;
+  track_id: number;
+  tee_id: number;
+  playing_handicap: number;
+  holes: HolePlayingInfo[];
+}
+
+/** A blank scorecard for a tournament team, from `GET /tournaments/{id}/teams/{team_id}/scorecard`. */
+export interface TournamentTeamScorecard {
+  tournament_id: number;
+  team_id: number;
+  team_name: string;
+  date_played: Date;
+  rounds: TournamentScorecardRound[];
+}
+
+export interface TournamentPreviewRound {
+  team_id: number;
+  golfer_ids: number[];
+  track_id: number;
+  tee_id: number;
+  playing_handicap: number;
+  holes: HoleResultPreview[];
+  is_valid: boolean;
+}
+
+/** A team's score on a hole; null until every round on the track has one. */
+export interface TournamentTeamHole {
+  number: number;
+  /** N x par for best-N, otherwise the hole's par. */
+  par: number;
+  gross_score: number | null;
+  net_score: number | null;
+}
+
+/** A team's round on one track under the tournament's format (best-N, scramble or sum). */
+export interface TournamentTeamRound {
+  team_id: number;
+  track_id: number;
+  par: number;
+  holes: TournamentTeamHole[];
+  gross_score: number | null;
+  net_score: number | null;
+}
+
+/** What posting rounds would give, from `POST /tournaments/{id}/rounds/preview`. */
+export interface TournamentPreview {
+  tournament_id: number;
+  rounds: TournamentPreviewRound[];
+  team_rounds: TournamentTeamRound[];
+  is_valid: boolean;
 }
