@@ -9,7 +9,12 @@ import {
   GolferStatistics,
   TeamGolferData,
 } from '../shared/golfer.model';
-import { QualifyingScore } from '../shared/qualifying-score.model';
+import {
+  OfficialHandicapIndexInput,
+  QualifyingRoundInput,
+  QualifyingRoundPreview,
+  QualifyingScore,
+} from '../shared/qualifying-score.model';
 import { environment } from './../../environments/environment';
 import { ScoringRecordRound } from '../shared/handicap.model';
 import { RequestState } from '../shared/request-state';
@@ -107,11 +112,27 @@ export class GolfersService {
     );
   }
 
-  postQualifyingScore(qualifyingScore: QualifyingScore): Observable<QualifyingScore> {
-    const queryParams = `use_legacy_handicapping=True`; // TODO: change to non-legacy handicapping system when ready
+  /** Scores a qualifying round as posting it would, without saving it. */
+  previewQualifyingRound(round: QualifyingRoundInput): Observable<QualifyingRoundPreview> {
+    return this.http.post<QualifyingRoundPreview>(
+      environment.apiUrl + 'handicaps/qualifying-score/preview',
+      round,
+    );
+  }
+
+  /** Saves a qualifying round; the server computes its differential. */
+  postQualifyingRound(round: QualifyingRoundInput): Observable<QualifyingScore> {
     return this.http.post<QualifyingScore>(
-      environment.apiUrl + `handicaps/qualifying-score/?${queryParams}`,
-      qualifyingScore,
+      environment.apiUrl + 'handicaps/qualifying-score/round',
+      round,
+    );
+  }
+
+  /** Saves an official handicap index as two qualifying scores, in one request. */
+  postOfficialHandicapIndex(index: OfficialHandicapIndexInput): Observable<QualifyingScore[]> {
+    return this.http.post<QualifyingScore[]>(
+      environment.apiUrl + 'handicaps/qualifying-score/official-index',
+      index,
     );
   }
 
