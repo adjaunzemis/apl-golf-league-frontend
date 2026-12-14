@@ -546,10 +546,13 @@
       team2Golfer2Round
     ) {
       <div class="flex flex-col items-center pb-4">
-        @if (!isMatchDataInvalid()) {
-          <span class="bold" style="margin-bottom: 12px"
-            >Score: {{ computeTeam1Score() }} - {{ computeTeam2Score() }}</span
-          >
+        <!-- Points come from the server's preview, once every score is valid (backend #434) -->
+        @if (!isMatchDataInvalid() && matchPreview.value(); as preview) {
+          @if (preview.home_score !== null && preview.away_score !== null) {
+            <span class="bold" style="margin-bottom: 12px"
+              >Score: {{ preview.home_score }} - {{ preview.away_score }}</span
+            >
+          }
         }
         @if (!selectedMatch) {
           <span class="italic" style="color: red; margin-bottom: 12px"
@@ -591,6 +594,13 @@
       team2Golfer1Round &&
       team2Golfer2Round
     ) {
+      @if (matchPreview.error()) {
+        <app-section-error
+          class="print:hidden"
+          message="Couldn't load handicap strokes for this scorecard"
+          (retry)="matchPreview.retry()"
+        />
+      }
       <!-- The scorecard tables are at least 400px wide: on a phone they scroll inside the card -->
       <div
         class="flex flex-col overflow-x-auto p-4 text-sm print:overflow-visible print:text-[0.65rem]"
@@ -613,6 +623,7 @@
         @for (round of getRoundsForTeam(1); track round; let roundIdx = $index) {
           <app-scorecard-score-line
             [(round)]="getRoundsForTeam(1)[roundIdx]"
+            (roundChange)="onScoresChanged()"
             scoreMode="Gross"
             [enterScores]="editMode"
             [showScores]="false"
@@ -646,6 +657,7 @@
         @for (round of getRoundsForTeam(2); track round; let roundIdx = $index) {
           <app-scorecard-score-line
             [round]="getRoundsForTeam(2)[roundIdx]"
+            (roundChange)="onScoresChanged()"
             scoreMode="Gross"
             [enterScores]="editMode"
             [showScores]="false"
