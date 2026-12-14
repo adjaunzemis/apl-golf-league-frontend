@@ -7,6 +7,8 @@
  */
 import type { APIInfo } from '../../src/app/shared/api.model';
 import * as league from './league';
+import type { MatchPreviewInput } from '../../src/app/shared/match.model';
+import { matchPreview } from './match-preview';
 
 /** The tests' "now": week 7 of the flight, a week after the tournament. */
 export const NOW = new Date('2026-06-15T10:00:00-04:00');
@@ -14,11 +16,17 @@ export const NOW = new Date('2026-06-15T10:00:00-04:00');
 export interface ApiRoute {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   pattern: RegExp;
-  respond: (match: RegExpExecArray, query: URLSearchParams) => unknown;
+  respond: (match: RegExpExecArray, query: URLSearchParams, body: unknown) => unknown;
 }
 
 const get = (pattern: RegExp, respond: ApiRoute['respond']): ApiRoute => ({
   method: 'GET',
+  pattern,
+  respond,
+});
+
+const post = (pattern: RegExp, respond: ApiRoute['respond']): ApiRoute => ({
+  method: 'POST',
   pattern,
   respond,
 });
@@ -59,6 +67,7 @@ export const apiRoutes: ApiRoute[] = [
     /^teams\/(\d+)$/,
     (m) => league.flightTeamsData.find((t) => t.id === +m[1]) ?? league.flightTeamsData[0],
   ),
+  post(/^matches\/preview$/, (_, __, body) => matchPreview(body as MatchPreviewInput)),
   get(
     /^matches\/(\d+)$/,
     (m) => league.matches.find((x) => x.match_id === +m[1]) ?? league.matches[0],

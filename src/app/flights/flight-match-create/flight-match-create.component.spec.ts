@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { of } from 'rxjs';
 
 import { FlightMatchCreateComponent } from './flight-match-create.component';
 import { FlightsService } from '../flights.service';
@@ -9,12 +10,16 @@ import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { FlightData, FlightGolfer, FlightInfo } from '../../shared/flight.model';
 import { Course } from '../../shared/course.model';
 import { RoundData } from '../../shared/round.model';
+import { MatchPreview, MatchPreviewInput } from '../../shared/match.model';
+import { TeamData } from '../../shared/team.model';
+import { TeamGolferData } from '../../shared/golfer.model';
+import { Tee } from '../../shared/tee.model';
+import { Track } from '../../shared/track.model';
 import {
   FakeRequestState,
   fakeRequestState,
   fakeSeasonsService,
 } from 'src/app/testing/component-testing';
-import matchResults from 'src/app/testing/scoring-fixtures/match_results.json';
 
 describe('FlightMatchCreateComponent loading states', () => {
   let fixture: ComponentFixture<FlightMatchCreateComponent>;
@@ -28,6 +33,8 @@ describe('FlightMatchCreateComponent loading states', () => {
   let courseDetails: FakeRequestState<Course>;
   let flightsService: Record<string, ReturnType<typeof vi.fn>>;
   let coursesService: Record<string, unknown>;
+  let preview: FakeRequestState<MatchPreview>;
+  let matchesService: Record<string, ReturnType<typeof vi.fn>>;
 
   const flightInfo = { id: 3, name: 'Monday', year: 2027 } as FlightInfo;
   const homeCourse = { id: 11, name: 'Diamond Ridge', year: 2027, tracks: [] } as unknown as Course;
@@ -48,6 +55,12 @@ describe('FlightMatchCreateComponent loading states', () => {
     substitutes = fakeRequestState({ loading: false });
     courses = fakeRequestState();
     courseDetails = fakeRequestState({ loading: false });
+    preview = fakeRequestState({ loading: false });
+    matchesService = {
+      postMatchRounds: vi.fn(() => of({})),
+      previewRounds: vi.fn(() => preview.start({ keepValue: true })),
+      clearPreview: vi.fn(),
+    };
     flightsService = {
       getList: vi.fn(() => flights.start()),
       getData: vi.fn(() => flightDataState.start()),
@@ -73,7 +86,10 @@ describe('FlightMatchCreateComponent loading states', () => {
           },
         },
         { provide: CoursesService, useValue: coursesService },
-        { provide: MatchesService, useValue: { postMatchRounds: vi.fn() } },
+        {
+          provide: MatchesService,
+          useValue: { ...matchesService, preview: preview.state },
+        },
         {
           provide: SeasonsService,
           useValue: fakeSeasonsService([{ year: 2027, is_active: true }]),
@@ -235,37 +251,176 @@ describe('FlightMatchCreateComponent loading states', () => {
     expect(golfers.map((g) => g.golfer_name)).toEqual(['Sam Sub']);
     expect(team.golfers).toEqual([]); // the service's copy is untouched
   });
-  /**
-   * The form's match points against the backend's golden fixtures (backend #431, D1): proof that
-   * the server-computed points agree before computeTeam1Score/computeTeam2Score are deleted (#359).
-   */
-  describe('match points match the backend golden fixtures', () => {
-    type FixtureRound = (typeof matchResults)[number]['request']['home_team_rounds'][number];
-    const round = (teamId: number, fixture: FixtureRound) =>
-      ({
-        team_id: teamId,
-        golfer_playing_handicap: fixture.course_handicap,
-        holes: fixture.holes.map((hole) => ({ ...hole, handicap_strokes: 0 })),
-      }) as unknown as RoundData;
 
-    it.each(matchResults)('$name', (c) => {
+  describe('scoring from the server (backend #433, #434)', () => {
+    const holes = [1, 2, 3].map((number) => ({
+      id: 100 + number,
+      number,
+      par: 4,
+      yardage: 400,
+      stroke_index: number * 2 - 1,
+    }));
+    const tee = { id: 7, name: 'White', gender: "Men's", rating: 35, slope: 120, holes } as Tee;
+    const golfer = (golfer_id: number, team: TeamData) =>
+      ({ golfer_id, golfer_name: `Golfer ${golfer_id}`, team_id: team.id }) as TeamGolferData;
+    const home = { id: 1, name: 'Home', golfers: [] } as unknown as TeamData;
+    const away = { id: 2, name: 'Away', golfers: [] } as unknown as TeamData;
+
+    /** Selects two golfers on each team, all on one tee, and generates the scorecard. */
+    const generate = () => {
       component.selectedCourse = homeCourse;
-      component.selectedTrack = { id: 1, name: 'Front' } as never;
-      const [home1, home2] = c.request.home_team_rounds;
-      const [away1, away2] = c.request.away_team_rounds;
-      component.team1Golfer1Round = round(1, home1);
-      component.team1Golfer2Round = round(1, home2);
-      component.team2Golfer1Round = round(2, away1);
-      component.team2Golfer2Round = round(2, away2);
+      component.selectedTrack = { id: 1, name: 'Front', tees: [tee] } as unknown as Track;
+      component.selectedTeam1 = home;
+      component.selectedTeam1Golfer1 = golfer(11, home);
+      component.selectedTeam1Golfer2 = golfer(12, home);
+      component.selectedTeam2 = away;
+      component.selectedTeam2Golfer1 = golfer(21, away);
+      component.selectedTeam2Golfer2 = golfer(22, away);
+      component.selectedTeam1Golfer1Tee = tee;
+      component.selectedTeam1Golfer2Tee = tee;
+      component.selectedTeam2Golfer1Tee = tee;
+      component.selectedTeam2Golfer2Tee = tee;
+      component.createMatchRounds();
+    };
 
-      expect([component.computeTeam1Score(), component.computeTeam2Score()]).toEqual([
-        c.home_team_score,
-        c.away_team_score,
+    /** A preview of the generated card: golfer 11 plays to 3, the home team gets 1 stroke. */
+    const previewOf = (golferIds = [11, 12, 21, 22]): MatchPreview => ({
+      match_id: null,
+      rounds: golferIds.map((id, i) => ({
+        team_id: i < 2 ? 1 : 2,
+        golfer_ids: [id],
+        tee_id: 7,
+        playing_handicap: id === 11 ? 3 : 0,
+        holes: holes.map((h) => ({
+          number: h.number,
+          par: h.par,
+          stroke_index: h.stroke_index,
+          gross_score: 0,
+          handicap_strokes: id === 11 && h.number < 3 ? 1 : 0,
+          adjusted_gross_score: 0,
+          net_score: 0,
+          max_gross_score: 8,
+          is_valid: false,
+        })),
+        is_valid: false,
+      })),
+      hole_results: holes.map((h) => ({
+        home_team_gross_score: 9,
+        home_team_net_score: h.number === 1 ? 8 : 9,
+        home_team_handicap_strokes: h.number === 1 ? 1 : 0,
+        away_team_gross_score: 10,
+        away_team_net_score: 10,
+        away_team_handicap_strokes: 0,
+        winner: 'Home',
+      })),
+      is_valid: true,
+      home_score: 5,
+      away_score: 0,
+      winner: 'Home',
+      winner_team_id: 1,
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    it('asks the server for handicaps and strokes when the scorecard is generated', () => {
+      generate();
+
+      expect(matchesService['clearPreview']).toHaveBeenCalled();
+      const input = matchesService['previewRounds'].mock.calls[0][0] as MatchPreviewInput;
+      expect(input.home_team_id).toBe(1);
+      expect(input.away_team_id).toBe(2);
+      expect(input.rounds.map((r) => r.golfer_ids)).toEqual([[11], [12], [21], [22]]);
+      expect(input.rounds[0]).not.toHaveProperty('golfer_playing_handicap');
+      expect(input.rounds[0].holes).toEqual([
+        { hole_id: 101, gross_score: 0 },
+        { hole_id: 102, gross_score: 0 },
+        { hole_id: 103, gross_score: 0 },
       ]);
-      const home = component.getTeamRound(1).holes.map((h) => h.handicap_strokes);
-      const away = component.getTeamRound(2).holes.map((h) => h.handicap_strokes);
-      expect(home).toEqual(c.hole_results.map((h) => h.home_team_handicap_strokes));
-      expect(away).toEqual(c.hole_results.map((h) => h.away_team_handicap_strokes));
+      // Nothing computed on the client before the preview arrives
+      expect(component.team1Golfer1Round?.golfer_playing_handicap).toBeUndefined();
+      expect(component.team1Golfer1Round?.holes.map((h) => h.handicap_strokes)).toEqual([0, 0, 0]);
+    });
+
+    it("shows the preview's handicaps, strokes and team results", () => {
+      generate();
+      preview.respond(previewOf());
+      fixture.detectChanges();
+
+      expect(component.team1Golfer1Round?.golfer_playing_handicap).toBe(3);
+      expect(component.team1Golfer1Round?.holes.map((h) => h.handicap_strokes)).toEqual([1, 1, 0]);
+      const team = component.getTeamRound(1);
+      expect(team.holes.map((h) => h.handicap_strokes)).toEqual([1, 0, 0]);
+      expect(team.holes.map((h) => h.gross_score)).toEqual([9, 9, 9]);
+      // Golfer 11 plays to 3, everyone else to 0
+      expect(component.getTeamRoundSubtitle(1)).toBe('Hcp Strokes: 3');
+      expect(component.getTeamRoundSubtitle(2)).toBe('Hcp Strokes: --');
+    });
+
+    it('keeps a round unchanged when a new preview gives the same handicap', () => {
+      generate();
+      preview.respond(previewOf());
+      fixture.detectChanges();
+      const round = component.team1Golfer1Round;
+
+      preview.respond(previewOf());
+      fixture.detectChanges();
+
+      expect(component.team1Golfer1Round).toBe(round); // not redrawn while typing
+    });
+
+    it('ignores a preview of another scorecard', () => {
+      generate();
+      preview.respond(previewOf([31, 32, 41, 42]));
+      fixture.detectChanges();
+
+      expect(component.team1Golfer1Round?.golfer_playing_handicap).toBeUndefined();
+      expect(component.getTeamRound(1).holes.map((h) => h.handicap_strokes)).toEqual([0, 0, 0]);
+    });
+
+    it('asks for a new preview once score entry pauses', () => {
+      vi.useFakeTimers();
+      generate();
+      matchesService['previewRounds'].mockClear();
+
+      component.team1Golfer1Round!.holes[0].gross_score = 5;
+      component.onScoresChanged();
+      component.onScoresChanged();
+      expect(matchesService['previewRounds']).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(FlightMatchCreateComponent.PREVIEW_DELAY_MS);
+
+      expect(matchesService['previewRounds']).toHaveBeenCalledTimes(1);
+      const input = matchesService['previewRounds'].mock.calls[0][0] as MatchPreviewInput;
+      expect(input.rounds[0].holes[0]).toEqual({ hole_id: 101, gross_score: 5 });
+    });
+
+    it('posts gross scores only: the server computes handicaps and points', () => {
+      generate();
+      component.selectedFlight = { ...flightData, id: 3 } as FlightData;
+      component.selectedFlightInfo = flightInfo; // reloaded after posting
+      component.selectedMatch = { match_id: 9, home_team_id: 1, away_team_id: 2 } as never;
+      component.selectedWeek = 2;
+      for (const round of component.getRounds()) {
+        for (const hole of round.holes) hole.gross_score = 4;
+      }
+
+      component.postMatchRounds();
+
+      const input = matchesService['postMatchRounds'].mock.calls[0][0];
+      expect(input).not.toHaveProperty('home_score');
+      expect(input).not.toHaveProperty('away_score');
+      expect(input.rounds).toHaveLength(4);
+      expect(input.rounds[2]).toEqual({
+        team_id: 2,
+        course_id: 11,
+        track_id: 1,
+        tee_id: 7,
+        golfer_ids: [21],
+        holes: [
+          { hole_id: 101, gross_score: 4 },
+          { hole_id: 102, gross_score: 4 },
+          { hole_id: 103, gross_score: 4 },
+        ],
+      });
     });
   });
 });
