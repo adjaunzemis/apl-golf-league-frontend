@@ -26,7 +26,12 @@ import {
 } from '../../src/app/shared/golfer.model';
 import type { ScoringRecordRound } from '../../src/app/shared/handicap.model';
 import type { HoleResultData } from '../../src/app/shared/hole-result.model';
-import type { MatchData, MatchSummary } from '../../src/app/shared/match.model';
+import type {
+  MatchData,
+  MatchHoleResult,
+  MatchSummary,
+  MatchWinner,
+} from '../../src/app/shared/match.model';
 import { Committee, type Officer } from '../../src/app/shared/officer.model';
 import type {
   LeagueDues,
@@ -325,6 +330,36 @@ const PAIRINGS = [
 
 const teamName = (id: number) => teamSeeds.find((t) => t.id === id)!.name;
 
+/**
+ * The API's hole results for a fixture match (backend #435): the team with the higher total
+ * playing handicap gets the difference as strokes, spread over the nine's stroke indexes.
+ */
+function holeResults(home: RoundData[], away: RoundData[]): MatchHoleResult[] {
+  const total = (rounds: RoundData[]) =>
+    rounds.reduce((sum, r) => sum + (r.golfer_playing_handicap ?? 0), 0);
+  const difference = total(home) - total(away);
+  return home[0].holes.map((hole, i) => {
+    const index = Math.ceil(hole.stroke_index / 2); // 1-9 on a nine
+    const strokes =
+      Math.floor(Math.abs(difference) / 9) + (index <= Math.abs(difference) % 9 ? 1 : 0);
+    const homeStrokes = difference > 0 ? strokes : 0;
+    const awayStrokes = difference < 0 ? strokes : 0;
+    const gross = (rounds: RoundData[]) =>
+      rounds.reduce((sum, r) => sum + r.holes[i].gross_score, 0);
+    const homeNet = gross(home) - homeStrokes;
+    const awayNet = gross(away) - awayStrokes;
+    return {
+      home_team_gross_score: gross(home),
+      home_team_net_score: homeNet,
+      home_team_handicap_strokes: homeStrokes,
+      away_team_gross_score: gross(away),
+      away_team_net_score: awayNet,
+      away_team_handicap_strokes: awayStrokes,
+      winner: homeNet < awayNet ? 'Home' : homeNet > awayNet ? 'Away' : 'Tie',
+    };
+  });
+}
+
 export const matchSummaries: MatchSummary[] = [];
 export const matches: MatchData[] = [];
 let nextRoundId = 1;
@@ -358,11 +393,22 @@ for (let week = 1; week <= FLIGHT_WEEKS; week++) {
             }),
           ),
       );
+      const homeScore = summary.home_score!;
+      const awayScore = summary.away_score!;
+      // The winner has more points (backend #435)
+      const winner: MatchWinner =
+        homeScore > awayScore ? 'Home' : homeScore < awayScore ? 'Away' : 'Tie';
       matches.push({
         ...summary,
-        home_score: summary.home_score!,
-        away_score: summary.away_score!,
+        home_score: homeScore,
+        away_score: awayScore,
         rounds,
+        hole_results: holeResults(
+          rounds.filter((r) => r.team_id === home),
+          rounds.filter((r) => r.team_id === away),
+        ),
+        winner,
+        winner_team_id: winner === 'Home' ? home : winner === 'Away' ? away : null,
       });
     }
   }
