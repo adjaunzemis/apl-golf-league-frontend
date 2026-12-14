@@ -655,6 +655,30 @@ export const tournamentData: TournamentData = {
   teams: tournamentTeamsData,
 };
 
+/** The Summer Scramble, before it's played: a team with no rounds yet, for score entry. */
+export const scrambleTournamentData: TournamentData = {
+  ...tournaments[1],
+  course_id: course.id,
+  divisions: tournamentDivisions,
+  teams: [
+    {
+      id: 21,
+      name: 'Fairway Friends',
+      year: YEAR,
+      tournament_id: 2,
+      golfers: [2, 4].map((id, i) =>
+        teamGolfer(21, id, i, {
+          team_name: 'Fairway Friends',
+          division_id: seed(id).ladies ? 4 : 3,
+          tournament_id: 2,
+          tournament_name: 'Summer Scramble',
+        }),
+      ),
+      rounds: [],
+    },
+  ],
+};
+
 export const tournamentTeams: TournamentTeam[] = tournamentTeamSeeds.map((t) => ({
   tournament_id: 1,
   team_id: t.id,
