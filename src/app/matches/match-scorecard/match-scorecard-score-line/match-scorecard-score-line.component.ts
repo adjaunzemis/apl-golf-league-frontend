@@ -1,9 +1,13 @@
-import { Component, OnChanges, OnInit, ChangeDetectionStrategy, input } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, input } from '@angular/core';
 import { NgClass } from '@angular/common';
 
-import { MatchData } from 'src/app/shared/match.model';
-import { RoundData } from 'src/app/shared/round.model';
+import { MatchData, MatchWinner } from 'src/app/shared/match.model';
 
+/**
+ * The arrows under a match scorecard: who won each hole and the match. Both come from the API
+ * (backend #435): the hole results use the team handicap difference, and the match goes to the
+ * team with more points. A tie shows a dash (holes) or both arrows (match).
+ */
 @Component({
   selector: 'app-match-scorecard-score-line',
   templateUrl: './match-scorecard-score-line.component.html',
@@ -11,137 +15,22 @@ import { RoundData } from 'src/app/shared/round.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgClass],
 })
-export class MatchScorecardScoreLineComponent implements OnInit, OnChanges {
+export class MatchScorecardScoreLineComponent {
   readonly match = input.required<MatchData>();
 
   readonly topTeamId = input.required<number>();
   readonly bottomTeamId = input.required<number>();
 
-  topTeamRounds: RoundData[];
-  bottomTeamRounds: RoundData[];
+  /** The team id that won each hole, or -1 for a tie */
+  readonly holeWinningTeamIds = computed(() =>
+    this.match().hole_results.map((result) => this.teamId(result.winner)),
+  );
 
-  topTeamHoleNetScores: number[];
-  bottomTeamHoleNetScores: number[];
+  /** The team id that won the match, or -1 for a tie or an unscored match */
+  readonly winningTeamId = computed(() => this.match().winner_team_id ?? -1);
 
-  holeWinningTeamIds: number[];
-
-  winningTeamId: number;
-
-  ngOnInit(): void {
-    this.separateRoundsByTeam();
-    this.computeHoleNetScores();
-    this.setHoleWinningTeamIds();
-    this.setWinningTeamId();
-  }
-
-  ngOnChanges(): void {
-    this.ngOnInit();
-  }
-
-  private separateRoundsByTeam() {
-    this.topTeamRounds = [];
-    this.bottomTeamRounds = [];
-    for (const round of this.match().rounds) {
-      if (round.team_id === this.topTeamId()) {
-        this.topTeamRounds.push(round);
-      } else if (round.team_id === this.bottomTeamId()) {
-        this.bottomTeamRounds.push(round);
-      }
-    }
-  }
-
-  private computeHoleNetScores() {
-    this.topTeamHoleNetScores = [];
-    this.bottomTeamHoleNetScores = [];
-    for (let holeIdx = 0; holeIdx < this.match().rounds[0].holes.length; holeIdx++) {
-      this.topTeamHoleNetScores[holeIdx] = 0;
-      for (const round of this.topTeamRounds) {
-        this.topTeamHoleNetScores[holeIdx] += round.holes[holeIdx].net_score;
-      }
-      this.bottomTeamHoleNetScores[holeIdx] = 0;
-      for (const round of this.bottomTeamRounds) {
-        this.bottomTeamHoleNetScores[holeIdx] += round.holes[holeIdx].net_score;
-      }
-    }
-  }
-
-  private setHoleWinningTeamIds(): void {
-    this.holeWinningTeamIds = [];
-
-    // Compute team handicap stroke differential
-    let topTeamHandicap = 0;
-    for (const round of this.topTeamRounds) {
-      if (round.golfer_playing_handicap) {
-        topTeamHandicap += round.golfer_playing_handicap;
-      }
-    }
-
-    let bottomTeamHandicap = 0;
-    for (const round of this.bottomTeamRounds) {
-      if (round.golfer_playing_handicap) {
-        bottomTeamHandicap += round.golfer_playing_handicap;
-      }
-    }
-
-    const teamHandicapDiff = topTeamHandicap - bottomTeamHandicap;
-    const teamHandicapRem = Math.abs(teamHandicapDiff) % 9;
-
-    const baseHandicapStrokes =
-      Math.sign(teamHandicapDiff) * Math.floor(Math.abs(teamHandicapDiff / 9.0));
-
-    // Determine hole winners
-    // Compare team gross scores, accounting for team handicap stroke adjustment
-    for (let holeIdx = 0; holeIdx < this.match().rounds[0].holes.length; holeIdx++) {
-      let holeStrokeIndex = this.match().rounds[0].holes[holeIdx].stroke_index;
-      if (holeStrokeIndex % 2 === 1) {
-        // odd stroke index holes
-        holeStrokeIndex += 1; // make even, will divide by 2
-      }
-      holeStrokeIndex /= 2; // effective stroke index for 9-hole handicapping
-
-      let holeHandicapStrokes = baseHandicapStrokes;
-      if (holeStrokeIndex <= teamHandicapRem) {
-        holeHandicapStrokes += Math.sign(teamHandicapDiff);
-      }
-
-      let topTeamHoleNetScore = 0;
-      for (const round of this.topTeamRounds) {
-        topTeamHoleNetScore += round.holes[holeIdx].gross_score;
-      }
-
-      let bottomTeamHoleScore = 0;
-      for (const round of this.bottomTeamRounds) {
-        bottomTeamHoleScore += round.holes[holeIdx].gross_score;
-      }
-
-      const holeScoreDiff = topTeamHoleNetScore - holeHandicapStrokes - bottomTeamHoleScore;
-      this.holeWinningTeamIds[holeIdx] = -1;
-      if (holeScoreDiff < 0) {
-        this.holeWinningTeamIds[holeIdx] = this.topTeamId();
-      } else if (holeScoreDiff > 0) {
-        this.holeWinningTeamIds[holeIdx] = this.bottomTeamId();
-      }
-    }
-  }
-
-  private setWinningTeamId(): void {
-    const topTeamTotalNetScore = this.topTeamHoleNetScores.reduce(function (
-      prev: number,
-      cur: number,
-    ) {
-      return prev + cur;
-    }, 0);
-    const bottomTeamTotalNetScore = this.bottomTeamHoleNetScores.reduce(function (
-      prev: number,
-      cur: number,
-    ) {
-      return prev + cur;
-    }, 0);
-    this.winningTeamId =
-      topTeamTotalNetScore < bottomTeamTotalNetScore
-        ? this.topTeamId()
-        : bottomTeamTotalNetScore < topTeamTotalNetScore
-          ? this.bottomTeamId()
-          : -1;
+  private teamId(winner: MatchWinner): number {
+    const match = this.match();
+    return winner === 'Home' ? match.home_team_id : winner === 'Away' ? match.away_team_id : -1;
   }
 }
