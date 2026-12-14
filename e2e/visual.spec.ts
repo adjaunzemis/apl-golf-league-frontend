@@ -53,6 +53,17 @@ test.describe('public pages', () => {
     await expectPage(page, '/tournament?id=1', 'tournament-home');
   });
 
+  test('tournament team scorecard', async ({ page }) => {
+    await page.goto('/tournament?id=1');
+    await settle(page);
+    await page
+      .getByRole('row', { name: /The Long Hitters/ })
+      .first()
+      .click();
+    await settle(page);
+    await expect(page).toHaveScreenshot('tournament-team-scorecard.png', { fullPage: true });
+  });
+
   test('flight sign-up', async ({ page }) => {
     await expectPage(page, '/flight-signup', 'flight-signup');
   });
@@ -134,6 +145,22 @@ async function generateScorecard(page: Page): Promise<void> {
   await page.mouse.move(0, 0);
 }
 
+/** Opens tournament score entry and picks the tournament and team. */
+async function openTournamentScorecard(page: Page, tournament: string, team: string) {
+  await page.goto('/tournament/scores');
+  await settle(page);
+  for (const [name, option] of [
+    ['Tournament', tournament],
+    ['Team', team],
+  ]) {
+    await page.getByRole('combobox', { name }).click();
+    await page.getByRole('option').filter({ hasText: option }).click();
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await settle(page);
+  }
+  await page.mouse.move(0, 0);
+}
+
 test.describe('logged-in pages', () => {
   test.use({ loggedIn: true });
 
@@ -154,6 +181,22 @@ test.describe('logged-in pages', () => {
     await expect(page.getByText('Check the outlined hole scores')).toBeVisible();
     await page.locator('body').click({ position: { x: 1, y: 1 } }); // blur, no caret
     await expect(page).toHaveScreenshot('flight-scorecard-out-of-range.png', { fullPage: true });
+  });
+
+  test('tournament scorecard, posted', async ({ page }) => {
+    await openTournamentScorecard(page, 'Spring Classic', 'The Long Hitters');
+    await expect(page).toHaveScreenshot('tournament-scorecard-posted.png', { fullPage: true });
+  });
+
+  test('tournament scorecard entry', async ({ page }) => {
+    await openTournamentScorecard(page, 'Summer Scramble', 'Fairway Friends');
+    const holes = page.getByRole('spinbutton', { name: /, hole \d+$/ });
+    for (const [i, score] of [4, 5, 3].entries()) {
+      await holes.nth(i).fill(String(score));
+    }
+    await page.locator('body').click({ position: { x: 1, y: 1 } }); // blur, no caret
+    await settle(page);
+    await expect(page).toHaveScreenshot('tournament-scorecard-entry.png', { fullPage: true });
   });
 
   test('league dues payments', async ({ page }) => {
