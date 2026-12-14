@@ -396,6 +396,7 @@ describe('FlightMatchCreateComponent loading states', () => {
     it('posts gross scores only: the server computes handicaps and points', () => {
       generate();
       component.selectedFlight = { ...flightData, id: 3 } as FlightData;
+      component.selectedFlightInfo = flightInfo; // reloaded after posting
       component.selectedMatch = { match_id: 9, home_team_id: 1, away_team_id: 2 } as never;
       component.selectedWeek = 2;
       for (const round of component.getRounds()) {
