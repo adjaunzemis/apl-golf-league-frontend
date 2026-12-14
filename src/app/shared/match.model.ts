@@ -25,14 +25,73 @@ export interface MatchData {
   rounds: RoundData[];
 }
 
+/** The server computes playing handicaps and match points (backend #433, #434). */
 export interface MatchInput {
   match_id: number;
   flight_id: number;
   week: number;
   date_played: Date;
-  home_score: number;
-  away_score: number;
   rounds: RoundInput[];
+}
+
+/** Which team won a hole or a match, as the API sends it. */
+export type MatchWinner = 'Home' | 'Away' | 'Tie';
+
+/** A team's gross, handicap strokes and net on one hole of a match, and the hole's winner. */
+export interface MatchHoleResult {
+  home_team_gross_score: number;
+  home_team_net_score: number;
+  home_team_handicap_strokes: number;
+  away_team_gross_score: number;
+  away_team_net_score: number;
+  away_team_handicap_strokes: number;
+  winner: MatchWinner;
+}
+
+/** Rounds to preview as a match between two teams: `POST /matches/preview`. */
+export interface MatchPreviewInput {
+  home_team_id: number;
+  away_team_id: number;
+  date_played: Date;
+  rounds: RoundInput[];
+}
+
+/** One hole of a previewed round, scored by the server. */
+export interface HoleResultPreview {
+  number: number;
+  par: number;
+  stroke_index: number;
+  gross_score: number;
+  handicap_strokes: number;
+  adjusted_gross_score: number;
+  net_score: number;
+  max_gross_score: number;
+  is_valid: boolean;
+}
+
+export interface MatchPreviewRound {
+  team_id: number;
+  golfer_ids: number[];
+  tee_id: number;
+  /** Null for a golfer without a handicap index */
+  playing_handicap: number | null;
+  holes: HoleResultPreview[];
+  is_valid: boolean;
+}
+
+/**
+ * What posting the rounds would give, without saving them. A gross score of 0 is a hole not yet
+ * entered; points and the winner come only once every score is valid.
+ */
+export interface MatchPreview {
+  match_id: number | null;
+  rounds: MatchPreviewRound[];
+  hole_results: MatchHoleResult[];
+  is_valid: boolean;
+  home_score: number | null;
+  away_score: number | null;
+  winner: MatchWinner | null;
+  winner_team_id: number | null;
 }
 
 // TODO: Move to Tournament model?
