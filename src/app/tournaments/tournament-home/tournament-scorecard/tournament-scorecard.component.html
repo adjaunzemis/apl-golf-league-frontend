@@ -6,65 +6,43 @@
     [(selectedTeeRoundIdx)]="roundIdx"
   ></app-scorecard-title-line>
 
-  <app-scorecard-hole-line
-    [holeResultData]="frontRounds[roundIdx].holes"
-    [(selectedScoreMode)]="scoreMode"
-  ></app-scorecard-hole-line>
-  <app-scorecard-tee-info
-    [holeResultData]="frontRounds[roundIdx].holes"
-    [showDetails]="true"
-  ></app-scorecard-tee-info>
-  @if (!info().scramble) {
-    @for (round of frontRounds; track round) {
+  @for (track of tracks(); track track.trackId; let first = $first) {
+    @if (first) {
+      <app-scorecard-hole-line
+        [holeResultData]="teeRound(track).holes"
+        [(selectedScoreMode)]="scoreMode"
+      ></app-scorecard-hole-line>
+    } @else {
+      <app-scorecard-hole-line
+        [holeResultData]="teeRound(track).holes"
+        [showScoreModeButtons]="false"
+      ></app-scorecard-hole-line>
+    }
+    <app-scorecard-tee-info
+      [holeResultData]="teeRound(track).holes"
+      [showDetails]="true"
+    ></app-scorecard-tee-info>
+    @if (!info().scramble) {
+      @for (round of track.rounds; track round.round_id) {
+        <app-scorecard-score-line
+          [round]="round"
+          [scoreMode]="scoreMode"
+          [title]="round.golfer_name"
+          [subtitle]="getRoundSubtitle(round)"
+          [linkToGolferHome]="true"
+        ></app-scorecard-score-line>
+      }
+    }
+    @if (track.teamRound; as teamRound) {
       <app-scorecard-score-line
-        [round]="round"
+        class="team-score-line"
+        [round]="teamRound"
         [scoreMode]="scoreMode"
-        [title]="round.golfer_name"
-        [subtitle]="getRoundSubtitle(round)"
-        [linkToGolferHome]="true"
+        [showScores]="true"
+        [title]="getTeamRoundTitle()"
+        subtitle="{{ getTeamRoundSubtitle(track) | titlecase }}"
+        [linkToGolferHome]="false"
       ></app-scorecard-score-line>
     }
-  }
-  @if (info().bestball || info().scramble) {
-    <app-scorecard-score-line
-      class="team-score-line"
-      [round]="getTeamRoundFront()"
-      [scoreMode]="scoreMode"
-      [showScores]="true"
-      [title]="getTeamRoundTitle()"
-      subtitle="{{ getTeamRoundFrontSubtitle() | titlecase }}"
-      [linkToGolferHome]="false"
-    ></app-scorecard-score-line>
-  }
-
-  <app-scorecard-hole-line
-    [holeResultData]="backRounds[roundIdx].holes"
-    [showScoreModeButtons]="false"
-  ></app-scorecard-hole-line>
-  <app-scorecard-tee-info
-    [holeResultData]="backRounds[roundIdx].holes"
-    [showDetails]="true"
-  ></app-scorecard-tee-info>
-  @if (!info().scramble) {
-    @for (round of backRounds; track round) {
-      <app-scorecard-score-line
-        [round]="round"
-        [scoreMode]="scoreMode"
-        [title]="round.golfer_name"
-        [subtitle]="getRoundSubtitle(round)"
-        [linkToGolferHome]="true"
-      ></app-scorecard-score-line>
-    }
-  }
-  @if (info().bestball || info().scramble) {
-    <app-scorecard-score-line
-      class="team-score-line"
-      [round]="getTeamRoundBack()"
-      [scoreMode]="scoreMode"
-      [showScores]="true"
-      [title]="getTeamRoundTitle()"
-      subtitle="{{ getTeamRoundBackSubtitle() | titlecase }}"
-      [linkToGolferHome]="false"
-    ></app-scorecard-score-line>
   }
 </div>

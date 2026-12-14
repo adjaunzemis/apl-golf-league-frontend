@@ -10,6 +10,7 @@ import {
   TournamentStandings,
   TournamentStatistics,
   TournamentTeam,
+  TournamentTeamRound,
 } from 'src/app/shared/tournament.model';
 import {
   FakeRequestState,
@@ -33,6 +34,7 @@ describe('TournamentHomeComponent', () => {
   let standings: FakeRequestState<TournamentStandings>;
   let statistics: FakeRequestState<TournamentStatistics>;
   let teamRounds: FakeRequestState<RoundData[]>;
+  let teamTrackRounds: FakeRequestState<TournamentTeamRound[]>;
   let service: Record<string, ReturnType<typeof vi.fn>>;
 
   beforeAll(() => stubResizeObserver());
@@ -45,6 +47,7 @@ describe('TournamentHomeComponent', () => {
     standings = fakeRequestState();
     statistics = fakeRequestState();
     teamRounds = fakeRequestState({ loading: false });
+    teamTrackRounds = fakeRequestState({ loading: false });
 
     service = {
       getInfo: vi.fn(() => info.start()),
@@ -53,6 +56,7 @@ describe('TournamentHomeComponent', () => {
       getStandings: vi.fn(() => standings.start()),
       getStatistics: vi.fn(() => statistics.start()),
       getRoundsForTeam: vi.fn(() => teamRounds.start()),
+      getTeamTrackRounds: vi.fn(() => teamTrackRounds.start()),
     };
 
     TestBed.configureTestingModule({
@@ -70,6 +74,7 @@ describe('TournamentHomeComponent', () => {
             standings: standings.state,
             statistics: statistics.state,
             teamRounds: teamRounds.state,
+            teamTrackRounds: teamTrackRounds.state,
           },
         },
       ],
@@ -156,5 +161,17 @@ describe('TournamentHomeComponent', () => {
     render();
     expect(service['getRoundsForTeam']).toHaveBeenCalledWith(3);
     expect(el.textContent).toContain("Couldn't load this team's scorecard");
+  });
+
+  it("loads the picked team's scores on each track from the API", () => {
+    fixture.componentInstance.onTeamSelected(3);
+    expect(service['getTeamTrackRounds']).toHaveBeenCalledWith(8, 3);
+  });
+
+  it("shows an error for a picked team's scores that fail to load", () => {
+    fixture.componentInstance.onTeamSelected(3);
+    teamTrackRounds.fail();
+    render();
+    expect(el.textContent).toContain("Couldn't load this team's scores");
   });
 });
