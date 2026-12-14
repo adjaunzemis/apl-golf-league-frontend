@@ -14,6 +14,7 @@ import {
   fakeRequestState,
   fakeSeasonsService,
 } from 'src/app/testing/component-testing';
+import matchResults from 'src/app/testing/scoring-fixtures/match_results.json';
 
 describe('FlightMatchCreateComponent loading states', () => {
   let fixture: ComponentFixture<FlightMatchCreateComponent>;
@@ -233,5 +234,38 @@ describe('FlightMatchCreateComponent loading states', () => {
     const golfers = component.selectedFlight.teams?.[0]?.golfers ?? [];
     expect(golfers.map((g) => g.golfer_name)).toEqual(['Sam Sub']);
     expect(team.golfers).toEqual([]); // the service's copy is untouched
+  });
+  /**
+   * The form's match points against the backend's golden fixtures (backend #431, D1): proof that
+   * the server-computed points agree before computeTeam1Score/computeTeam2Score are deleted (#359).
+   */
+  describe('match points match the backend golden fixtures', () => {
+    type FixtureRound = (typeof matchResults)[number]['request']['home_team_rounds'][number];
+    const round = (teamId: number, fixture: FixtureRound) =>
+      ({
+        team_id: teamId,
+        golfer_playing_handicap: fixture.course_handicap,
+        holes: fixture.holes.map((hole) => ({ ...hole, handicap_strokes: 0 })),
+      }) as unknown as RoundData;
+
+    it.each(matchResults)('$name', (c) => {
+      component.selectedCourse = homeCourse;
+      component.selectedTrack = { id: 1, name: 'Front' } as never;
+      const [home1, home2] = c.request.home_team_rounds;
+      const [away1, away2] = c.request.away_team_rounds;
+      component.team1Golfer1Round = round(1, home1);
+      component.team1Golfer2Round = round(1, home2);
+      component.team2Golfer1Round = round(2, away1);
+      component.team2Golfer2Round = round(2, away2);
+
+      expect([component.computeTeam1Score(), component.computeTeam2Score()]).toEqual([
+        c.home_team_score,
+        c.away_team_score,
+      ]);
+      const home = component.getTeamRound(1).holes.map((h) => h.handicap_strokes);
+      const away = component.getTeamRound(2).holes.map((h) => h.handicap_strokes);
+      expect(home).toEqual(c.hole_results.map((h) => h.home_team_handicap_strokes));
+      expect(away).toEqual(c.hole_results.map((h) => h.away_team_handicap_strokes));
+    });
   });
 });
