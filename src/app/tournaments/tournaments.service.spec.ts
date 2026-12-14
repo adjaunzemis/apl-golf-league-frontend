@@ -60,6 +60,18 @@ describe('TournamentsService', () => {
       state: (s) => s.teamRounds,
       url: 'tournaments/team-rounds/5',
     },
+    {
+      name: 'getTeamScorecard',
+      load: (s) => s.getTeamScorecard(5, 7),
+      state: (s) => s.teamScorecard,
+      url: 'tournaments/5/teams/7/scorecard',
+    },
+    {
+      name: 'getTeamTrackRounds',
+      load: (s) => s.getTeamTrackRounds(5, 7),
+      state: (s) => s.teamTrackRounds,
+      url: 'tournaments/5/teams/7/team-rounds',
+    },
   ];
 
   it.each(cases)('$name: GET $url and hold the response', (c) => expectLoadHolds(service, http, c));
@@ -71,6 +83,32 @@ describe('TournamentsService', () => {
     expect(service.teams.value()).toEqual([{ team_id: 1 }]);
     http.expectOne(api('tournaments/teams/5')).flush([{ team_id: 1 }, { team_id: 2 }]);
     expect(service.teams.value()).toHaveLength(2);
+  });
+
+  describe('previewRounds', () => {
+    const input = { tournament_id: 5, date_played: new Date(), rounds: [] };
+
+    it('posts the rounds and keeps the last preview while the next loads', () => {
+      service.previewRounds(5, input);
+      const req = http.expectOne(api('tournaments/5/rounds/preview'));
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toBe(input);
+      req.flush({ tournament_id: 5, is_valid: false });
+
+      service.previewRounds(5, input);
+      expect(service.preview.value()).toEqual({ tournament_id: 5, is_valid: false });
+      http
+        .expectOne(api('tournaments/5/rounds/preview'))
+        .flush({ tournament_id: 5, is_valid: true });
+      expect(service.preview.value()?.is_valid).toBe(true);
+    });
+
+    it('clearPreview forgets it', () => {
+      service.previewRounds(5, input);
+      http.expectOne(api('tournaments/5/rounds/preview')).flush({ tournament_id: 5 });
+      service.clearPreview();
+      expect(service.preview.value()).toBeUndefined();
+    });
   });
 
   describe('getList', () => {

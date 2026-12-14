@@ -1,23 +1,22 @@
-import {
-  Component,
-  OnChanges,
-  OnInit,
-  SimpleChanges,
-  ChangeDetectionStrategy,
-  input,
-} from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, input } from '@angular/core';
 import { TitleCasePipe } from '@angular/common';
 
-import { TournamentInfo } from '../../../shared/tournament.model';
+import { TournamentInfo, TournamentTeamRound } from '../../../shared/tournament.model';
 import { RoundData } from '../../../shared/round.model';
-import { HoleResultData } from '../../../shared/hole-result.model';
 
 import { ScoreMode } from '../../../shared/score-mode.model';
 import { ScorecardHoleLineComponent } from '../../../shared/scorecard/scorecard-hole-line/scorecard-hole-line.component';
 import { ScorecardTeeInfoComponent } from '../../../shared/scorecard/scorecard-tee-info/scorecard-tee-info.component';
 import { ScorecardScoreLineComponent } from '../../../shared/scorecard/scorecard-score-line/scorecard-score-line.component';
 import { ScorecardTitleLineComponent } from '../../../shared/scorecard/scorecard-title-line/scorecard-title-line.component';
-import { computeHandicapStrokes } from '../../../shared/handicap';
+import { teamScoreRound } from '../../team-round';
+
+/** One track of the team's scorecard: its rounds and the team's score line. */
+export interface ScorecardTrack {
+  trackId: number;
+  rounds: RoundData[];
+  teamRound?: RoundData;
+}
 
 @Component({
   selector: 'app-tournament-scorecard',
@@ -32,52 +31,41 @@ import { computeHandicapStrokes } from '../../../shared/handicap';
     ScorecardTitleLineComponent,
   ],
 })
-export class TournamentScorecardComponent implements OnInit, OnChanges {
+export class TournamentScorecardComponent {
   readonly info = input.required<TournamentInfo>();
   readonly rounds = input.required<RoundData[]>();
+  /** The team's score on each track, computed by the server from its posted rounds (#361). */
+  readonly teamRounds = input<TournamentTeamRound[]>([]);
 
   scoreMode = ScoreMode.GROSS;
 
   roundIdx = 0;
 
-  trackNames: string[] = [];
-  frontRounds: RoundData[] = [];
-  backRounds: RoundData[] = [];
+  /** The tracks played, in the order of the team's rounds. */
+  readonly tracks = computed<ScorecardTrack[]>(() => {
+    const info = this.info();
+    const all = this.rounds();
+    // A scramble round is listed once for each of its golfers
+    const rounds = info.scramble
+      ? all.filter((r, i) => all.findIndex((o) => o.round_id === r.round_id) === i)
+      : all;
+    const trackIds = [...new Set(rounds.map((r) => r.track_id))];
+    return trackIds.map((trackId) => {
+      const trackRounds = rounds.filter((r) => r.track_id === trackId);
+      const team = this.teamRounds().find((t) => t.track_id === trackId);
+      return {
+        trackId,
+        rounds: trackRounds,
+        teamRound: team
+          ? teamScoreRound(team, trackRounds[0], this.getTeamRoundTitle(), info.scramble)
+          : undefined,
+      };
+    });
+  });
 
-  ngOnInit(): void {
-    this.getTrackNames();
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes.rounds) {
-      this.getTrackNames();
-      this.sortRoundsByTrack();
-    }
-  }
-
-  private getTrackNames(): void {
-    for (const round of this.rounds()) {
-      if (this.trackNames.indexOf(round.track_name) == -1) {
-        this.trackNames.push(round.track_name);
-      }
-    }
-  }
-
-  private sortRoundsByTrack(): void {
-    this.frontRounds = [];
-    this.backRounds = [];
-    for (const round of this.rounds()) {
-      const idx = this.trackNames.indexOf(round.track_name);
-      if (idx === 0) {
-        this.frontRounds.push(round);
-      } else {
-        this.backRounds.push(round);
-      }
-    }
-  }
-
-  onScoreModeChanged(scoreMode: string): void {
-    this.scoreMode = scoreMode;
+  /** The round whose tee details a track shows: the one picked in the title line, if on it. */
+  teeRound(track: ScorecardTrack): RoundData {
+    return track.rounds[Math.min(this.roundIdx, track.rounds.length - 1)];
   }
 
   getTournamentTitle(): string {
@@ -93,14 +81,6 @@ export class TournamentScorecardComponent implements OnInit, OnChanges {
     });
   }
 
-  getRoundTitle(round: RoundData): string {
-    if (this.info().scramble) {
-      return 'Scramble';
-    } else {
-      return round.golfer_name;
-    }
-  }
-
   getRoundSubtitle(round: RoundData): string {
     return (
       round.tee_name +
@@ -110,7 +90,6 @@ export class TournamentScorecardComponent implements OnInit, OnChanges {
   }
 
   getTeamRoundTitle(): string {
-    // TODO: Implement for other modes
     const info = this.info();
     if (info.scramble) {
       return 'Scramble';
@@ -121,160 +100,11 @@ export class TournamentScorecardComponent implements OnInit, OnChanges {
     }
   }
 
-  getTeamRoundFrontSubtitle(): string {
+  getTeamRoundSubtitle(track: ScorecardTrack): string {
     if (this.info().scramble) {
-      return `${this.scoreMode} - Hcp: ${this.frontRounds[0].golfer_playing_handicap ? this.frontRounds[0].golfer_playing_handicap.toFixed(0) : '--'}`;
-    } else {
-      return `${this.scoreMode}`;
+      const handicap = track.rounds[0].golfer_playing_handicap;
+      return `${this.scoreMode} - Hcp: ${handicap ? handicap.toFixed(0) : '--'}`;
     }
-  }
-
-  getTeamRoundBackSubtitle(): string {
-    if (this.info().scramble) {
-      return `${this.scoreMode} - Hcp: ${this.backRounds[0].golfer_playing_handicap ? this.backRounds[0].golfer_playing_handicap.toFixed(0) : '--'}`;
-    } else {
-      return `${this.scoreMode}`;
-    }
-  }
-
-  getTeamRoundFront(): RoundData {
-    const teamFirstRound = this.frontRounds[0]; // TODO: Select team round info more intelligently, impacts scramble scoring?
-    const playingHandicap = this.info().scramble
-      ? teamFirstRound.golfer_playing_handicap
-      : undefined;
-    const teamRound: RoundData = {
-      round_id: -1, // TODO: remove placeholder?
-      team_id: teamFirstRound.team_id,
-      date_played: this.info().date,
-      round_type: 'Tournament',
-      golfer_id: -1, // TODO: remove placeholder?
-      golfer_name: teamFirstRound.team_name ? teamFirstRound.team_name : 'n/a',
-      golfer_playing_handicap: playingHandicap,
-      team_name: teamFirstRound.team_name,
-      course_id: teamFirstRound.course_id,
-      course_name: this.info().course,
-      track_id: teamFirstRound.track_id,
-      track_name: teamFirstRound.track_name,
-      tee_id: teamFirstRound.tee_id, // TODO: Select tee-id more intelligently for team round, impacts scramble scoring?
-      tee_name: teamFirstRound.tee_name,
-      tee_gender: teamFirstRound.tee_gender,
-      tee_rating: teamFirstRound.tee_rating,
-      tee_slope: teamFirstRound.tee_slope,
-      tee_par:
-        this.info().bestball > 0
-          ? this.info().bestball * teamFirstRound.tee_par
-          : teamFirstRound.tee_par,
-      tee_color: teamFirstRound.tee_color,
-      gross_score: 0, // TODO: remove placeholder?
-      adjusted_gross_score: 0, // TODO: remove placeholder?
-      net_score: 0, // TODO: remove placeholder?
-      holes: this.createHoleResultDataForTeam(this.frontRounds, playingHandicap),
-    };
-    return teamRound;
-  }
-
-  getTeamRoundBack(): RoundData {
-    const teamFirstRound = this.backRounds[0]; // TODO: Select team round info more intelligently, impacts scramble scoring?
-    const playingHandicap = this.info().scramble
-      ? teamFirstRound.golfer_playing_handicap
-      : undefined;
-    const teamRound: RoundData = {
-      round_id: -1, // TODO: remove placeholder?
-      team_id: teamFirstRound.team_id,
-      date_played: this.info().date,
-      round_type: 'Tournament',
-      golfer_id: -1, // TODO: remove placeholder?
-      golfer_name: teamFirstRound.team_name ? teamFirstRound.team_name : 'n/a',
-      golfer_playing_handicap: playingHandicap,
-      team_name: teamFirstRound.team_name,
-      course_id: teamFirstRound.course_id,
-      course_name: this.info().course,
-      track_id: teamFirstRound.track_id,
-      track_name: teamFirstRound.track_name,
-      tee_id: teamFirstRound.tee_id, // TODO: Select tee-id more intelligently for team round, impacts scramble scoring?
-      tee_name: teamFirstRound.tee_name,
-      tee_gender: teamFirstRound.tee_gender,
-      tee_rating: teamFirstRound.tee_rating,
-      tee_slope: teamFirstRound.tee_slope,
-      tee_par:
-        this.info().bestball > 0
-          ? this.info().bestball * teamFirstRound.tee_par
-          : teamFirstRound.tee_par,
-      tee_color: teamFirstRound.tee_color,
-      gross_score: 0, // TODO: remove placeholder?
-      adjusted_gross_score: 0, // TODO: remove placeholder?
-      net_score: 0, // TODO: remove placeholder?
-      holes: this.createHoleResultDataForTeam(this.backRounds, playingHandicap),
-    };
-    return teamRound;
-  }
-
-  private createHoleResultDataForTeam(
-    rounds: RoundData[],
-    playingHandicap: number | undefined,
-  ): HoleResultData[] {
-    const holeResultData: HoleResultData[] = [];
-    for (let holeIdx = 0; holeIdx < rounds[0].holes.length; holeIdx++) {
-      const hole = rounds[0].holes[holeIdx];
-      let holePar = hole.par;
-      let grossScore;
-      let netScore;
-      if (this.info().bestball === 2) {
-        holePar = hole.par * 2;
-        const grossScores = [99, 99];
-        const netScores = [99, 99];
-        for (const round of rounds) {
-          const handicapStrokes = computeHandicapStrokes(
-            round.holes[holeIdx].stroke_index,
-            round.golfer_playing_handicap,
-          );
-          if (round.holes[holeIdx].gross_score < grossScores[1]) {
-            if (round.holes[holeIdx].gross_score < grossScores[0]) {
-              grossScores[1] = grossScores[0];
-              grossScores[0] = round.holes[holeIdx].gross_score;
-            } else {
-              grossScores[1] = round.holes[holeIdx].gross_score;
-            }
-          }
-          if (round.holes[holeIdx].gross_score - handicapStrokes < netScores[1]) {
-            if (round.holes[holeIdx].gross_score - handicapStrokes < netScores[0]) {
-              netScores[1] = netScores[0];
-              netScores[0] = round.holes[holeIdx].gross_score - handicapStrokes;
-            } else {
-              netScores[1] = round.holes[holeIdx].gross_score - handicapStrokes;
-            }
-          }
-        }
-        grossScore = grossScores[0] + grossScores[1];
-        netScore = netScores[0] + netScores[1];
-      } else {
-        grossScore = 99;
-        netScore = 99;
-        for (const round of rounds) {
-          const handicapStrokes = computeHandicapStrokes(
-            hole.stroke_index,
-            round.golfer_playing_handicap,
-          );
-          grossScore = Math.min(grossScore, round.holes[holeIdx].gross_score);
-          netScore = Math.min(netScore, round.holes[holeIdx].gross_score - handicapStrokes);
-        }
-      }
-
-      holeResultData.push({
-        hole_result_id: -1, // TODO: remove placeholder?
-        round_id: -1, // TODO: remove placeholder?
-        tee_id: hole.tee_id,
-        hole_id: hole.hole_id,
-        number: hole.number,
-        par: holePar,
-        yardage: hole.yardage,
-        stroke_index: hole.stroke_index,
-        handicap_strokes: computeHandicapStrokes(hole.stroke_index, playingHandicap),
-        gross_score: grossScore,
-        adjusted_gross_score: 0, // TODO: remove placeholder?
-        net_score: netScore,
-      });
-    }
-    return holeResultData;
+    return `${this.scoreMode}`;
   }
 }
