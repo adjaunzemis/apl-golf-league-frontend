@@ -112,6 +112,8 @@ export interface RoundInput {
   team_id: number;
   golfer_ids: number[];
   golfer_playing_handicap?: number;
+  /** A playing handicap set by hand, used in place of the server's (tournament rounds only). */
+  playing_handicap_override?: number;
   course_id: number;
   track_id: number;
   tee_id: number;

@@ -16,14 +16,14 @@ import * as league from './league';
 
 const tees: Tee[] = [league.whiteTee, league.redTee];
 
-const playingHandicap = (index: number | undefined, tee: Tee): number | null => {
+export const playingHandicap = (index: number | undefined, tee: Tee): number | null => {
   if (index === undefined) return null;
   const par = tee.holes.reduce((sum, hole) => sum + hole.par, 0);
   return Math.floor(index * (tee.slope / 113) + (tee.rating - par) + 0.5);
 };
 
 /** The playing handicap doubled over 18 stroke indexes */
-const strokes = (strokeIndex: number, handicap: number): number =>
+export const strokes = (strokeIndex: number, handicap: number): number =>
   handicap < 0
     ? -handicap * 2 > 18 - strokeIndex
       ? -1

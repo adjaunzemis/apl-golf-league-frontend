@@ -10,9 +10,12 @@ import {
   TournamentDivision,
   TournamentFreeAgentGolfer,
   TournamentInfo,
+  TournamentPreview,
   TournamentStandings,
   TournamentStatistics,
   TournamentTeam,
+  TournamentTeamRound,
+  TournamentTeamScorecard,
 } from '../shared/tournament.model';
 import { environment } from './../../environments/environment';
 import { RequestState } from '../shared/request-state';
@@ -47,6 +50,17 @@ export class TournamentsService {
   private readonly _teamRounds = new RequestState<RoundData[]>();
   /** Every team's rounds in the tournament, from `getRoundsForTeam()`. */
   readonly teamRounds = this._teamRounds.asReadonly();
+
+  // Score entry and team scorecards (#361): the server computes handicaps and team scores.
+  private readonly _teamScorecard = new RequestState<TournamentTeamScorecard>();
+  /** A team's blank scorecard, from `getTeamScorecard()`. */
+  readonly teamScorecard = this._teamScorecard.asReadonly();
+  private readonly _preview = new RequestState<TournamentPreview>();
+  /** The latest `previewRounds()` result: handicaps, strokes and team scores, not saved. */
+  readonly preview = this._preview.asReadonly();
+  private readonly _teamTrackRounds = new RequestState<TournamentTeamRound[]>();
+  /** A team's score on each hole of each track, from its posted rounds (`getTeamTrackRounds()`). */
+  readonly teamTrackRounds = this._teamTrackRounds.asReadonly();
 
   getList(year?: number): void {
     let queryParams = ``;
@@ -128,6 +142,39 @@ export class TournamentsService {
   getStatistics(id: number): void {
     this._statistics.load(() =>
       this.http.get<TournamentStatistics>(environment.apiUrl + `tournaments/statistics/${id}`),
+    );
+  }
+
+  getTeamScorecard(tournamentId: number, teamId: number): void {
+    this._teamScorecard.load(() =>
+      this.http.get<TournamentTeamScorecard>(
+        environment.apiUrl + `tournaments/${tournamentId}/teams/${teamId}/scorecard`,
+      ),
+    );
+  }
+
+  /** Previews rounds; a newer call cancels an older one still running. */
+  previewRounds(tournamentId: number, input: TournamentInput): void {
+    this._preview.load(
+      () =>
+        this.http.post<TournamentPreview>(
+          environment.apiUrl + `tournaments/${tournamentId}/rounds/preview`,
+          input,
+        ),
+      { keepValue: true },
+    );
+  }
+
+  /** Forgets the last preview, e.g. when another team is picked. */
+  clearPreview(): void {
+    this._preview.reset();
+  }
+
+  getTeamTrackRounds(tournamentId: number, teamId: number): void {
+    this._teamTrackRounds.load(() =>
+      this.http.get<TournamentTeamRound[]>(
+        environment.apiUrl + `tournaments/${tournamentId}/teams/${teamId}/team-rounds`,
+      ),
     );
   }
 
