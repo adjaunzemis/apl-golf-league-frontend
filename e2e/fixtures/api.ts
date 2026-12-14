@@ -87,7 +87,9 @@ export const apiRoutes: ApiRoute[] = [
     /^tournaments\/team-rounds\/(\d+)$/,
     (m) => league.tournamentTeamsData.find((t) => t.id === +m[1])?.rounds ?? [],
   ),
-  get(/^tournaments\/(\d+)$/, () => league.tournamentData),
+  get(/^tournaments\/(\d+)$/, (m) =>
+    +m[1] === 2 ? league.scrambleTournamentData : league.tournamentData,
+  ),
 
   get(/^payments\/dues\/amounts$/, () => league.leagueDues),
   get(/^payments\/dues\/(info|data)$/, () => league.duesPayments),
