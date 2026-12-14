@@ -138,12 +138,14 @@
                   <p-tabpanel value="0">
                     <app-qualifying-round-entry
                       instanceId="round-1"
+                      [golferId]="selectedGolfer?.id ?? null"
                       (statusChange)="onRound1StatusChange($event)"
                     />
                   </p-tabpanel>
                   <p-tabpanel value="1">
                     <app-qualifying-round-entry
                       instanceId="round-2"
+                      [golferId]="selectedGolfer?.id ?? null"
                       (statusChange)="onRound2StatusChange($event)"
                     />
                   </p-tabpanel>
