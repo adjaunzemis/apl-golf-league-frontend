@@ -21,13 +21,14 @@ describe('QualifyingScoresCreateComponent', () => {
   let golfersService: {
     allGolfers: FakeRequestState<Golfer[]>['state'];
     getAllGolfers: ReturnType<typeof vi.fn>;
-    postQualifyingScore: ReturnType<typeof vi.fn>;
+    postQualifyingRound: ReturnType<typeof vi.fn>;
+    postOfficialHandicapIndex: ReturnType<typeof vi.fn>;
   };
   let notifications: ReturnType<typeof mockNotificationService>;
 
   const newGolfer: Golfer = { id: 4, name: 'Dana', affiliation: GolferAffiliation.APL_EMPLOYEE };
 
-  const roundData = (score_differential: number | null): RoundEntryData => ({
+  const roundData = (score: number): RoundEntryData => ({
     date_played: new Date(2027, 0, 15),
     course_name: 'Oak Hill',
     track_name: 'Front',
@@ -36,11 +37,7 @@ describe('QualifyingScoresCreateComponent', () => {
     tee_rating: 35.5,
     tee_slope: 120,
     comment: '',
-    holes: [],
-    total_par: 36,
-    total_score: 45,
-    total_adjusted_score: 44,
-    score_differential,
+    holes: Array.from({ length: 9 }, () => ({ par: 4, score })),
   });
 
   beforeEach(() => {
@@ -51,7 +48,8 @@ describe('QualifyingScoresCreateComponent', () => {
     golfersService = {
       allGolfers: golfers.state,
       getAllGolfers: vi.fn(),
-      postQualifyingScore: vi.fn((score) => of(score)),
+      postQualifyingRound: vi.fn((round) => of(round)),
+      postOfficialHandicapIndex: vi.fn(() => of([{}, {}])),
     };
     notifications = mockNotificationService();
     TestBed.configureTestingModule({
@@ -84,7 +82,7 @@ describe('QualifyingScoresCreateComponent', () => {
   it('does nothing without a selected golfer', () => {
     component.officialHandicapIndex = 10;
     component.onSubmit();
-    expect(golfersService.postQualifyingScore).not.toHaveBeenCalled();
+    expect(golfersService.postOfficialHandicapIndex).not.toHaveBeenCalled();
   });
 
   describe('official handicap index', () => {
@@ -94,38 +92,22 @@ describe('QualifyingScoresCreateComponent', () => {
 
     it('needs an index', () => {
       component.onSubmit();
-      expect(golfersService.postQualifyingScore).not.toHaveBeenCalled();
+      expect(golfersService.postOfficialHandicapIndex).not.toHaveBeenCalled();
     });
 
-    it('posts two scores of half the index each, dated midnight Eastern', () => {
+    it('posts the index once, with the calendar day: the server splits and dates it', () => {
       component.officialHandicapIndex = 12.4;
-      component.officialDatePlayed = new Date(2027, 6, 1); // summer: EDT, UTC-4
+      component.officialDatePlayed = new Date(2027, 6, 1, 23, 30);
       component.officialComment = 'GHIN';
 
       component.onSubmit();
 
-      expect(golfersService.postQualifyingScore).toHaveBeenCalledTimes(2);
-      const [first] = golfersService.postQualifyingScore.mock.calls[0];
-      expect(first).toEqual(
-        expect.objectContaining({
-          golfer_id: 4,
-          year: 2027,
-          type: QualifyingScoreType.OFFICIAL_HANDICAP_INDEX,
-          score_differential: 6.2,
-          comment: 'GHIN',
-          date_played: new Date('2027-07-01T04:00:00Z'),
-        }),
-      );
-      expect(golfersService.postQualifyingScore.mock.calls[1][0]).toEqual(first);
-    });
-
-    it('uses UTC-5 for a winter date', () => {
-      component.officialHandicapIndex = 10;
-      component.officialDatePlayed = new Date(2027, 0, 15);
-      component.onSubmit();
-      expect(golfersService.postQualifyingScore.mock.calls[0][0].date_played).toEqual(
-        new Date('2027-01-15T05:00:00Z'),
-      );
+      expect(golfersService.postOfficialHandicapIndex).toHaveBeenCalledExactlyOnceWith({
+        golfer_id: 4,
+        handicap_index: 12.4,
+        date_played: '2027-07-01',
+        comment: 'GHIN',
+      });
     });
 
     it('confirms, clears the form and refreshes golfers on success', () => {
@@ -140,28 +122,14 @@ describe('QualifyingScoresCreateComponent', () => {
       expect(golfersService.getAllGolfers).toHaveBeenCalledTimes(2);
     });
 
-    it('stops after the first score fails', () => {
-      golfersService.postQualifyingScore.mockReturnValueOnce(throwError(() => apiError('nope')));
+    it('keeps the form when posting fails', () => {
+      golfersService.postOfficialHandicapIndex.mockReturnValueOnce(
+        throwError(() => apiError('nope')),
+      );
       component.officialHandicapIndex = 10;
       component.onSubmit();
-      expect(golfersService.postQualifyingScore).toHaveBeenCalledTimes(1);
       expect(notifications.showError).not.toHaveBeenCalled(); // the interceptor shows it
       expect(component.selectedGolfer).toBe(newGolfer);
-    });
-
-    it('warns that the first score was saved when only the second fails', () => {
-      golfersService.postQualifyingScore
-        .mockReturnValueOnce(of({}))
-        .mockReturnValueOnce(throwError(() => apiError('nope')));
-      component.officialHandicapIndex = 10;
-      component.onSubmit();
-      expect(notifications.showWarning).toHaveBeenCalledWith(
-        'Partly saved',
-        expect.stringContaining('first qualifying score was saved'),
-        10000,
-      );
-      expect(notifications.showError).not.toHaveBeenCalled(); // the interceptor shows why
-      expect(component.selectedGolfer).toBe(newGolfer); // kept, to add the second score again
     });
   });
 
@@ -172,37 +140,49 @@ describe('QualifyingScoresCreateComponent', () => {
     });
 
     it('needs both rounds to be valid', () => {
-      component.onRound1StatusChange({ isValid: true, data: roundData(8.1) });
+      component.onRound1StatusChange({ isValid: true, data: roundData(5) });
       expect(component.isQualifyingRoundValid).toBe(false);
       component.onSubmit();
-      expect(golfersService.postQualifyingScore).not.toHaveBeenCalled();
+      expect(golfersService.postQualifyingRound).not.toHaveBeenCalled();
     });
 
-    it('needs a score differential for each round', () => {
-      component.onRound1StatusChange({ isValid: true, data: roundData(8.1) });
-      component.onRound2StatusChange({ isValid: true, data: roundData(null) });
-      expect(component.isQualifyingRoundValid).toBe(false);
-    });
-
-    it('posts one score per round with its course details', () => {
-      component.onRound1StatusChange({ isValid: true, data: roundData(8.1) });
-      component.onRound2StatusChange({ isValid: true, data: roundData(9.4) });
+    it('posts each round as played: the server computes the differentials', () => {
+      component.onRound1StatusChange({ isValid: true, data: roundData(5) });
+      component.onRound2StatusChange({ isValid: true, data: roundData(6) });
       expect(component.isQualifyingRoundValid).toBe(true);
 
       component.onSubmit();
 
-      expect(golfersService.postQualifyingScore.mock.calls.map((c) => c[0])).toEqual([
+      const posted = golfersService.postQualifyingRound.mock.calls.map((c) => c[0]);
+      expect(posted).toEqual([
         expect.objectContaining({
-          type: QualifyingScoreType.QUALIFYING_ROUND,
-          score_differential: 8.1,
+          golfer_id: 4,
+          date_played: '2027-01-15',
           course_name: 'Oak Hill',
-          tee_par: 36,
-          gross_score: 45,
-          adjusted_gross_score: 44,
-          date_played: new Date('2027-01-15T05:00:00Z'),
+          tee_rating: 35.5,
+          tee_slope: 120,
         }),
-        expect.objectContaining({ score_differential: 9.4 }),
+        expect.objectContaining({ golfer_id: 4 }),
       ]);
+      expect(posted[0].holes[0]).toEqual({ par: 4, gross_score: 5 });
+      expect(posted[1].holes[0]).toEqual({ par: 4, gross_score: 6 });
+      expect(posted[0]).not.toHaveProperty('score_differential');
+      expect(notifications.showSuccess).toHaveBeenCalled();
+    });
+
+    it('warns that the first round was saved when only the second fails', () => {
+      golfersService.postQualifyingRound
+        .mockReturnValueOnce(of({}))
+        .mockReturnValueOnce(throwError(() => apiError('nope')));
+      component.onRound1StatusChange({ isValid: true, data: roundData(5) });
+      component.onRound2StatusChange({ isValid: true, data: roundData(6) });
+      component.onSubmit();
+      expect(notifications.showWarning).toHaveBeenCalledWith(
+        'Partly saved',
+        expect.stringContaining('first qualifying round was saved'),
+        10000,
+      );
+      expect(component.selectedGolfer).toBe(newGolfer); // kept, to add the second round again
     });
   });
 });

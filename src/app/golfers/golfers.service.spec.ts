@@ -1,9 +1,9 @@
+import { Observable } from 'rxjs';
 import { HttpTestingController } from '@angular/common/http/testing';
 
 import { GolfersService } from './golfers.service';
 import { api, setupServiceTest } from '../testing/service-testing';
 import { GolferAffiliation } from '../shared/golfer.model';
-import { QualifyingScore } from '../shared/qualifying-score.model';
 
 describe('GolfersService', () => {
   let service: GolfersService;
@@ -128,12 +128,16 @@ describe('GolfersService', () => {
     http.expectOne(api('golfers/4')).flush({ id: 4 });
   });
 
-  it('postQualifyingScore: POST with legacy handicapping flag', () => {
-    const score = { golfer_id: 4 } as unknown as QualifyingScore;
-    service.postQualifyingScore(score).subscribe();
-    const req = http.expectOne(api('handicaps/qualifying-score/?use_legacy_handicapping=True'));
+  it.each([
+    ['previewQualifyingRound', 'handicaps/qualifying-score/preview'],
+    ['postQualifyingRound', 'handicaps/qualifying-score/round'],
+    ['postOfficialHandicapIndex', 'handicaps/qualifying-score/official-index'],
+  ] as const)('%s: POST %s', (method, url) => {
+    const body = { golfer_id: 4 } as never;
+    (service[method](body) as Observable<unknown>).subscribe();
+    const req = http.expectOne(api(url));
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toBe(score);
+    expect(req.request.body).toBe(body);
     req.flush({});
   });
 });
