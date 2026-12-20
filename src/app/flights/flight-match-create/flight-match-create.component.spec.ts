@@ -169,7 +169,8 @@ describe('FlightMatchCreateComponent loading states', () => {
   it('treats holes not entered yet as incomplete, not out of range (#345)', () => {
     const round = (...scores: (number | null)[]) =>
       ({
-        holes: scores.map((gross_score) => ({ gross_score, par: 4, handicap_strokes: 0 })),
+        // The maximum the preview gives: 2 x par 4 with no strokes
+        holes: scores.map((gross_score) => ({ gross_score, par: 4, max_gross_score: 8 })),
       }) as unknown as RoundData;
     const setRounds = (...rounds: RoundData[]) => {
       [
@@ -338,6 +339,9 @@ describe('FlightMatchCreateComponent loading states', () => {
       ]);
       // Nothing computed on the client before the preview arrives
       expect(component.team1Golfer1Round?.golfer_playing_handicap).toBeUndefined();
+      expect(component.team1Golfer1Round?.holes.every((h) => h.max_gross_score === undefined)).toBe(
+        true,
+      );
       expect(component.team1Golfer1Round?.holes.map((h) => h.handicap_strokes)).toEqual([0, 0, 0]);
     });
 
@@ -348,6 +352,8 @@ describe('FlightMatchCreateComponent loading states', () => {
 
       expect(component.team1Golfer1Round?.golfer_playing_handicap).toBe(3);
       expect(component.team1Golfer1Round?.holes.map((h) => h.handicap_strokes)).toEqual([1, 1, 0]);
+      // The score limits come from the preview too
+      expect(component.team1Golfer1Round?.holes.map((h) => h.max_gross_score)).toEqual([8, 8, 8]);
       const team = component.getTeamRound(1);
       expect(team.holes.map((h) => h.handicap_strokes)).toEqual([1, 0, 0]);
       expect(team.holes.map((h) => h.gross_score)).toEqual([9, 9, 9]);

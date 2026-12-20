@@ -710,11 +710,17 @@ export class FlightMatchCreateComponent implements OnInit {
     }
     const updated = rounds.map((round, i) => {
       const previewRound = preview.rounds[i];
-      const strokes = new Map(previewRound.holes.map((h) => [h.number, h.handicap_strokes]));
+      const previewHoles = new Map(previewRound.holes.map((h) => [h.number, h]));
       const playingHandicap = previewRound.playing_handicap ?? undefined;
       const changed =
         round.golfer_playing_handicap !== playingHandicap ||
-        round.holes.some((hole) => hole.handicap_strokes !== (strokes.get(hole.number) ?? 0));
+        round.holes.some((hole) => {
+          const previewHole = previewHoles.get(hole.number);
+          return (
+            hole.handicap_strokes !== (previewHole?.handicap_strokes ?? 0) ||
+            hole.max_gross_score !== previewHole?.max_gross_score
+          );
+        });
       // A new object only when the handicap changed, so a score being typed isn't redrawn
       return changed
         ? {
@@ -722,7 +728,8 @@ export class FlightMatchCreateComponent implements OnInit {
             golfer_playing_handicap: playingHandicap,
             holes: round.holes.map((hole) => ({
               ...hole,
-              handicap_strokes: strokes.get(hole.number) ?? 0,
+              handicap_strokes: previewHoles.get(hole.number)?.handicap_strokes ?? 0,
+              max_gross_score: previewHoles.get(hole.number)?.max_gross_score,
             })),
           }
         : round;
@@ -982,7 +989,7 @@ export class FlightMatchCreateComponent implements OnInit {
     return this.matchHoles()?.some((hole) => holeScoreState(hole) === 'empty') ?? false;
   }
 
-  /** Some entered score is outside 1 to 2 x par + handicap strokes */
+  /** Some entered score is outside 1 to the maximum the API gave for its hole */
   hasOutOfRangeHoleScores(): boolean {
     return this.matchHoles()?.some((hole) => holeScoreState(hole) === 'out-of-range') ?? false;
   }
