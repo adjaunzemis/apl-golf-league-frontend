@@ -55,8 +55,8 @@ Defines architecture, UI patterns, and expectations for the Angular frontend.
 - Include validation for:
   - required fields
   - valid ranges
-  - business rules (mirroring backend)
-- Keep shared rules in one place and reuse them, e.g. team sign-up rules in `src/app/teams/team-validation.ts` and handicap math in `src/app/shared/handicap.ts`
+  - business rules: scoring and handicap rules come from the API (see Validation Rules); others mirror the backend
+- Keep shared rules in one place and reuse them, e.g. team sign-up rules in `src/app/teams/team-validation.ts`
 
 ---
 
@@ -109,7 +109,8 @@ Defines architecture, UI patterns, and expectations for the Angular frontend.
 
 ## ⚠️ Validation Rules
 
-- Mirror backend validation rules; when a backend rule changes, update the frontend copy to match
+- **Scoring and handicapping** (playing handicaps, strokes, score limits, match points, tournament team scores, qualifying differentials): the backend is the only implementation (backend #431, `docs/scoring-and-handicapping.md`). Don't compute them here: show what the API returns, e.g. the scorecard and preview endpoints, and validate only for UX, using the limits the API gives (a hole's `max_gross_score`). The server checks again on posting
+- Other rules (e.g. team sign-up): mirror the backend's; when a backend rule changes, update the frontend copy to match
 - Provide clear, user-friendly error messages
 - Prevent invalid submissions
 
