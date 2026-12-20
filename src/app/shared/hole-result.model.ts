@@ -20,4 +20,9 @@ export interface HoleResultData {
   gross_score: number;
   adjusted_gross_score: number;
   net_score: number;
+  /**
+   * The most strokes allowed on the hole, from the API's scorecard or preview (2 x par + handicap
+   * strokes). Only entry cards have it; posted rounds don't.
+   */
+  max_gross_score?: number;
 }
