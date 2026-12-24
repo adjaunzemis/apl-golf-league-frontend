@@ -6,6 +6,7 @@
  * call (see test.ts).
  */
 import type { APIInfo } from '../../src/app/shared/api.model';
+import { largeLeagueRoutes } from './large-league';
 import * as league from './league';
 
 /** The tests' "now": week 7 of the flight, a week after the tournament. */
@@ -30,6 +31,9 @@ const apiInfo: APIInfo = {
 };
 
 export const apiRoutes: ApiRoute[] = [
+  // First: the patterns below match any id
+  ...largeLeagueRoutes,
+
   get(/^$/, () => apiInfo),
   get(/^seasons\/$/, () => league.seasons),
   get(/^officers\/$/, () => league.officers),
