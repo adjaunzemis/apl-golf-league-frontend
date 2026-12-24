@@ -81,6 +81,23 @@ describe('LoginComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('is a form password managers can fill in', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const form = el.querySelector('form');
+    expect(form?.querySelector('#username')?.getAttribute('autocomplete')).toBe('username');
+    expect(form?.querySelector('#password')?.getAttribute('autocomplete')).toBe('current-password');
+    expect(form?.querySelector('#password')?.getAttribute('type')).toBe('password');
+    expect(form?.querySelector('button[type="submit"]')?.textContent).toContain('Login');
+  });
+
+  it('logs in when the form is submitted, e.g. with Enter', () => {
+    component.loginFormGroup.setValue({ usernameControl: 'golfer1', passwordControl: 'pw' });
+    (fixture.nativeElement as HTMLElement)
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(authServiceMock.login).toHaveBeenCalledWith('golfer1', 'pw');
+  });
+
   it('should initialize with invalid form', () => {
     expect(component.loginFormGroup.valid).toBe(false);
   });

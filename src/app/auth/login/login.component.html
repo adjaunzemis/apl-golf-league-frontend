@@ -1,48 +1,58 @@
-<div class="flex w-full flex-0 justify-center py-4">
-  <p-card>
-    <div class="flex flex-1 flex-col px-4 pt-4">
-      <span class="text-2xl font-semibold">Login</span>
-      <span class="pt-2 italic">Only enabled for flight and tournament secretaries</span>
-    </div>
-
+<div class="flex justify-center p-3 sm:py-16">
+  <section
+    class="w-full max-w-md rounded-xl bg-surface-0 p-6 text-color shadow-sm dark:bg-surface-900"
+    aria-labelledby="login-title"
+  >
+    <h1 id="login-title" class="text-2xl font-semibold">Login</h1>
     @if (!isLoggedIn()) {
-      <div class="flex w-full flex-2 flex-col items-center p-4" [formGroup]="loginFormGroup">
-        <p-floatlabel variant="on">
+      <p class="mt-2 text-sm text-muted-color">
+        For flight and tournament secretaries only. Players do not need an account.
+      </p>
+      <!-- A real form with autocomplete hints, so password managers fill it in -->
+      <form
+        class="mt-4 flex flex-col gap-4"
+        [formGroup]="loginFormGroup"
+        (ngSubmit)="onLogin()"
+        method="post"
+        novalidate
+      >
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium" for="username">Username</label>
           <input
             pInputText
-            class="py-2"
             id="username"
+            name="username"
             formControlName="usernameControl"
-            autocomplete="off"
-            (keydown.enter)="onLogin()"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
           />
-          <label for="username">Username</label>
-        </p-floatlabel>
-        <div class="py-4">
-          <p-floatlabel variant="on">
-            <input
-              type="password"
-              pInputText
-              class="py-2"
-              id="password"
-              formControlName="passwordControl"
-              autocomplete="off"
-              (keydown.enter)="onLogin()"
-            />
-            <label for="password">Password</label>
-          </p-floatlabel>
         </div>
-        <p-button class="font-semibold" (click)="onLogin()">Login</p-button>
-      </div>
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium" for="password">Password</label>
+          <input
+            pInputText
+            type="password"
+            id="password"
+            name="password"
+            formControlName="passwordControl"
+            autocomplete="current-password"
+          />
+        </div>
+        <p-button styleClass="mx-0 w-full" label="Login" type="submit" />
+      </form>
     } @else {
-      <div class="flex w-full flex-2 flex-col items-center p-4">
-        <span class="font-semibold"
-          >Currently logged in as '{{ getLoggedInName() }}' ({{ getLoggedInUsername() }})</span
-        >
-        <p-button class="pt-4 font-semibold" [disabled]="!isLoggedIn()" (click)="onLogout()">
-          Logout
-        </p-button>
-      </div>
+      <p class="mt-2">
+        Logged in as <span class="font-semibold">{{ getLoggedInName() }}</span>
+        <span class="text-muted-color">({{ getLoggedInUsername() }})</span>
+      </p>
+      <p-button
+        class="mt-4 block"
+        styleClass="mx-0 w-full"
+        label="Logout"
+        severity="secondary"
+        (onClick)="onLogout()"
+      />
     }
-  </p-card>
+  </section>
 </div>

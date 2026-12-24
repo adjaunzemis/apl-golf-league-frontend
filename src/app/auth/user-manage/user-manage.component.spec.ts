@@ -43,9 +43,25 @@ describe('UserManageComponent', () => {
     expect(submitButton().disabled).toBe(true);
   });
 
+  it('tells password managers which password is which', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('#currentPassword')?.getAttribute('autocomplete')).toBe(
+      'current-password',
+    );
+    expect(el.querySelector('#newPassword')?.getAttribute('autocomplete')).toBe('new-password');
+    expect(el.querySelector('#confirmNewPassword')?.getAttribute('autocomplete')).toBe(
+      'new-password',
+    );
+  });
+
   it('flags mismatched new passwords', () => {
     fill('new-pass', 'different');
     expect(component.manageFormGroup.hasError('passwordMismatch')).toBe(true);
+    component.manageFormGroup.controls.confirmNewPasswordControl.markAsTouched();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#password-mismatch').textContent).toContain(
+      "The new passwords don't match",
+    );
     component.onSubmit();
     expect(authService.changePassword).not.toHaveBeenCalled();
   });

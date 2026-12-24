@@ -1,83 +1,86 @@
-<div class="flex w-full flex-0 justify-center py-4">
-  <p-card>
-    <div class="flex flex-1 flex-col px-4 pt-4">
-      <span class="text-2xl font-semibold">User Management</span>
-      <span class="pt-2 italic">Change User Password</span>
-    </div>
-
-    <div class="flex w-full flex-2 flex-col items-center p-4" [formGroup]="manageFormGroup">
-      <div class="w-full py-4">
-        <p-floatlabel variant="on">
-          <input
-            pInputText
-            id="username"
-            formControlName="usernameControl"
-            autocomplete="off"
-            class="w-full"
-          />
-          <label for="username">Username</label>
-        </p-floatlabel>
+<div class="flex justify-center p-3 sm:py-16">
+  <section
+    class="w-full max-w-md rounded-xl bg-surface-0 p-6 text-color shadow-sm dark:bg-surface-900"
+    aria-labelledby="manage-title"
+  >
+    <h1 id="manage-title" class="text-2xl font-semibold">Change a password</h1>
+    <p class="mt-2 text-sm text-muted-color">Sets a new password for one login.</p>
+    <form
+      class="mt-4 flex flex-col gap-4"
+      [formGroup]="manageFormGroup"
+      (ngSubmit)="onSubmit()"
+      method="post"
+      novalidate
+    >
+      <div class="flex flex-col gap-1">
+        <label class="text-sm font-medium" for="username">Username</label>
+        <input
+          pInputText
+          id="username"
+          name="username"
+          formControlName="usernameControl"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+        />
       </div>
-
-      <div class="w-full py-4">
-        <p-floatlabel variant="on">
-          <input
-            type="password"
-            pInputText
-            id="currentPassword"
-            formControlName="currentPasswordControl"
-            autocomplete="off"
-            class="w-full"
-          />
-          <label for="currentPassword">Current Password</label>
-        </p-floatlabel>
+      <div class="flex flex-col gap-1">
+        <label class="text-sm font-medium" for="currentPassword">Current password</label>
+        <input
+          pInputText
+          type="password"
+          id="currentPassword"
+          name="current-password"
+          formControlName="currentPasswordControl"
+          autocomplete="current-password"
+        />
       </div>
-
-      <div class="w-full py-4">
-        <p-floatlabel variant="on">
-          <p-password
-            inputId="newPassword"
-            formControlName="newPasswordControl"
-            [toggleMask]="true"
-            [feedback]="false"
-            class="w-full"
-            styleClass="w-full"
-            inputStyleClass="w-full"
-          ></p-password>
-          <label for="newPassword">New Password</label>
-        </p-floatlabel>
+      <div class="flex flex-col gap-1">
+        <label class="text-sm font-medium" for="newPassword">New password</label>
+        <p-password
+          inputId="newPassword"
+          name="new-password"
+          formControlName="newPasswordControl"
+          autocomplete="new-password"
+          [toggleMask]="true"
+          [feedback]="false"
+          styleClass="mx-0 w-full"
+          inputStyleClass="w-full"
+        />
       </div>
-
-      <div class="w-full py-4">
-        <p-floatlabel variant="on">
-          <p-password
-            inputId="confirmNewPassword"
-            formControlName="confirmNewPasswordControl"
-            [toggleMask]="true"
-            [feedback]="false"
-            class="w-full"
-            styleClass="w-full"
-            inputStyleClass="w-full"
-          ></p-password>
-          <label for="confirmNewPassword">Confirm New Password</label>
-        </p-floatlabel>
-        @if (
-          manageFormGroup.errors?.['passwordMismatch'] &&
-          manageFormGroup.get('confirmNewPasswordControl')?.touched
-        ) {
-          <div class="mt-1">
-            <small class="text-red-500">Passwords do not match.</small>
-          </div>
-        }
+      <div class="flex flex-col gap-1">
+        <label class="text-sm font-medium" for="confirmNewPassword">Confirm new password</label>
+        <p-password
+          inputId="confirmNewPassword"
+          name="confirm-password"
+          formControlName="confirmNewPasswordControl"
+          autocomplete="new-password"
+          [toggleMask]="true"
+          [feedback]="false"
+          styleClass="mx-0 w-full"
+          inputStyleClass="w-full"
+          ariaDescribedBy="password-mismatch"
+        />
+        <small
+          id="password-mismatch"
+          class="text-sm text-red-600 dark:text-red-400"
+          aria-live="polite"
+        >
+          @if (
+            manageFormGroup.errors?.['passwordMismatch'] &&
+            manageFormGroup.get('confirmNewPasswordControl')?.touched
+          ) {
+            The new passwords don't match
+          }
+        </small>
       </div>
-
       <p-button
-        class="pt-4 font-semibold"
+        class="sm:self-end"
+        styleClass="mx-0 w-full"
+        label="Change password"
+        type="submit"
         [disabled]="manageFormGroup.invalid"
-        (click)="onSubmit()"
-      >
-        Submit
-      </p-button>
-    </div>
-  </p-card>
+      />
+    </form>
+  </section>
 </div>
