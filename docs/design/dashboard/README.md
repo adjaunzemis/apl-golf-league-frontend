@@ -4,6 +4,7 @@ Design reference for the dashboard redesign ([#387](https://github.com/adjaunzem
 
 - **Purple tags** name the PrimeNG component each part would use. They are not part of the design.
 - **Dashed panels** are later phases.
+- **Played matches** open their scorecard from anywhere on the row. The score is the real link, for keyboards and screen readers. The blue first row on the flight page shows the hover look.
 - All names, scores, fees and course pairings are made up.
 - The issues are the source of truth where they differ from an image.
 
