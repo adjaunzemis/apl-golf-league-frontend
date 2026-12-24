@@ -1,58 +1,194 @@
-<p-menubar [model]="items()">
-  <ng-template #start>
-    <p-image src="assets/apl_golf_logo.png" alt="APL Golf League" routerLink="/" />
-  </ng-template>
+<header
+  class="flex h-(--app-header-height) items-center gap-1 bg-surface-0 px-3 dark:bg-surface-900"
+>
+  <a routerLink="/" class="mr-2 shrink-0 rounded-md">
+    <img src="assets/apl_golf_logo.png" alt="APL Golf League home" class="w-15" />
+  </a>
 
-  <ng-template #item let-item>
-    @if (item.visible) {
-      @if (item.route) {
-        <a class="p-menubar-item-link" [routerLink]="item.route">
-          <span [class]="item.icon"></span>
-          <span>{{ item.label }}</span>
-        </a>
-      } @else if (item.url) {
-        <a class="p-menubar-item-link" [href]="item.url">
-          <span [class]="item.icon"></span>
-          <span>{{ item.label }}</span>
-        </a>
-      } @else if (item.callback) {
-        <!-- w-full: a button shrinks to its label, leaving the rest of the row dead on mobile -->
-        <button class="p-menubar-item-link w-full" (click)="item.callback()">
-          <span [class]="item.icon"></span>
-          <span>{{ item.label }}</span>
-        </button>
-      } @else {
-        <div class="p-menubar-item-link">
-          <span [class]="item.icon"></span>
-          <span>{{ item.label }}</span>
-          <span class="pi pi-fw pi-angle-down"></span>
-        </div>
-      }
+  <!-- Desktop: the menus in the bar -->
+  <nav aria-label="Main" class="hidden items-center gap-1 lg:flex">
+    @if (showLeagueMenus()) {
+      <a routerLink="/golfer-search" class="nav-item">Golfers</a>
+      <a routerLink="/signups" class="nav-item">Sign-ups</a>
+      <button
+        type="button"
+        class="nav-item"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="openMenu() === 'payments'"
+        (click)="paymentsMenu.toggle($event)"
+      >
+        Payments <span class="pi pi-angle-down text-xs" aria-hidden="true"></span>
+      </button>
+      <button
+        type="button"
+        class="nav-item"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="openMenu() === 'scorecards'"
+        (click)="scorecardsMenu.toggle($event)"
+      >
+        Scorecards <span class="pi pi-angle-down text-xs" aria-hidden="true"></span>
+      </button>
     }
+    @if (adminGroups().length > 0) {
+      <button
+        type="button"
+        class="nav-item"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="openMenu() === 'admin'"
+        (click)="adminMenu.toggle($event)"
+      >
+        Admin <span class="pi pi-angle-down text-xs" aria-hidden="true"></span>
+      </button>
+    }
+  </nav>
+
+  <div class="ml-auto hidden items-center gap-1 lg:flex">
+    <p-button
+      [ariaLabel]="themeService.isDark() ? 'Light mode' : 'Dark mode'"
+      [icon]="themeService.isDark() ? 'pi pi-moon' : 'pi pi-sun'"
+      (onClick)="themeService.toggleTheme()"
+    />
+    <button
+      type="button"
+      class="nav-item"
+      aria-haspopup="menu"
+      [attr.aria-expanded]="openMenu() === 'help'"
+      (click)="helpMenu.toggle($event)"
+    >
+      Help
+    </button>
+    @if (isAuthenticated()) {
+      <button type="button" class="nav-item" (click)="onLogout()">Logout</button>
+    } @else {
+      <a routerLink="/auth/login" class="nav-item">Login</a>
+    }
+  </div>
+
+  <!-- Phone: one button opens the drawer -->
+  <button
+    #menuButton
+    type="button"
+    class="nav-item ml-auto lg:hidden"
+    aria-label="Menu"
+    [attr.aria-expanded]="drawerOpen()"
+    (click)="drawerOpen.set(true)"
+  >
+    <span class="pi pi-bars text-xl" aria-hidden="true"></span>
+  </button>
+</header>
+
+<p-menu
+  #paymentsMenu
+  [model]="paymentItems"
+  [popup]="true"
+  appendTo="body"
+  (onShow)="openMenu.set('payments')"
+  (onHide)="openMenu.set(null)"
+/>
+<p-menu
+  #scorecardsMenu
+  [model]="scorecardItems()"
+  [popup]="true"
+  appendTo="body"
+  (onShow)="openMenu.set('scorecards')"
+  (onHide)="openMenu.set(null)"
+/>
+<p-menu
+  #adminMenu
+  [model]="adminItems()"
+  [popup]="true"
+  appendTo="body"
+  (onShow)="openMenu.set('admin')"
+  (onHide)="openMenu.set(null)"
+/>
+<p-menu
+  #helpMenu
+  [model]="helpItems()"
+  [popup]="true"
+  appendTo="body"
+  (onShow)="openMenu.set('help')"
+  (onHide)="openMenu.set(null)"
+>
+  <ng-template #end>
+    <p class="border-t border-surface px-3 pt-2 pb-1 text-xs text-muted-color">
+      Website {{ websiteVersion }}<br />API {{ apiVersion() }}
+    </p>
+  </ng-template>
+</p-menu>
+
+<p-drawer
+  [visible]="drawerOpen()"
+  (visibleChange)="drawerOpen.set($event)"
+  position="right"
+  ariaCloseLabel="Close menu"
+  styleClass="w-full sm:w-96"
+  (onHide)="menuButton.focus()"
+>
+  <ng-template #header>
+    <img src="assets/apl_golf_logo.png" alt="APL Golf League" class="w-12" />
   </ng-template>
 
-  <ng-template #end>
-    <div class="mx-4 flex flex-row items-center">
-      <p-button class="pr-4" (click)="themeService.toggleTheme()">
-        @if (themeService.isDark()) {
-          <span class="pi pi-moon"></span>
+  <nav aria-label="Main" class="flex flex-col gap-3">
+    @for (group of drawerGroups(); track group.label) {
+      <section class="rounded-lg border border-surface py-1">
+        @if (group.label) {
+          <h2 class="px-4 pt-2 text-xs font-medium text-muted-color">{{ group.label }}</h2>
         }
-        @if (!themeService.isDark()) {
-          <span class="pi pi-sun"></span>
+        <ul>
+          @for (item of group.items; track item.label) {
+            <li>
+              @if (item.routerLink) {
+                <a
+                  class="drawer-item"
+                  [routerLink]="item.routerLink"
+                  [queryParams]="item.queryParams"
+                  (click)="drawerOpen.set(false)"
+                  >{{ item.label }}</a
+                >
+              } @else if (item.url) {
+                <a class="drawer-item" [href]="item.url">{{ item.label }}</a>
+              } @else {
+                <button type="button" class="drawer-item" (click)="select(item)">
+                  {{ item.label }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+        @if (group.label === 'Help') {
+          <p class="px-4 pt-1 pb-2 text-xs text-muted-color">
+            Website {{ websiteVersion }} · API {{ apiVersion() }}
+          </p>
         }
-      </p-button>
+      </section>
+    }
+  </nav>
+
+  <ng-template #footer>
+    <div class="grid grid-cols-2 gap-2">
+      <p-button
+        styleClass="mx-0 w-full"
+        severity="secondary"
+        [label]="themeService.isDark() ? 'Light mode' : 'Dark mode'"
+        (onClick)="themeService.toggleTheme()"
+      />
       @if (isAuthenticated()) {
-        <!-- TODO: Add profile page here? Routerlink: /auth/user -->
-        <button class="p-menubar-item-link" (click)="onLogout()">
-          <span class="pi pi-sign-out"></span>
-          <span>Logout</span>
-        </button>
+        <p-button
+          styleClass="mx-0 w-full"
+          severity="secondary"
+          label="Logout"
+          (onClick)="drawerOpen.set(false); onLogout()"
+        />
       } @else {
-        <a class="p-menubar-item-link" routerLink="/auth/login">
-          <span class="pi pi-sign-in"></span>
-          <span>Login</span>
-        </a>
+        <a
+          pButton
+          severity="secondary"
+          class="mx-0"
+          routerLink="/auth/login"
+          (click)="drawerOpen.set(false)"
+          >Login</a
+        >
       }
     </div>
   </ng-template>
-</p-menubar>
+</p-drawer>

@@ -1,4 +1,14 @@
-p-image {
-  cursor: pointer;
-  width: 60px;
+@reference '../../styles.css';
+
+/* In the components layer, so utilities on the same element (lg:hidden, ml-auto) win */
+@layer components {
+  /* A link or menu button in the bar */
+  .nav-item {
+    @apply inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-color hover:bg-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500;
+  }
+
+  /* A row in the phone drawer: full width, tall enough to tap */
+  .drawer-item {
+    @apply flex min-h-11 w-full items-center px-4 text-left text-color hover:bg-emphasis focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500;
+  }
 }

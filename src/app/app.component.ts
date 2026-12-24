@@ -8,7 +8,6 @@ import { Bind } from 'primeng/bind';
 import { Toast } from 'primeng/toast';
 import { HeaderComponent } from './header/header.component';
 import { RouterOutlet } from '@angular/router';
-import { FooterComponent } from './footer/footer.component';
 import { RulesDialogComponent } from './rules/rules-dialog.component';
 
 @Component({
@@ -16,7 +15,7 @@ import { RulesDialogComponent } from './rules/rules-dialog.component';
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Bind, Toast, HeaderComponent, RouterOutlet, FooterComponent, RulesDialogComponent],
+  imports: [Bind, Toast, HeaderComponent, RouterOutlet, RulesDialogComponent],
 })
 export class AppComponent implements OnInit {
   title = 'APL Golf League';
