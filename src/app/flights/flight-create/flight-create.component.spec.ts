@@ -216,7 +216,7 @@ describe('FlightCreateComponent', () => {
         );
         expect(flightsService.createFlight).not.toHaveBeenCalled();
         expect(fixture.nativeElement.textContent).toContain(
-          'Signup stop date must be on or after the signup start date',
+          'Must be on or after the day sign-ups open',
         );
       });
 
@@ -281,6 +281,16 @@ describe('FlightCreateComponent', () => {
       expect(notifications.showError).not.toHaveBeenCalled();
       expect(router.navigate).not.toHaveBeenCalled();
       expect(component.isLoading()).toBe(false);
+    });
+
+    it('shows errors under their fields, with a count beside Save', () => {
+      component.onSubmit();
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('#name-error')?.textContent).toContain('Name is required');
+      expect(el.querySelector('#name')?.getAttribute('aria-describedby')).toBe('name-error');
+      expect(component.fixCount()).toMatch(/^\d+ things to fix$/);
+      expect(el.textContent).toContain(component.fixCount());
     });
 
     it('cancel returns home', () => {

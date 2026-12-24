@@ -290,6 +290,25 @@ test.describe('logged-in pages', () => {
     await settle(page);
     await expect(page).toHaveScreenshot('officer-dialog.png');
   });
+
+  test('flight form', async ({ page }) => {
+    await expectPage(page, '/flight/edit/1', 'flight-form');
+  });
+
+  test('tournament form', async ({ page }) => {
+    await expectPage(page, '/tournament/edit/1', 'tournament-form');
+  });
+
+  test('new flight with errors', async ({ page }) => {
+    await page.goto('/flight/create');
+    await settle(page);
+    await page.getByRole('button', { name: 'Create flight' }).locator('visible=true').click();
+    await expect(page.getByText(/things to fix/).locator('visible=true')).toBeVisible();
+    await page.locator('body').click({ position: { x: 1, y: 1 } }); // blur, no caret
+    await settle(page);
+    // Phones open the sections with errors, with Save fixed at the bottom
+    await expect(page).toHaveScreenshot('flight-form-errors.png');
+  });
 });
 
 /**
