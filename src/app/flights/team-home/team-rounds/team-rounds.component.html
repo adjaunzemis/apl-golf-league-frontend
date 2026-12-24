@@ -60,13 +60,12 @@
                   isHoleScoreAbovePar(round, holeNum) &&
                   isHoleScoreAtLeastTwoFromPar(round, holeNum)
                 "
-                [class.bg-blue-100]="
+                [class.eagle]="
                   isHoleScoreBelowPar(round, holeNum) &&
                   isHoleScoreAtLeastTwoFromPar(round, holeNum)
                 "
-                [class.text-blue-500]="isHoleScoreBelowPar(round, holeNum)"
               >
-                <span [class.text-blue-700]="isHoleScoreBelowPar(round, holeNum)">{{
+                <span [class.below-par]="isHoleScoreBelowPar(round, holeNum)">{{
                   getScoreForHole(round, holeNum)
                 }}</span>
               </div>
@@ -74,12 +73,12 @@
           }
           <td
             class="pr-0.5 pl-2 text-center font-semibold"
-            [class.text-blue-700]="isRoundScoreBelowPar(round)"
+            [class.below-par]="isRoundScoreBelowPar(round)"
           >
             {{ getRoundScore(round) }}
           </td>
           <td class="pr-1 text-center font-semibold">
-            (<span class="px-0.5" [class.text-blue-700]="isRoundScoreBelowPar(round)">{{
+            (<span class="px-0.5" [class.below-par]="isRoundScoreBelowPar(round)">{{
               getRoundScoreToPar(round)
             }}</span
             >)
