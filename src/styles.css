@@ -28,7 +28,8 @@ body {
 
 .course-logo {
   @apply mx-auto block rounded-border p-1 xl:block;
-  @apply dark:drop-shadow-[0_0_12px_rgba(255,255,255,0.6)];
+  /* A tight edge plus a wider glow, so logos with dark lettering stay readable */
+  @apply dark:[filter:drop-shadow(0_0_1px_#fff)_drop-shadow(0_0_4px_rgba(255,255,255,0.75))_drop-shadow(0_0_10px_rgba(255,255,255,0.5))];
 }
 
 @media print {

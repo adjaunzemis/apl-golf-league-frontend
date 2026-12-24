@@ -88,6 +88,7 @@ a:hover {
   cursor: pointer;
   transform: translateY(-3px);
   color: #125699;
+  @apply dark:text-primary-400;
 }
 
 .handicap-strokes {
@@ -131,7 +132,7 @@ a:hover {
 
 .circle {
   border-radius: 50%;
-  @apply border border-primary-400 dark:border-primary-600;
+  @apply border border-primary-400;
   @apply bg-primary-100 dark:bg-primary-900;
 }
 
@@ -142,13 +143,15 @@ a:hover {
 }
 
 .crosshatch {
+  --hatch: rgba(0, 0, 0, 0.2);
+  @apply dark:[--hatch:rgba(255,255,255,0.25)];
   background-image: linear-gradient(
     -45deg,
-    rgba(0, 0, 0, 0.2) 25%,
+    var(--hatch) 25%,
     transparent 25%,
     transparent 50%,
-    rgba(0, 0, 0, 0.2) 50%,
-    rgba(0, 0, 0, 0.2) 75%,
+    var(--hatch) 50%,
+    var(--hatch) 75%,
     transparent 75%,
     transparent
   );
@@ -156,6 +159,10 @@ a:hover {
 }
 
 @media print {
+  .crosshatch {
+    --hatch: rgba(0, 0, 0, 0.2);
+  }
+
   .black-dot {
     background-color: black;
     -webkit-print-color-adjust: exact;
