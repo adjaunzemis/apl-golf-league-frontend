@@ -1,7 +1,12 @@
 import type { Page } from '@playwright/test';
 
 import { expect, expectPage, settle, test } from './fixtures/test';
-import { LARGE_FLIGHT_ID, SMALL_FLIGHT_ID } from './fixtures/large-league';
+import {
+  LARGE_FLIGHT_ID,
+  SMALL_FLIGHT_ID,
+  PLAYOFF_FLIGHT_ID,
+  SMALL_PLAYOFF_FLIGHT_ID,
+} from './fixtures/large-league';
 
 /**
  * Full-page screenshots of the main pages, in every project of
@@ -79,10 +84,19 @@ test.describe('public pages', () => {
     });
   }
 
+  for (const [id, teams] of [
+    [PLAYOFF_FLIGHT_ID, 8],
+    [SMALL_PLAYOFF_FLIGHT_ID, 4],
+  ]) {
+    test(`playoffs with ${teams} teams`, async ({ page }) => {
+      await expectPage(page, `/flight?id=${id}`, `playoffs-${teams}-teams`);
+    });
+  }
+
   test('flights fit a laptop window without page scrolling', async ({ page, isMobile }) => {
     test.skip(isMobile, 'phones scroll');
     await page.setViewportSize({ width: 1440, height: 800 });
-    for (const id of [LARGE_FLIGHT_ID, SMALL_FLIGHT_ID]) {
+    for (const id of [LARGE_FLIGHT_ID, SMALL_FLIGHT_ID, PLAYOFF_FLIGHT_ID]) {
       await page.goto(`/flight?id=${id}`);
       await settle(page);
       const overflow = await page.evaluate(

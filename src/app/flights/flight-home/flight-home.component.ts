@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -29,6 +30,9 @@ import { isSignupOpen } from 'src/app/shared/signup-window';
 import { flightSchedule } from 'src/app/league-home/league-home';
 import { FlightsService } from '../flights.service';
 import { FlightMatchesComponent, MatchesView } from './flight-matches/flight-matches.component';
+import { PlayoffBracketComponent } from './playoff-bracket/playoff-bracket.component';
+import { playoffBracket } from './playoff-bracket/playoff-bracket';
+import { currentWeek } from './flight-home';
 import { FlightStandingsComponent } from './flight-standings/flight-standings.component';
 import { FlightStatisticsComponent } from './flight-statistics/flight-statistics.component';
 import { FlightSubstitutesComponent } from './flight-substitutes/flight-substitutes.component';
@@ -43,6 +47,7 @@ import { MatchScorecardDrawerComponent } from './match-scorecard-drawer/match-sc
   templateUrl: './flight-home.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NgTemplateOutlet,
     RouterLink,
     ButtonDirective,
     ButtonIcon,
@@ -61,6 +66,7 @@ import { MatchScorecardDrawerComponent } from './match-scorecard-drawer/match-sc
     FlightStatisticsComponent,
     FlightSubstitutesComponent,
     MatchScorecardDrawerComponent,
+    PlayoffBracketComponent,
   ],
 })
 export class FlightHomeComponent {
@@ -75,9 +81,17 @@ export class FlightHomeComponent {
   /** Playoff flights have no standings (#417 adds a bracket). False until known. */
   readonly isPlayoff = computed(() => !!this.info.value()?.name.toLowerCase().includes('playoff'));
 
+  /** A playoff flight leads with its bracket, in place of the standings (#417). */
   readonly tabs = computed<DashboardTab[]>(() => [
-    { value: 'matches', label: 'Matches' },
-    ...(this.isPlayoff() ? [] : [{ value: 'standings', label: 'Standings' }]),
+    ...(this.isPlayoff()
+      ? [
+          { value: 'bracket', label: 'Bracket' },
+          { value: 'matches', label: 'Matches' },
+        ]
+      : [
+          { value: 'matches', label: 'Matches' },
+          { value: 'standings', label: 'Standings' },
+        ]),
     { value: 'stats', label: 'Stats' },
     { value: 'info', label: 'Info' },
   ]);
@@ -108,9 +122,31 @@ export class FlightHomeComponent {
     const info = this.info.value();
     return info ? `${info.name} ${info.year}` : undefined;
   });
+  /** "Week 7 of 16", or for playoffs the round being played, e.g. "Semifinals". */
   readonly schedule = computed(() => {
     const info = this.info.value();
-    return info ? flightSchedule(info, this.today, this.locale) : '';
+    if (!info) {
+      return '';
+    }
+    if (this.isPlayoff()) {
+      const week = currentWeek(info, this.today);
+      return this.rounds()?.find((round) => round.week === week)?.name ?? '';
+    }
+    return flightSchedule(info, this.today, this.locale);
+  });
+  /** A playoff's rounds, once the flight and its matches have loaded. */
+  private readonly rounds = computed(() => {
+    const info = this.info.value();
+    const matches = this.matches.value();
+    return this.isPlayoff() && info && matches ? playoffBracket(info, matches) : undefined;
+  });
+  /** Each week's round name, for the matches panel. */
+  readonly roundNames = computed(() => {
+    const names: string[] = [];
+    for (const round of this.rounds() ?? []) {
+      names[round.week - 1] = round.name;
+    }
+    return names;
   });
   readonly details = computed(() => {
     const info = this.info.value();
