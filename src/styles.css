@@ -21,6 +21,11 @@
   }
 }
 
+/* The menu bar's height; app-dashboard fills the rest of the window (#390) */
+:root {
+  --app-header-height: 71px;
+}
+
 body {
   @apply bg-gray-100 transition-colors duration-200;
   @apply dark:bg-zinc-800;
