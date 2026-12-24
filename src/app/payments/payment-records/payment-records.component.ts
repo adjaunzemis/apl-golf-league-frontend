@@ -163,14 +163,24 @@ export class PaymentRecordsComponent {
     return payments ? paymentTotals(payments) : undefined;
   });
 
-  /** The list's title: "League dues" or "Spring Classic entry fees". */
-  readonly listTitle = computed(() =>
-    this.kind() === 'dues'
-      ? 'League dues'
-      : this.selectedTournament()
-        ? `${this.selectedTournament()?.name} entry fees`
-        : 'Entry fees',
-  );
+  /**
+   * The list's title, with how many it shows (#209): "League dues (40)", or "League dues (12 of
+   * 40)" when searched or filtered.
+   */
+  readonly listTitle = computed(() => {
+    const name =
+      this.kind() === 'dues'
+        ? 'League dues'
+        : this.selectedTournament()
+          ? `${this.selectedTournament()?.name} entry fees`
+          : 'Entry fees';
+    const all = this.payments()?.length;
+    if (all === undefined) {
+      return name;
+    }
+    const shown = this.visible().length;
+    return shown === all ? `${name} (${all})` : `${name} (${shown} of ${all})`;
+  });
 
   /** What failed for the list, with its retry; the first failure wins. */
   readonly loadError = computed(() => {

@@ -96,6 +96,9 @@
           >
             <ng-template #header>
               <tr class="sticky top-0 z-1 text-[0.8125rem] whitespace-nowrap [&>th]:font-medium">
+                <th class="w-10 text-right">
+                  <span aria-hidden="true">#</span><span class="sr-only">Row</span>
+                </th>
                 <th pSortableColumn="golfer_name">Name <p-sorticon field="golfer_name" /></th>
                 <th pSortableColumn="type">Type <p-sorticon field="type" /></th>
                 <th class="text-right" pSortableColumn="amount_due">
@@ -110,8 +113,10 @@
                 <th class="text-right"><span class="sr-only">Edit</span></th>
               </tr>
             </ng-template>
-            <ng-template #body let-payment>
+            <ng-template #body let-payment let-row="rowIndex">
               <tr>
+                <!-- In the sorted order, to count a group (#209) -->
+                <td class="text-right text-muted-color tabular-nums">{{ row + 1 }}</td>
                 <td class="font-medium">{{ payment.golfer_name }}</td>
                 <td>{{ payment.type }}</td>
                 <td class="text-right tabular-nums">{{ payment.amount_due | currency }}</td>
@@ -140,11 +145,11 @@
             </ng-template>
             <ng-template #emptymessage>
               <tr>
-                <td colspan="8">
+                <td colspan="9">
                   @if (!payments()) {
                     <app-table-skeleton
                       [rows]="10"
-                      [cols]="8"
+                      [cols]="9"
                       [header]="false"
                       label="Loading payments"
                     />

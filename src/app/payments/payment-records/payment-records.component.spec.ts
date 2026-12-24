@@ -128,6 +128,32 @@ describe('PaymentRecordsComponent', () => {
     expect(page.visible().map((p) => p.golfer_name)).toEqual(['Alex Carter']);
   });
 
+  it('numbers the rows in the sorted order and counts what the filters show (#209)', async () => {
+    const { harness, page, el } = await open('/payment-records');
+    dues.respond([
+      payment(1, 'Casey Morgan'),
+      payment(2, 'Alex Carter', { is_paid: true }),
+      payment(3, 'Blair Nguyen'),
+    ]);
+    harness.detectChanges();
+    expect(page.listTitle()).toBe('League dues (3)');
+    const rows = [...el.querySelectorAll('tbody tr')].map((tr) =>
+      [...tr.querySelectorAll('td')].slice(0, 2).map((td) => td.textContent?.trim()),
+    );
+    expect(rows).toEqual([
+      ['1', 'Alex Carter'],
+      ['2', 'Blair Nguyen'],
+      ['3', 'Casey Morgan'],
+    ]);
+
+    page.status.set('unpaid');
+    harness.detectChanges();
+    expect(page.listTitle()).toBe('League dues (2 of 3)');
+    expect(
+      [...el.querySelectorAll('tbody tr td:first-child')].map((td) => td.textContent?.trim()),
+    ).toEqual(['1', '2']);
+  });
+
   it('saves an edit, updates the row and closes the dialog', async () => {
     const { harness, page, el } = await open('/payment-records');
     dues.respond([payment(2, 'Casey Morgan')]);
