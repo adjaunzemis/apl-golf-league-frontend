@@ -1,282 +1,291 @@
-<div class="container mx-auto p-4">
-  <p-card header="Season Setup">
-    <p-tabs [value]="0">
-      <p-tablist>
-        <p-tab [value]="0">Manage Seasons</p-tab>
-        <p-tab [value]="1">Officers</p-tab>
-        <p-tab [value]="2">League Dues (Stub)</p-tab>
-      </p-tablist>
-      <p-tabpanels>
-        <p-tabpanel [value]="0">
-          <div class="flex flex-col gap-6 pt-4">
-            <!-- Create Season -->
-            <div
-              class="flex items-center gap-4 rounded-sm border bg-surface-50 p-4 dark:bg-surface-800"
-            >
-              <div class="flex flex-col gap-2">
-                <label for="newYear" class="font-bold">New Season Year</label>
-                <p-inputnumber
-                  [(ngModel)]="newSeasonYear"
-                  [useGrouping]="false"
-                  inputId="newYear"
-                  placeholder="Year"
-                ></p-inputnumber>
+<app-dashboard [tabs]="tabs">
+  <app-page-header title="Season setup">
+    @if (activeSeason(); as active) {
+      <p-tag severity="success" [value]="active.year + ' active'" />
+    }
+  </app-page-header>
+
+  <app-dashboard-column [weight]="4">
+    <app-panel title="Seasons" section="seasons">
+      <p-table
+        [dt]="compactTable"
+        [value]="seasons()"
+        [loading]="seasonList.loading() && seasons().length > 0"
+        dataKey="year"
+      >
+        <ng-template #header>
+          <tr class="text-[0.8125rem] whitespace-nowrap [&>th]:font-medium">
+            <th class="text-left">Year</th>
+            <th class="text-left">Status</th>
+            <th><span class="sr-only">Set active</span></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-season>
+          <tr class="pointer-coarse:h-11">
+            <td class="tabular-nums">{{ season.year }}</td>
+            <td>
+              <p-tag
+                [severity]="season.is_active ? 'success' : 'secondary'"
+                [value]="season.is_active ? 'Active' : 'Inactive'"
+              />
+            </td>
+            <td class="py-1 text-right">
+              @if (!season.is_active) {
+                <p-button
+                  label="Set active"
+                  severity="secondary"
+                  size="small"
+                  [ariaLabel]="'Make ' + season.year + ' the active season'"
+                  [disabled]="seasonList.loading()"
+                  (onClick)="onSetActiveSeason(season.year)"
+                />
+              }
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="3">
+              @if (seasonList.error()) {
+                <app-section-error message="Couldn't load seasons" (retry)="seasonList.retry()" />
+              } @else if (!seasonList.value()) {
+                <app-table-skeleton
+                  [rows]="4"
+                  [cols]="3"
+                  [header]="false"
+                  label="Loading seasons"
+                />
+              } @else {
+                <div class="p-4 text-center text-muted-color">No seasons yet.</div>
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      <form
+        class="flex flex-col gap-1 border-t border-surface px-4 py-3"
+        (ngSubmit)="onCreateSeason()"
+      >
+        <label class="text-sm font-medium" for="new-season-year">New season</label>
+        <div class="flex gap-2">
+          <p-inputnumber
+            class="flex-1"
+            inputId="new-season-year"
+            name="newSeasonYear"
+            [(ngModel)]="newSeasonYear"
+            [useGrouping]="false"
+            [min]="2000"
+            [max]="2100"
+            placeholder="Year"
+          />
+          <p-button
+            type="submit"
+            label="Create season"
+            [disabled]="!newSeasonYear || seasonExists"
+            [loading]="creatingSeason"
+          />
+        </div>
+        @if (seasonExists) {
+          <p class="text-sm text-red-600 dark:text-red-400" role="status">
+            {{ newSeasonYear }} already exists.
+          </p>
+        }
+      </form>
+    </app-panel>
+  </app-dashboard-column>
+
+  <app-dashboard-column [weight]="8">
+    <app-panel title="Officers" section="officers" fill>
+      <p-select
+        panelActions
+        ariaLabel="Officers for year"
+        [options]="seasons()"
+        [ngModel]="selectedYearForOfficers()"
+        (ngModelChange)="selectedYearForOfficers.set($event)"
+        optionLabel="year"
+        optionValue="year"
+        [loading]="seasonList.loading()"
+      />
+      <p-button panelActions label="Add officer" (onClick)="showAddOfficerDialog()" />
+
+      <p-table
+        [dt]="compactTable"
+        [value]="officers()"
+        [loading]="loadingOfficers() && officers().length > 0"
+        dataKey="id"
+      >
+        <ng-template #header>
+          <tr class="sticky top-0 z-1 text-[0.8125rem] whitespace-nowrap [&>th]:font-medium">
+            <th class="text-left">Name</th>
+            <th class="hidden text-left @md:table-cell">Committee</th>
+            <th class="hidden text-left @md:table-cell">Role</th>
+            <th class="hidden text-left @2xl:table-cell">Email</th>
+            <th class="w-0"><span class="sr-only">Edit</span></th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-officer>
+          <tr class="pointer-coarse:h-11">
+            <td>
+              <div class="font-medium">{{ officer.name }}</div>
+              <div class="text-xs text-muted-color @md:hidden">
+                {{ officer.role }}, {{ officer.committee }}
               </div>
+            </td>
+            <td class="hidden @md:table-cell">
+              <p-tag [value]="officer.committee" severity="secondary" />
+            </td>
+            <td class="hidden @md:table-cell">{{ officer.role }}</td>
+            <td class="hidden @2xl:table-cell">{{ officer.email }}</td>
+            <td class="py-1 text-right">
               <p-button
-                label="Create Season"
-                icon="pi pi-plus"
-                (onClick)="onCreateSeason()"
-                [loading]="seasonList.loading()"
-                class="mt-6"
-              ></p-button>
-            </div>
+                label="Edit"
+                [text]="true"
+                size="small"
+                [ariaLabel]="'Edit ' + officer.name"
+                (onClick)="showEditOfficerDialog(officer)"
+              />
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="5">
+              @if (officerList.error()) {
+                <app-section-error message="Couldn't load officers" (retry)="officerList.retry()" />
+              } @else if (loadingOfficers()) {
+                <app-table-skeleton
+                  [rows]="6"
+                  [cols]="4"
+                  [header]="false"
+                  label="Loading officers"
+                />
+              } @else {
+                <div class="p-4 text-center text-muted-color">No officers for this year.</div>
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </app-panel>
+  </app-dashboard-column>
+</app-dashboard>
 
-            <!-- Seasons List -->
-            <p-table
-              [value]="seasons()"
-              [loading]="seasonList.loading() && seasons().length > 0"
-              responsiveLayout="scroll"
-            >
-              <ng-template #header>
-                <tr>
-                  <th>Year</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </ng-template>
-              <ng-template #body let-season>
-                <tr>
-                  <td>{{ season.year }}</td>
-                  <td>
-                    @if (season.is_active) {
-                      <p-tag severity="success" value="Active"></p-tag>
-                    } @else {
-                      <p-tag severity="secondary" value="Inactive"></p-tag>
-                    }
-                  </td>
-                  <td>
-                    @if (!season.is_active) {
-                      <p-button
-                        label="Set Active"
-                        icon="pi pi-check"
-                        size="small"
-                        (onClick)="onSetActiveSeason(season.year)"
-                        [loading]="seasonList.loading()"
-                      >
-                      </p-button>
-                    }
-                  </td>
-                </tr>
-              </ng-template>
-              <ng-template #emptymessage>
-                <tr>
-                  <td colspan="3">
-                    @if (seasonList.error()) {
-                      <app-section-error
-                        message="Couldn't load seasons"
-                        (retry)="seasonList.retry()"
-                      />
-                    } @else if (!seasonList.value()) {
-                      <app-table-skeleton
-                        [rows]="4"
-                        [cols]="3"
-                        [header]="false"
-                        label="Loading seasons"
-                      />
-                    } @else {
-                      <div class="p-4 text-center">No seasons yet.</div>
-                    }
-                  </td>
-                </tr>
-              </ng-template>
-            </p-table>
-          </div>
-        </p-tabpanel>
-
-        <p-tabpanel [value]="1">
-          <div class="flex flex-col gap-4 pt-4">
-            <div class="flex items-center justify-between gap-4">
-              <div class="flex items-center gap-2">
-                <label for="officerYear" class="font-bold">Select Year:</label>
-                <p-select
-                  ariaLabel="Officer year"
-                  [options]="seasons()"
-                  [ngModel]="selectedYearForOfficers()"
-                  (ngModelChange)="selectedYearForOfficers.set($event)"
-                  optionLabel="year"
-                  optionValue="year"
-                  id="officerYear"
-                ></p-select>
-              </div>
-              <p-button
-                label="Add Officer"
-                icon="pi pi-plus"
-                (onClick)="showAddOfficerDialog()"
-              ></p-button>
-            </div>
-
-            <p-table
-              [value]="officers()"
-              [loading]="loadingOfficers() && officers().length > 0"
-              responsiveLayout="scroll"
-            >
-              <ng-template #header>
-                <tr>
-                  <th>Name</th>
-                  <th>Committee</th>
-                  <th>Role</th>
-                  <th>Contact</th>
-                  <th>Action</th>
-                </tr>
-              </ng-template>
-              <ng-template #body let-officer>
-                <tr>
-                  <td>{{ officer.name }}</td>
-                  <td>
-                    <p-tag [value]="officer.committee" severity="info"></p-tag>
-                  </td>
-                  <td>{{ officer.role }}</td>
-                  <td>
-                    <div class="text-xs">
-                      <div>{{ officer.email }}</div>
-                      <div>{{ officer.phone }}</div>
-                    </div>
-                  </td>
-                  <td>
-                    <p-button
-                      icon="pi pi-pencil"
-                      size="small"
-                      (onClick)="showEditOfficerDialog(officer)"
-                    ></p-button>
-                  </td>
-                </tr>
-              </ng-template>
-              <ng-template #emptymessage>
-                <tr>
-                  <td colspan="5">
-                    @if (officerList.error()) {
-                      <app-section-error
-                        message="Couldn't load officers"
-                        (retry)="officerList.retry()"
-                      />
-                    } @else if (loadingOfficers()) {
-                      <app-table-skeleton
-                        [rows]="4"
-                        [cols]="5"
-                        [header]="false"
-                        label="Loading officers"
-                      />
-                    } @else {
-                      <div class="p-4 text-center">No officers for this year.</div>
-                    }
-                  </td>
-                </tr>
-              </ng-template>
-            </p-table>
-          </div>
-        </p-tabpanel>
-
-        <p-tabpanel [value]="2">
-          <div class="flex flex-col gap-4 pt-4">
-            <p class="text-sm text-muted-color italic">
-              League Dues entries for the selected season (UI Stub)
-            </p>
-            <p-table [value]="leagueDues" responsiveLayout="scroll">
-              <ng-template #header>
-                <tr>
-                  <th>Dues Type</th>
-                  <th>Amount</th>
-                  <th>Action</th>
-                </tr>
-              </ng-template>
-              <ng-template #body let-due>
-                <tr>
-                  <td>{{ due.type }}</td>
-                  <td>{{ due.amount | currency }}</td>
-                  <td>
-                    <p-button
-                      icon="pi pi-pencil"
-                      label="Edit"
-                      size="small"
-                      [disabled]="true"
-                    ></p-button>
-                  </td>
-                </tr>
-              </ng-template>
-            </p-table>
-            <div class="mt-4">
-              <p-button label="Add Dues Entry" icon="pi pi-plus" [disabled]="true"></p-button>
-            </div>
-          </div>
-        </p-tabpanel>
-      </p-tabpanels>
-    </p-tabs>
-  </p-card>
-</div>
-
-<!-- Officer Dialog -->
 <p-dialog
   [(visible)]="displayOfficerDialog"
-  [header]="editingOfficer ? 'Edit Officer' : 'Add Officer'"
   [modal]="true"
-  [style]="{ width: '450px' }"
+  [draggable]="false"
+  [style]="{ width: '32rem' }"
+  [breakpoints]="{ '640px': '100vw' }"
+  styleClass="max-sm:h-dvh max-sm:max-h-dvh max-sm:rounded-none"
   appendTo="body"
 >
-  <div class="flex flex-col gap-4 py-2">
-    <div class="flex flex-col gap-1">
-      <label for="golfer" class="font-bold">Select Golfer</label>
+  <ng-template #header let-labelId="ariaLabelledBy">
+    <h2 class="text-xl font-semibold" [id]="labelId">
+      {{ editingOfficer ? 'Edit officer' : 'Add officer' }}
+    </h2>
+  </ng-template>
+
+  <form
+    id="officer-form"
+    class="grid grid-cols-1 gap-4 py-1 sm:grid-cols-2"
+    (ngSubmit)="onSaveOfficer()"
+  >
+    <div class="flex flex-col gap-1 sm:col-span-2">
+      <label class="text-sm font-medium" for="officer-golfer">Golfer</label>
       <p-select
+        inputId="officer-golfer"
         ariaLabel="Golfer"
+        name="golfer"
         [options]="golfers()"
         [(ngModel)]="newOfficer.golfer_id"
         optionLabel="name"
         optionValue="id"
-        id="golfer"
-        placeholder="Select a golfer"
+        placeholder="Choose a golfer"
         [filter]="true"
         filterBy="name"
         [showClear]="true"
-      ></p-select>
+        appendTo="body"
+      />
+    </div>
+
+    <div class="flex flex-col gap-1 sm:col-span-2">
+      <label class="text-sm font-medium" for="officer-name">Name, if not in the list</label>
+      <input
+        pInputText
+        id="officer-name"
+        name="name"
+        [(ngModel)]="newOfficer.name"
+        [disabled]="!!newOfficer.golfer_id"
+        autocomplete="off"
+      />
     </div>
 
     <div class="flex flex-col gap-1">
-      <label for="name" class="font-bold">Manual Name (if not in list)</label>
-      <input pInputText id="name" [(ngModel)]="newOfficer.name" />
-    </div>
-
-    <div class="flex flex-col gap-1">
-      <label for="committee" class="font-bold">Committee</label>
+      <label class="text-sm font-medium" for="officer-committee">Committee</label>
       <p-select
+        inputId="officer-committee"
         ariaLabel="Committee"
+        name="committee"
         [options]="committees"
         [(ngModel)]="newOfficer.committee"
-        id="committee"
-      ></p-select>
+        appendTo="body"
+      />
     </div>
 
     <div class="flex flex-col gap-1">
-      <label for="role" class="font-bold">Role</label>
-      <input pInputText id="role" [(ngModel)]="newOfficer.role" placeholder="e.g. President" />
+      <label class="text-sm font-medium" for="officer-role">Role</label>
+      <input
+        pInputText
+        id="officer-role"
+        name="role"
+        [(ngModel)]="newOfficer.role"
+        placeholder="e.g. President"
+        autocomplete="off"
+      />
     </div>
 
-    <div class="flex flex-col gap-1">
-      <label for="email" class="font-bold">Email</label>
-      <input pInputText id="email" [(ngModel)]="newOfficer.email" />
-    </div>
+    @if (!newOfficer.golfer_id) {
+      <div class="flex flex-col gap-1">
+        <label class="text-sm font-medium" for="officer-email">Email</label>
+        <input
+          pInputText
+          id="officer-email"
+          name="email"
+          type="email"
+          [(ngModel)]="newOfficer.email"
+        />
+      </div>
 
-    <div class="flex flex-col gap-1">
-      <label for="phone" class="font-bold">Phone</label>
-      <input pInputText id="phone" [(ngModel)]="newOfficer.phone" />
+      <div class="flex flex-col gap-1">
+        <label class="text-sm font-medium" for="officer-phone">Phone</label>
+        <input
+          pInputText
+          id="officer-phone"
+          name="phone"
+          type="tel"
+          [(ngModel)]="newOfficer.phone"
+        />
+      </div>
+    } @else {
+      <p class="text-sm text-muted-color sm:col-span-2">
+        Email and phone come from the golfer's record.
+      </p>
+    }
+
+    <div class="sm:col-span-2" role="status" aria-live="polite">
+      @if (officerErrors.length > 0 && officerTouched) {
+        <ul class="text-sm text-red-600 dark:text-red-400">
+          @for (error of officerErrors; track error) {
+            <li>{{ error }}</li>
+          }
+        </ul>
+      }
     </div>
-  </div>
+  </form>
 
   <ng-template #footer>
-    <p-button
-      label="Cancel"
-      icon="pi pi-times"
-      (onClick)="displayOfficerDialog = false"
-      class="p-button-text"
-    ></p-button>
-    <p-button label="Save" icon="pi pi-check" (onClick)="onSaveOfficer()"></p-button>
+    <p-button label="Cancel" severity="secondary" (onClick)="displayOfficerDialog = false" />
+    <p-button type="submit" form="officer-form" label="Save" [loading]="savingOfficer" />
   </ng-template>
 </p-dialog>

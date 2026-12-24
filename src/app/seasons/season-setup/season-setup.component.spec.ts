@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { SeasonSetupComponent } from './season-setup.component';
@@ -61,6 +62,7 @@ describe('SeasonSetupComponent', () => {
     TestBed.configureTestingModule({
       imports: [SeasonSetupComponent],
       providers: [
+        provideRouter([]),
         { provide: SeasonsService, useValue: seasonsService },
         {
           provide: OfficersService,
@@ -99,6 +101,14 @@ describe('SeasonSetupComponent', () => {
       expect(seasonsService.getSeasons).toHaveBeenCalledTimes(1);
     });
 
+    it('does not create a season that already exists, and says so', () => {
+      component.newSeasonYear = 2026;
+      fixture.detectChanges();
+      component.onCreateSeason();
+      expect(seasonsService.createSeason).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.textContent).toContain('2026 already exists.');
+    });
+
     it('does not create a season without a year', () => {
       component.newSeasonYear = 0;
       component.onCreateSeason();
@@ -133,15 +143,20 @@ describe('SeasonSetupComponent', () => {
     it.each<[Partial<Officer>, string]>([
       [{ name: 'Sam' }, 'no role'],
       [{ role: 'President' }, 'no name or golfer'],
-    ])('rejects an officer with %j (%s)', (officer) => {
+    ])('rejects an officer with %j (%s) and says what is missing', async (officer) => {
       component.showAddOfficerDialog();
       Object.assign(component.newOfficer, officer);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(document.body.textContent).not.toContain('Enter a role.'); // not before Save
+
       component.onSaveOfficer();
-      expect(notifications.showError).toHaveBeenCalledWith(
-        'Error',
-        'Please fill in required fields',
-      );
+      fixture.detectChanges();
       expect(officersService.createOfficer).not.toHaveBeenCalled();
+      expect(component.officerErrors.length).toBe(1);
+      expect(document.body.querySelector('[aria-live="polite"]')?.textContent).toContain(
+        component.officerErrors[0],
+      );
     });
 
     it("fills a linked golfer's contact details and creates the officer", () => {
