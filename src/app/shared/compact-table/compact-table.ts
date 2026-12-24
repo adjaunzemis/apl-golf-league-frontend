@@ -99,3 +99,27 @@ export function headerClass<T>(column: CompactColumn<T>): string {
 export function cellText<T>(column: CompactColumn<T>, row: T): string {
   return column.format ? column.format(row) : String(row[column.field] ?? '');
 }
+
+/**
+ * For a row that opens something: a click anywhere on it clicks the row's real link, marked
+ * `data-row-link`, so the link is what keyboards, screen readers and "open in new tab" use.
+ * Clicks on the row's other links and buttons, and text selection, are left alone.
+ *
+ * ```html
+ * <tr class="cursor-pointer hover:bg-emphasis pointer-coarse:h-11" (click)="clickRowLink($event)">
+ *   <td><a data-row-link routerLink="/flight" [queryParams]="{ id: flight.id }">...</a></td>
+ * ```
+ */
+export function clickRowLink(event: MouseEvent): void {
+  const target = event.target;
+  if (!(target instanceof Element) || target.closest('a, button, input, select, textarea')) {
+    return;
+  }
+  if (window.getSelection()?.toString()) {
+    return;
+  }
+  const row = event.currentTarget;
+  if (row instanceof HTMLElement) {
+    row.querySelector<HTMLElement>('[data-row-link]')?.click();
+  }
+}

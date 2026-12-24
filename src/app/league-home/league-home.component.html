@@ -1,73 +1,171 @@
-<div class="grid grid-cols-12 place-items-stretch gap-4 p-4">
-  <!-- Row 1 -->
-  <div class="hidden md:col-span-1 md:block xl:col-span-2"></div>
-  <div class="col-span-2 flex items-end justify-start">
-    <p-card>
-      <div class="flex items-center">
-        <span class="text-lg font-semibold">Season</span>
-        <div class="mx-auto"></div>
-        @if (seasons.error()) {
-          <app-section-error message="Couldn't load seasons" (retry)="seasons.retry()" />
-        } @else {
-          <p-select
-            ariaLabel="Season"
-            class="ml-4 text-center ring-1"
-            [options]="seasons.value() ?? []"
-            [loading]="seasons.loading()"
-            [ngModel]="selectedSeason()"
-            (ngModelChange)="selectSeason($event)"
-            optionLabel="year"
-            placeholder="Season"
-          >
-            <ng-template #selectedItem let-selectedOption>
-              @if (selectedOption) {
-                <div class="flex items-center gap-2">
-                  <span>{{ selectedOption.year }}</span>
-                  @if (selectedOption.is_active) {
-                    <p-tag value="Active" severity="info" />
-                  }
-                </div>
-              }
-            </ng-template>
-            <ng-template let-option #item>
+<app-dashboard [tabs]="tabs">
+  <app-page-header title="APL Golf League">
+    <ng-container pageActions>
+      @if (seasons.error()) {
+        <app-section-error message="Couldn't load seasons" (retry)="seasons.retry()" />
+      } @else {
+        <p-select
+          ariaLabel="Season"
+          [options]="seasons.value() ?? []"
+          [loading]="seasons.loading()"
+          [ngModel]="selectedSeason()"
+          (ngModelChange)="selectSeason($event)"
+          optionLabel="year"
+          placeholder="Season"
+        >
+          <ng-template #selectedItem let-selectedOption>
+            @if (selectedOption) {
               <div class="flex items-center gap-2">
-                <span>{{ option.year }}</span>
-                @if (option.is_active) {
-                  <p-tag value="Active" severity="info" />
+                <span>{{ selectedOption.year }} season</span>
+                @if (!selectedOption.is_active) {
+                  <span class="sr-only">(not the active season)</span>
                 }
               </div>
-            </ng-template>
-          </p-select>
+            }
+          </ng-template>
+          <ng-template let-option #item>
+            <div class="flex items-center gap-2">
+              <span>{{ option.year }}</span>
+              @if (option.is_active) {
+                <p-tag value="Active" severity="info" />
+              }
+            </div>
+          </ng-template>
+        </p-select>
+      }
+      <a
+        pButton
+        class="m-0 max-lg:hidden"
+        routerLink="."
+        [queryParams]="{ rules: 'overview' }"
+        queryParamsHandling="merge"
+      >
+        <span pButtonLabel>Rules and bylaws</span>
+      </a>
+      <app-officers-popover class="max-lg:hidden" [season]="selectedSeason()" />
+      <a pButton class="m-0 max-lg:hidden" [href]="agreement">
+        <span pButtonLabel>Participation agreement</span>
+      </a>
+    </ng-container>
+  </app-page-header>
+
+  <app-dashboard-column>
+    <app-panel title="Flights" section="home">
+      <ng-container panelActions>
+        @if (canEditFlights()) {
+          <a pButton class="m-0" routerLink="/flight/create">
+            <i pButtonIcon class="pi pi-plus"></i>
+            <span pButtonLabel>Create</span>
+          </a>
         }
-      </div>
-    </p-card>
-  </div>
-  <app-announcements-dashboard class="hidden md:col-span-6 md:block xl:col-span-4" />
-  <div class="col-span-10 md:col-span-2"></div>
-  <div class="hidden md:col-span-1 md:block xl:col-span-2"></div>
+        @if (secretariesEmail(); as email) {
+          <a pButton class="m-0" [href]="'mailto:' + email">
+            <span pButtonLabel>Email secretaries</span>
+          </a>
+        }
+      </ng-container>
+      <app-league-flights
+        [flights]="flights()"
+        [error]="flightList.error()"
+        [canEdit]="canEditFlights()"
+        [showYear]="pastSeason()"
+        [today]="today"
+        (retry)="flightList.retry()"
+      />
+    </app-panel>
 
-  <!-- Row 2 -->
-  <div class="hidden md:col-span-1 md:block xl:col-span-2"></div>
-  <app-flights-dashboard
-    class="col-span-12 md:col-span-5 xl:col-span-4"
-    [season]="selectedSeason()"
-  />
-  <app-tournaments-dashboard
-    class="col-span-12 md:col-span-5 xl:col-span-4"
-    [season]="selectedSeason()"
-  />
-  <div class="hidden md:col-span-1 md:block xl:col-span-2"></div>
+    <app-panel class="lg:hidden" title="Next tournament" section="home">
+      @if (tournamentList.error()) {
+        <app-section-error message="Couldn't load tournaments" (retry)="tournamentList.retry()" />
+      } @else if (!tournaments()) {
+        <div
+          class="flex items-center gap-3 px-4 pb-3"
+          role="status"
+          aria-busy="true"
+          aria-label="Loading tournaments"
+        >
+          <p-skeleton size="2.5rem" />
+          <p-skeleton width="12rem" height="2.5rem" />
+        </div>
+      } @else if (next(); as next) {
+        <div class="flex items-center gap-3 px-4 pb-3">
+          <div class="w-12 shrink-0">
+            @if (next.logo_url) {
+              <img
+                class="course-logo h-10 object-contain"
+                [src]="'assets/' + next.logo_url"
+                alt=""
+              />
+            }
+          </div>
+          <div class="min-w-0 flex-1">
+            <a
+              class="font-semibold text-primary hover:underline"
+              routerLink="/tournament"
+              [queryParams]="{ id: next.id }"
+            >
+              {{ next.name }}
+            </a>
+            <div class="text-sm text-muted-color">
+              {{ next.date ? (next.date | date: 'EEE, MMMM d, h:mm a' : 'ET') : 'Date TBD' }}
+            </div>
+          </div>
+          @if (nextSignupOpen()) {
+            <a pButton class="m-0" routerLink="/tournament-signup">
+              <span pButtonLabel>Sign up</span>
+            </a>
+          }
+        </div>
+      } @else {
+        <p class="px-4 pb-3 text-sm text-muted-color">No more tournaments this season.</p>
+      }
+    </app-panel>
+  </app-dashboard-column>
 
-  <!-- Row 3 -->
-  <div class="hidden md:col-span-1 md:block xl:col-span-3"></div>
-  <app-rules-dashboard class="col-span-12 md:col-span-10 xl:col-span-6" />
-  <div class="hidden md:col-span-1 md:block xl:col-span-3"></div>
+  <app-dashboard-column>
+    <app-panel title="Tournaments" section="tournaments">
+      <ng-container panelActions>
+        @if (canEditTournaments()) {
+          <a pButton class="m-0" routerLink="/tournament/create">
+            <i pButtonIcon class="pi pi-plus"></i>
+            <span pButtonLabel>Create</span>
+          </a>
+        }
+        @if (organizersEmail(); as email) {
+          <a pButton class="m-0" [href]="'mailto:' + email">
+            <span pButtonLabel>Email organizers</span>
+          </a>
+        }
+      </ng-container>
+      <app-league-tournaments
+        [tournaments]="tournaments()"
+        [error]="tournamentList.error()"
+        [canEdit]="canEditTournaments()"
+        [showYear]="pastSeason()"
+        [today]="today"
+        (retry)="tournamentList.retry()"
+      />
+    </app-panel>
 
-  <!-- Row 4 -->
-  <div class="hidden md:col-span-1 md:block xl:col-span-3"></div>
-  <app-officers-dashboard
-    class="col-span-12 md:col-span-10 xl:col-span-6"
-    [season]="selectedSeason()"
-  />
-  <div class="hidden md:col-span-1 md:block xl:col-span-3"></div>
-</div>
+    <!-- Phones: the header's Rules and Officers buttons become the Rules tab -->
+    <app-panel class="lg:hidden" [title]="officers.title()" section="rules">
+      @if (officers.emailAll(); as email) {
+        <a panelActions class="text-sm text-primary hover:underline" [href]="'mailto:' + email">
+          Email all
+        </a>
+      }
+      <app-officers-list #officers [season]="selectedSeason()" />
+    </app-panel>
+
+    <app-panel class="lg:hidden" title="Rules and bylaws" section="rules">
+      <a panelActions class="text-sm text-primary hover:underline" [href]="agreement">
+        Participation agreement
+      </a>
+      <p class="px-4 pb-2 text-sm text-muted-color">Last updated {{ rulesUpdated }}</p>
+      <h3 class="border-t border-surface px-4 pt-3 pb-1 font-semibold">Rules</h3>
+      <app-rules-accordion [sections]="rules" />
+      <h3 class="px-4 pt-4 pb-1 font-semibold">Bylaws</h3>
+      <app-rules-accordion class="pb-2" [sections]="bylaws" />
+    </app-panel>
+  </app-dashboard-column>
+</app-dashboard>

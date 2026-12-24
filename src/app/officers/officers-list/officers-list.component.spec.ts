@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { OfficersPopoverComponent } from './officers-popover.component';
+import { OfficersListComponent } from './officers-list.component';
 import { OfficersService } from '../officers.service';
 import { Committee, Officer } from 'src/app/shared/officer.model';
 import { FakeRequestState, fakeRequestState } from 'src/app/testing/component-testing';
@@ -15,20 +15,20 @@ const officer = (name: string, role: string, year = 2026, committee = Committee.
     email: `${name.split(' ')[0]}@example.com`,
   }) as Officer;
 
-describe('OfficersPopoverComponent', () => {
-  let fixture: ComponentFixture<OfficersPopoverComponent>;
+describe('OfficersListComponent', () => {
+  let fixture: ComponentFixture<OfficersListComponent>;
   let state: FakeRequestState<Officer[]>;
-  let getOfficersList: ReturnType<typeof vi.fn>;
+  let ensureOfficersList: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     state = fakeRequestState<Officer[]>();
-    getOfficersList = vi.fn();
+    ensureOfficersList = vi.fn();
     TestBed.configureTestingModule({
       providers: [
-        { provide: OfficersService, useValue: { officers: state.state, getOfficersList } },
+        { provide: OfficersService, useValue: { officers: state.state, ensureOfficersList } },
       ],
     });
-    fixture = TestBed.createComponent(OfficersPopoverComponent);
+    fixture = TestBed.createComponent(OfficersListComponent);
     fixture.componentRef.setInput('season', { year: 2026, is_active: true });
     fixture.detectChanges();
   });
@@ -41,7 +41,7 @@ describe('OfficersPopoverComponent', () => {
     };
 
   it('loads the season’s officers', () => {
-    expect(getOfficersList).toHaveBeenCalledWith(2026);
+    expect(ensureOfficersList).toHaveBeenCalledWith(2026);
     expect(component().title()).toBe('2026 officers');
   });
 
