@@ -1,6 +1,6 @@
 # Dashboard redesign mockups
 
-Design reference for the dashboard redesign ([#387](https://github.com/adjaunzemis/apl-golf-league-frontend/issues/387)). It covers every page and dialog on the site. Each image shows the laptop size (1440×800) and, where there are any, the phone sizes (390×844).
+Design reference for the dashboard redesign ([#387](https://github.com/adjaunzemis/apl-golf-league-frontend/issues/387)) and the scorecard approval feature ([#419](https://github.com/adjaunzemis/apl-golf-league-frontend/issues/419)). It covers every page and dialog on the site. Each image shows the laptop size (1440×800) and, where there are any, the phone sizes (390×844).
 
 - **Purple tags** name the PrimeNG component each part would use. They are not part of the design.
 - **Dashed panels** are later phases.
@@ -70,6 +70,16 @@ Pages that aren't shown here should follow the same patterns:
 - [Login](#login) (#416)
 - [Manage users](#manage-users) (#416)
 - [Maintenance](#maintenance) (#416)
+
+**Score approval** (new feature, #419)
+
+- [A golfer submits a card](#a-golfer-submits-a-card) (#420)
+- [Until it is approved, everyone else sees](#until-it-is-approved-everyone-else-sees) (#420)
+- [A secretary reviews a flight match](#a-secretary-reviews-a-flight-match) (#421)
+- [A card is sent back](#a-card-is-sent-back) (#421)
+- [An organizer reviews a tournament](#an-organizer-reviews-a-tournament) (#421)
+- [A golfer contests a card](#a-golfer-contests-a-card) (#422)
+- [A secretary decides](#a-secretary-decides) (#422)
 
 ## Flight page
 
@@ -406,3 +416,59 @@ Issue: [#416](https://github.com/adjaunzemis/apl-golf-league-frontend/issues/416
 ![Maintenance, light mode](maintenance-light.png)
 
 ![Maintenance, dark mode](maintenance-dark.png)
+
+## A golfer submits a card
+
+Issue: [#420](https://github.com/adjaunzemis/apl-golf-league-frontend/issues/420)
+
+![A golfer submits a card, light mode](approval-submit-light.png)
+
+![A golfer submits a card, dark mode](approval-submit-dark.png)
+
+## Until it is approved, everyone else sees
+
+Issue: [#420](https://github.com/adjaunzemis/apl-golf-league-frontend/issues/420)
+
+![Until it is approved, everyone else sees, light mode](approval-pending-light.png)
+
+![Until it is approved, everyone else sees, dark mode](approval-pending-dark.png)
+
+## A secretary reviews a flight match
+
+Issue: [#421](https://github.com/adjaunzemis/apl-golf-league-frontend/issues/421)
+
+![A secretary reviews a flight match, light mode](approval-review-light.png)
+
+![A secretary reviews a flight match, dark mode](approval-review-dark.png)
+
+## A card is sent back
+
+Issue: [#421](https://github.com/adjaunzemis/apl-golf-league-frontend/issues/421)
+
+![A card is sent back, light mode](approval-send-back-light.png)
+
+![A card is sent back, dark mode](approval-send-back-dark.png)
+
+## An organizer reviews a tournament
+
+Issue: [#421](https://github.com/adjaunzemis/apl-golf-league-frontend/issues/421)
+
+![An organizer reviews a tournament, light mode](approval-tournament-light.png)
+
+![An organizer reviews a tournament, dark mode](approval-tournament-dark.png)
+
+## A golfer contests a card
+
+Issue: [#422](https://github.com/adjaunzemis/apl-golf-league-frontend/issues/422)
+
+![A golfer contests a card, light mode](contest-report-light.png)
+
+![A golfer contests a card, dark mode](contest-report-dark.png)
+
+## A secretary decides
+
+Issue: [#422](https://github.com/adjaunzemis/apl-golf-league-frontend/issues/422)
+
+![A secretary decides, light mode](contest-review-light.png)
+
+![A secretary decides, dark mode](contest-review-dark.png)
