@@ -40,10 +40,14 @@ describe('GolferRegistrationService', () => {
 
   it('opens the new-golfer dialog', async () => {
     await service.open();
-    expect(dialogService.open).toHaveBeenCalledWith(GolferCreateComponent, {
-      width: '300px',
-      modal: true,
-    });
+    expect(dialogService.open).toHaveBeenCalledWith(
+      GolferCreateComponent,
+      expect.objectContaining({
+        header: 'Register golfer',
+        modal: true,
+        breakpoints: { '640px': '100vw' },
+      }),
+    );
   });
 
   it('creates the golfer from the dialog result and refreshes the golfer list', async () => {

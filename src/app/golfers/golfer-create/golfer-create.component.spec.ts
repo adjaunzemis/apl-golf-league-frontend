@@ -51,8 +51,9 @@ describe('GolferCreateComponent', () => {
     expect(component.newGolferFormGroup.controls.nameControl.hasError(error)).toBe(true);
   });
 
-  it('disables Submit until the form is valid', () => {
-    const submit = (): HTMLButtonElement => fixture.nativeElement.querySelector('button');
+  it('disables Register until the form is valid', () => {
+    const submit = (): HTMLButtonElement =>
+      fixture.nativeElement.querySelector('button[type="submit"]');
     expect(submit().disabled).toBe(true);
     fill({});
     fixture.detectChanges();

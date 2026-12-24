@@ -1,60 +1,86 @@
-<div class="p-4">
-  <span class="text-2xl font-semibold">Register Golfer</span>
-
-  <div class="flex w-full flex-2 flex-col items-center gap-4 p-4" [formGroup]="newGolferFormGroup">
-    <div>
-      <p-floatlabel variant="on">
-        <input pInputText id="name" formControlName="nameControl" />
-        <label for="name">Name</label>
-      </p-floatlabel>
-      @let name = newGolferFormGroup.controls.nameControl;
+<form [class]="formDialogBody" [formGroup]="newGolferFormGroup" (ngSubmit)="onSubmit()" novalidate>
+  @let name = newGolferFormGroup.controls.nameControl;
+  <div class="flex flex-col gap-1">
+    <label class="text-sm font-medium" for="golfer-name">Name</label>
+    <input
+      pInputText
+      id="golfer-name"
+      formControlName="nameControl"
+      autocomplete="name"
+      aria-describedby="golfer-name-error"
+      [attr.aria-invalid]="name.touched && name.invalid"
+    />
+    <small id="golfer-name-error" class="text-sm text-red-600 dark:text-red-400" aria-live="polite">
       @if (name.touched && name.invalid) {
-        <small class="mt-1 block text-red-500">
-          @if (name.hasError('required')) {
-            Name is required.
-          } @else if (name.hasError('pattern')) {
-            Letters, numbers, spaces, hyphens and apostrophes only.
-          } @else {
-            Name must be 3–25 characters.
-          }
-        </small>
+        @if (name.hasError('required')) {
+          Name is required.
+        } @else if (name.hasError('pattern')) {
+          Letters, numbers, spaces, hyphens and apostrophes only.
+        } @else {
+          Name must be 3–25 characters.
+        }
       }
-    </div>
+    </small>
+  </div>
 
-    <p-floatlabel variant="on">
-      <p-select
-        ariaLabel="Affiliation"
-        class="w-full"
-        id="affiliation"
-        [options]="affiliationOptions"
-        formControlName="affiliationControl"
-      />
-      <label for="affiliation">Affiliation</label>
-    </p-floatlabel>
+  <div class="flex flex-col gap-1">
+    <label class="text-sm font-medium" for="golfer-affiliation">Affiliation</label>
+    <p-select
+      inputId="golfer-affiliation"
+      ariaLabel="Affiliation"
+      [options]="affiliationOptions"
+      formControlName="affiliationControl"
+      appendTo="body"
+    />
+  </div>
 
-    <div>
-      <p-floatlabel variant="on">
-        <input pInputText id="email" formControlName="emailControl" />
-        <label for="email">Email</label>
-      </p-floatlabel>
-      @let email = newGolferFormGroup.controls.emailControl;
+  @let email = newGolferFormGroup.controls.emailControl;
+  <div class="flex flex-col gap-1">
+    <label class="text-sm font-medium" for="golfer-email">Email</label>
+    <input
+      pInputText
+      id="golfer-email"
+      type="email"
+      formControlName="emailControl"
+      autocomplete="email"
+      aria-describedby="golfer-email-error"
+      [attr.aria-invalid]="email.touched && email.invalid"
+    />
+    <small
+      id="golfer-email-error"
+      class="text-sm text-red-600 dark:text-red-400"
+      aria-live="polite"
+    >
       @if (email.touched && email.invalid) {
-        <small class="mt-1 block text-red-500">
-          {{ email.hasError('required') ? 'Email is required.' : 'Enter a valid email address.' }}
-        </small>
+        {{ email.hasError('required') ? 'Email is required.' : 'Enter a valid email address.' }}
       }
-    </div>
-
-    <p-floatlabel variant="on">
-      <input pInputText id="phone" formControlName="phoneControl" autocomplete="off" />
-      <label for="phone">Phone (optional)</label>
-    </p-floatlabel>
+    </small>
   </div>
 
-  <div class="flex flex-row justify-around">
-    <p-button class="font-semibold" [disabled]="newGolferFormGroup.invalid" (click)="onSubmit()">
-      Submit
-    </p-button>
-    <p-button class="font-semibold" (click)="onCancel()">Cancel</p-button>
+  <div class="flex flex-col gap-1">
+    <label class="text-sm font-medium" for="golfer-phone">Phone (optional)</label>
+    <input
+      pInputText
+      id="golfer-phone"
+      type="tel"
+      formControlName="phoneControl"
+      autocomplete="tel"
+    />
   </div>
-</div>
+
+  <div [class]="formDialogActions">
+    <p-button
+      label="Cancel"
+      severity="secondary"
+      type="button"
+      styleClass="mx-0"
+      (onClick)="onCancel()"
+    />
+    <p-button
+      label="Register"
+      type="submit"
+      styleClass="mx-0"
+      [disabled]="newGolferFormGroup.invalid"
+    />
+  </div>
+</form>

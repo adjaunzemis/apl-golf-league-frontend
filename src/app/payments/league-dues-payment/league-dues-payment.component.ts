@@ -1,6 +1,7 @@
-import { DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { ButtonModule } from 'primeng/button';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SkeletonModule } from 'primeng/skeleton';
 import { SelectModule } from 'primeng/select';
 import {
@@ -42,6 +43,7 @@ import { retryFailed } from 'src/app/shared/request-state';
 import { PayPalNamespace } from '../paypal.model';
 import { isDuplicateGolferRow, uniqueGolfersValidator } from '../payment-validation';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
+import { formDialogActions, formDialogBody } from 'src/app/shared/form-dialog/form-dialog';
 
 declare let paypal: PayPalNamespace;
 
@@ -55,10 +57,11 @@ import { LoggerService } from 'src/app/shared/logger.service';
 @Component({
   selector: 'app-league-dues-payment',
   templateUrl: './league-dues-payment.component.html',
-  styleUrl: './league-dues-payment.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CurrencyPipe,
     DecimalPipe,
+    ProgressSpinnerModule,
     ReactiveFormsModule,
     AutoCompleteModule,
     ButtonModule,
@@ -69,6 +72,8 @@ import { LoggerService } from 'src/app/shared/logger.service';
 })
 export class LeagueDuesPaymentComponent implements OnInit {
   private log = inject(LoggerService).scoped('LeagueDuesPaymentComponent');
+  protected readonly formDialogBody = formDialogBody;
+  protected readonly formDialogActions = formDialogActions;
   readonly paypalElement = viewChild.required<ElementRef>('paypal');
 
   public ref = inject(DynamicDialogRef);
@@ -334,6 +339,12 @@ export class LeagueDuesPaymentComponent implements OnInit {
       }
     }
     return total;
+  }
+
+  /** What row `idx` costs, by its dues type, shown beside it; 0 until a type is chosen. */
+  rowAmount(idx: number): number {
+    const type = this.getGolferPaymentsArray().at(idx)?.get('type')?.value;
+    return type === 'Flight Dues' || type === 'Tournament-Only Dues' ? this.duesAmount(type) : 0;
   }
 
   getGolferPaymentsArray(): FormArray<GolferPaymentForm> {

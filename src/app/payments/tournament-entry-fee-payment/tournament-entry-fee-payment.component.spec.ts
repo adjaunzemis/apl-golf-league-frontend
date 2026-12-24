@@ -194,6 +194,14 @@ describe('TournamentEntryFeePaymentComponent', () => {
       row(0).controls.golfer.setValue('Alice');
       expect(component.getPaymentTotalAmount()).toBe(40);
     });
+
+    it("shows each row's fee beside it", () => {
+      expect(component.rowAmount(0)).toBe(0); // no tournament yet
+      chooseTournament();
+      component.addNewGolferPaymentForm();
+      row(1).setValue({ golfer: 'Bob', type: 'Non-Member Fee' });
+      expect([component.rowAmount(0), component.rowAmount(1)]).toEqual([40, 60]);
+    });
   });
 
   describe('PayPal buttons', () => {

@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { DialogService } from 'primeng/dynamicdialog';
+import { formDialogConfig } from '../shared/form-dialog/form-dialog';
 
 import { GolfersService } from './golfers.service';
 import { NotificationService } from '../notifications/notification.service';
@@ -20,10 +21,10 @@ export class GolferRegistrationService {
 
   async open(): Promise<void> {
     const { GolferCreateComponent } = await import('./golfer-create/golfer-create.component');
-    const dialogRef = this.dialogService.open(GolferCreateComponent, {
-      width: '300px',
-      modal: true,
-    });
+    const dialogRef = this.dialogService.open(
+      GolferCreateComponent,
+      formDialogConfig('Register golfer', '30rem'),
+    );
     dialogRef?.onClose.subscribe((golferData) => {
       if (golferData === null || golferData === undefined) {
         return; // cancelled

@@ -1,6 +1,7 @@
 import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MenuItem } from 'primeng/api';
 import { DialogService } from 'primeng/dynamicdialog';
+import { formDialogConfig } from '../shared/form-dialog/form-dialog';
 
 import { AuthService } from '../auth/auth.service';
 import { NotificationService } from '../notifications/notification.service';
@@ -183,28 +184,15 @@ export class HeaderComponent {
   async onPayDues(): Promise<void> {
     const { LeagueDuesPaymentComponent } =
       await import('../payments/league-dues-payment/league-dues-payment.component');
-    this.dialogService.open(LeagueDuesPaymentComponent, {
-      header: 'Pay League Dues',
-      width: 'auto',
-      modal: true,
-      breakpoints: {
-        '960px': '75vw',
-        '640px': '90vw',
-      },
-    });
+    this.dialogService.open(LeagueDuesPaymentComponent, formDialogConfig('Pay league dues'));
   }
 
   async onPayEntryFees(): Promise<void> {
     const { TournamentEntryFeePaymentComponent } =
       await import('../payments/tournament-entry-fee-payment/tournament-entry-fee-payment.component');
-    this.dialogService.open(TournamentEntryFeePaymentComponent, {
-      header: 'Pay Tournament Entry Fees',
-      width: 'auto',
-      modal: true,
-      breakpoints: {
-        '960px': '75vw',
-        '640px': '90vw',
-      },
-    });
+    this.dialogService.open(
+      TournamentEntryFeePaymentComponent,
+      formDialogConfig('Pay tournament entry fees'),
+    );
   }
 }
