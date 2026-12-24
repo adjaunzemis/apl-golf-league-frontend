@@ -35,7 +35,7 @@ export class TournamentInfoComponent {
     }
     const modes: string[] = [];
 
-    if (info.scramble) {
+    if (info.shotgun) {
       modes.push('Shotgun');
     }
     if (info.scramble) {
