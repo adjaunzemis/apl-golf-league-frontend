@@ -121,6 +121,17 @@ describe('SignupsComponent', () => {
   const url = () => TestBed.inject(Router).url;
   const busy = (label: string) => el().querySelector(`[aria-busy="true"][aria-label="${label}"]`);
 
+  /** The names of the page's button groups, from their `aria-labelledby`. */
+  const groupNames = (root: HTMLElement) =>
+    [...root.querySelectorAll('[role="group"]')].map(
+      (group) => root.querySelector(`#${group.getAttribute('aria-labelledby')}`)?.textContent,
+    );
+
+  it('names the Tournaments / Flights picker', async () => {
+    await open('/signups');
+    expect(groupNames(el())).toContain('Sign up for');
+  });
+
   it('loads the active season\u2019s flights and tournaments and shows tournaments first', async () => {
     const page = await open('/signups');
     expect(flightsService['getList']).toHaveBeenCalledWith(2027);

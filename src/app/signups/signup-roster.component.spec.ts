@@ -67,6 +67,16 @@ describe('SignupRosterComponent', () => {
     render();
   };
 
+  /** The names of the page's button groups, from their `aria-labelledby`. */
+  const groupNames = (root: HTMLElement) =>
+    [...root.querySelectorAll('[role="group"]')].map(
+      (group) => root.querySelector(`#${group.getAttribute('aria-labelledby')}`)?.textContent,
+    );
+
+  it('names the list picker', () => {
+    expect(groupNames(el())).toEqual(['Signed up list']);
+  });
+
   it('counts each list and names the captain', () => {
     expect(el().textContent).toContain('Teams (1)');
     expect(el().textContent).toContain('Free agents (1)');

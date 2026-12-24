@@ -1,5 +1,6 @@
 <app-dashboard>
   <app-page-header title="Payment records">
+    <span class="sr-only" id="payment-records-kind-label">Records</span>
     <p-selectbutton
       [options]="kinds"
       [ngModel]="kind()"
@@ -7,7 +8,7 @@
       optionLabel="label"
       optionValue="value"
       [allowEmpty]="false"
-      ariaLabel="Records"
+      ariaLabelledBy="payment-records-kind-label"
     />
     <p-select
       ariaLabel="Season"

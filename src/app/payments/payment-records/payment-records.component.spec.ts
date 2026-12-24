@@ -77,6 +77,17 @@ describe('PaymentRecordsComponent', () => {
     return { harness, page, el: harness.routeNativeElement as HTMLElement };
   };
 
+  /** The names of the page's button groups, from their `aria-labelledby`. */
+  const groupNames = (root: HTMLElement) =>
+    [...root.querySelectorAll('[role="group"]')].map(
+      (group) => root.querySelector(`#${group.getAttribute('aria-labelledby')}`)?.textContent,
+    );
+
+  it('names the dues / fees picker', async () => {
+    const { el } = await open('/payment-records');
+    expect(groupNames(el)).toContain('Records');
+  });
+
   it("loads the active season's dues and totals them", async () => {
     const { harness, el } = await open('/payment-records');
     expect(service['getLeagueDuesPaymentDataList']).toHaveBeenCalledWith(2026);

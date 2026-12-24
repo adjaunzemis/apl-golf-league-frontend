@@ -1,11 +1,12 @@
 <app-dashboard>
   <app-page-header title="Sign-ups">
+    <span class="sr-only" id="signups-kind-label">Sign up for</span>
     <p-selectbutton
       [options]="kindOptions"
       optionLabel="label"
       optionValue="value"
       [allowEmpty]="false"
-      ariaLabel="Sign up for"
+      ariaLabelledBy="signups-kind-label"
       [ngModel]="kind()"
       (ngModelChange)="selectKind($event)"
     />
