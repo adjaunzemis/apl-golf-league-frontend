@@ -1,15 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
-import { BehaviorSubject } from 'rxjs';
+import { signal } from '@angular/core';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject, map } from 'rxjs';
 
 import { FlightHomeComponent } from './flight-home.component';
 import { FlightsService } from '../flights.service';
+import { AuthService } from 'src/app/auth/auth.service';
+import { MatchesService } from 'src/app/matches/matches.service';
 import {
   FlightInfo,
   FlightStandings,
   FlightStatistics,
   FlightTeam,
 } from 'src/app/shared/flight.model';
+import { User } from 'src/app/shared/user.model';
 import {
   FakeRequestState,
   fakeRequestState,
@@ -17,8 +21,8 @@ import {
 } from 'src/app/testing/component-testing';
 
 /**
- * Flight home loads each section on its own (#281): every card shows its title and a skeleton
- * until its own request comes back, instead of popping in and shifting the layout.
+ * The flight page (#393) loads each panel on its own: every panel shows its title and a skeleton
+ * until its own request comes back. Only a change of flight reloads it, not the phone tab.
  */
 describe('FlightHomeComponent', () => {
   let fixture: ComponentFixture<FlightHomeComponent>;
@@ -26,17 +30,26 @@ describe('FlightHomeComponent', () => {
   let params$: BehaviorSubject<Record<string, string>>;
   let states: Record<string, FakeRequestState<unknown>>;
   let service: Record<string, ReturnType<typeof vi.fn>>;
+  let getMatch: ReturnType<typeof vi.fn>;
+  const user = signal<User | null>(null);
 
-  const sections = [
-    'Loading flight',
-    'Loading standings',
-    'Loading divisions',
-    'Loading schedule',
-    'Loading teams',
-    'Loading statistics',
-  ];
   const info = (name: string) =>
-    ({ id: 4, name, year: 2027, weeks: 18, start_date: new Date(2027, 3, 1) }) as FlightInfo;
+    ({
+      id: 4,
+      name,
+      year: 2027,
+      weeks: 18,
+      num_teams: 4,
+      start_date: new Date(2027, 3, 1),
+      signup_start_date: new Date(2027, 1, 1),
+      signup_stop_date: new Date(2027, 2, 1),
+    }) as FlightInfo;
+  const team = (name: string, email?: string) =>
+    ({
+      team_id: 1,
+      name,
+      golfers: [{ golfer_id: 1, name: 'Alex', email }],
+    }) as unknown as FlightTeam;
 
   beforeAll(() => stubResizeObserver());
 
@@ -44,6 +57,7 @@ describe('FlightHomeComponent', () => {
     params$ = new BehaviorSubject<Record<string, string>>({ id: '4' });
     states = {};
     service = {};
+    user.set(null);
     const provided: Record<string, unknown> = {};
     for (const name of [
       'Info',
@@ -60,13 +74,22 @@ describe('FlightHomeComponent', () => {
       service[`get${name}`] = vi.fn(() => state.start());
       provided[name.charAt(0).toLowerCase() + name.slice(1)] = state.state;
     }
+    getMatch = vi.fn();
 
     TestBed.configureTestingModule({
       imports: [FlightHomeComponent],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { queryParams: params$ } },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            queryParams: params$,
+            queryParamMap: params$.pipe(map(convertToParamMap)),
+          },
+        },
         { provide: FlightsService, useValue: { ...service, ...provided } },
+        { provide: AuthService, useValue: { user } },
+        { provide: MatchesService, useValue: { match: fakeRequestState().state, getMatch } },
       ],
     });
     fixture = TestBed.createComponent(FlightHomeComponent);
@@ -76,95 +99,116 @@ describe('FlightHomeComponent', () => {
 
   const busy = (label: string) => el.querySelector(`[aria-busy="true"][aria-label="${label}"]`);
   const render = () => fixture.detectChanges();
+  const mailtos = () =>
+    Array.from(el.querySelectorAll<HTMLAnchorElement>('a[href^="mailto:"]')).map((a) =>
+      a.textContent?.trim(),
+    );
 
-  it('shows every section with a skeleton before anything loads', () => {
-    expect(service['getInfo']).toHaveBeenCalledWith('4');
-    expect(el.querySelector('p-progress-spinner')).toBeNull();
-    for (const title of ['Standings', 'Divisions', 'Schedule', 'Teams', 'Statistics']) {
+  it('shows every panel with a skeleton before anything loads', () => {
+    expect(service['getInfo']).toHaveBeenCalledWith(4);
+    for (const title of ['Matches', 'Golfer stats', 'Standings']) {
       expect(el.textContent).toContain(title);
     }
-    for (const label of sections) {
+    for (const label of [
+      'Loading flight',
+      'Loading matches',
+      'Loading standings',
+      'Loading statistics',
+    ]) {
       expect(busy(label), label).not.toBeNull();
     }
   });
 
-  it('fills in each section as its own data arrives', () => {
-    states['Teams'].respond([
-      { team_id: 1, name: 'Sand Baggers', golfers: [] } as unknown as FlightTeam,
-    ]);
-    render();
-    expect(busy('Loading teams')).toBeNull();
-    expect(el.textContent).toContain('Sand Baggers');
-    expect(busy('Loading flight')).not.toBeNull();
-
+  it('fills in each panel as its own data arrives', () => {
     states['Standings'].respond({ flight_id: 4, teams: [] } as unknown as FlightStandings);
     states['Statistics'].respond({ flight_id: 4, golfers: [] } as unknown as FlightStatistics);
-    states['Divisions'].respond([]);
     render();
     expect(busy('Loading standings')).toBeNull();
     expect(busy('Loading statistics')).toBeNull();
-    expect(busy('Loading divisions')).toBeNull();
-    // The schedule needs the flight's dates as well as the matches
+    expect(busy('Loading flight')).not.toBeNull();
+
+    // The matches need the flight's dates as well as the schedule
     states['Matches'].respond([]);
     render();
-    expect(busy('Loading schedule')).not.toBeNull();
+    expect(busy('Loading matches')).not.toBeNull();
 
     states['Info'].respond(info('Monday Flight'));
     render();
     expect(busy('Loading flight')).toBeNull();
-    expect(el.textContent).toContain('Monday Flight (2027)');
-    expect(busy('Loading schedule')).toBeNull();
-  });
-
-  it('keeps standings that arrive before the flight info', () => {
-    states['Standings'].respond({ flight_id: 4, teams: [] } as unknown as FlightStandings);
-    states['Info'].respond(info('Monday Flight'));
-    render();
-    expect(busy('Loading standings')).toBeNull();
-    expect(el.querySelector('app-flight-standings')).not.toBeNull();
+    expect(el.querySelector('h1')?.textContent).toBe('Monday Flight 2027');
+    expect(busy('Loading matches')).toBeNull();
   });
 
   it('hides standings for a playoff flight instead of loading them forever', () => {
     states['Info'].respond(info('Playoffs'));
     render();
     expect(el.querySelector('app-flight-standings')).toBeNull();
+    expect(fixture.componentInstance.tabs().map((t) => t.value)).not.toContain('standings');
   });
 
-  it('goes back to skeletons when switching to another flight', () => {
+  it('reloads for another flight, but not for another tab', () => {
     states['Info'].respond(info('Monday Flight'));
     render();
 
+    params$.next({ id: '4', tab: 'stats' });
+    render();
+    expect(service['getInfo']).toHaveBeenCalledTimes(1);
+
     params$.next({ id: '5' });
     render();
-
-    expect(service['getInfo']).toHaveBeenLastCalledWith('5');
-    expect(el.textContent).not.toContain('Monday Flight');
+    expect(service['getInfo']).toHaveBeenLastCalledWith(5);
     expect(busy('Loading flight')).not.toBeNull();
   });
 
-  it('shows an error with Retry in just the section that failed', () => {
-    states['Teams'].fail();
+  it('shows an error with Retry in just the panel that failed', () => {
+    states['Standings'].fail();
     states['Info'].respond(info('Monday Flight'));
     render();
 
     const alerts = Array.from(el.querySelectorAll('[role="alert"]'));
     expect(alerts.map((a) => a.textContent?.trim())).toEqual([
-      expect.stringContaining("Couldn't load teams"),
+      expect.stringContaining("Couldn't load standings"),
     ]);
-    expect(el.textContent).toContain('Monday Flight');
-
     (alerts[0].querySelector('button') as HTMLButtonElement).click();
-    expect(states['Teams'].state.retry).toHaveBeenCalled();
+    expect(states['Standings'].state.retry).toHaveBeenCalled();
   });
 
-  it('shows a schedule error when the matches fail, retrying only them', () => {
+  it('shows a matches error when the schedule fails, retrying only it', () => {
     states['Info'].respond(info('Monday Flight'));
     states['Matches'].fail();
     render();
-    const alert = el.querySelector('app-flight-schedule [role="alert"]')!;
-    expect(alert.textContent).toContain("Couldn't load schedule");
+    const alert = el.querySelector('app-flight-matches [role="alert"]')!;
+    expect(alert.textContent).toContain("Couldn't load matches");
     (alert.querySelector('button') as HTMLButtonElement).click();
     expect(states['Matches'].state.retry).toHaveBeenCalled();
     expect(states['Info'].state.retry).not.toHaveBeenCalled();
+  });
+
+  it('offers Email flight only when someone on a team has an address (#400)', () => {
+    states['Teams'].respond([team('Sand Baggers', '')]);
+    render();
+    expect(mailtos()).not.toContain('Email flight');
+
+    states['Teams'].respond([team('Sand Baggers', 'alex@example.com')]);
+    render();
+    expect(mailtos()).toContain('Email flight');
+  });
+
+  it('opens the scorecard for the match in the URL', () => {
+    expect(getMatch).not.toHaveBeenCalled();
+    params$.next({ id: '4', match: '7' });
+    render();
+    expect(getMatch).toHaveBeenCalledWith(7);
+    expect(service['getInfo']).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows Edit only to flight officers', () => {
+    states['Info'].respond(info('Monday Flight'));
+    render();
+    expect(el.querySelector('[aria-label="Edit flight"]')).toBeNull();
+
+    user.set({ edit_flights: true } as User);
+    render();
+    expect(el.querySelector('[aria-label="Edit flight"]')).not.toBeNull();
   });
 });

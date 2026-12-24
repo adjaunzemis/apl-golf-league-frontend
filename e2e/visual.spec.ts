@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, expectPage, settle, test } from './fixtures/test';
+import { LARGE_FLIGHT_ID, SMALL_FLIGHT_ID } from './fixtures/large-league';
 
 /**
  * Full-page screenshots of the main pages, in every project of
@@ -44,11 +45,51 @@ test.describe('public pages', () => {
     await expectPage(page, '/flight?id=1', 'flight-home');
   });
 
-  test('flight schedule matrix', async ({ page }) => {
+  test('flight full season', async ({ page }) => {
     await page.goto('/flight?id=1');
     await settle(page);
-    await page.getByRole('tab', { name: 'Matrix' }).click();
-    await expect(page).toHaveScreenshot('flight-schedule-matrix.png', { fullPage: true });
+    // Laptops show the grid; phones pick a team and list its season
+    await page.getByText('Full season', { exact: true }).click();
+    await settle(page);
+    await expect(page).toHaveScreenshot('flight-full-season.png', { fullPage: true });
+  });
+
+  test('flight scorecard drawer', async ({ page }) => {
+    await page.goto('/flight?id=1');
+    await settle(page);
+    // This week isn't played yet: go back one
+    await page.getByRole('button', { name: 'Previous week' }).click();
+    await expect(page.getByRole('combobox', { name: 'Week' })).toContainText('Week 6');
+    await page
+      .getByRole('link', { name: /^Scorecard: / })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/[?&]match=\d+/);
+    await expect(page.getByRole('complementary')).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot('flight-scorecard-drawer.png');
+  });
+
+  for (const [id, teams] of [
+    [LARGE_FLIGHT_ID, 12],
+    [SMALL_FLIGHT_ID, 5],
+  ]) {
+    test(`flight with ${teams} teams`, async ({ page }) => {
+      await expectPage(page, `/flight?id=${id}`, `flight-${teams}-teams`);
+    });
+  }
+
+  test('flights fit a laptop window without page scrolling', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'phones scroll');
+    await page.setViewportSize({ width: 1440, height: 800 });
+    for (const id of [LARGE_FLIGHT_ID, SMALL_FLIGHT_ID]) {
+      await page.goto(`/flight?id=${id}`);
+      await settle(page);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+      );
+      expect(overflow, `flight ${id} scrolls the page`).toBeLessThanOrEqual(0);
+    }
   });
 
   test('team home', async ({ page }) => {

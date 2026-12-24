@@ -29,15 +29,18 @@
     />
 
     <!-- Row 3: Statistics (60% of total) -->
-    <app-flight-statistics
-      class="w-full"
-      [statistics]="statistics()"
-      [matchCountLimit]="0"
-      [hideSubstitutesToggle]="true"
-      [pagination]="false"
-      [error]="statisticsError()"
-      (retry)="retryStatistics()"
-    />
+    <!-- Until the team page's redesign (#394): the statistics in a card of their own -->
+    <section class="w-full rounded-xl bg-surface-0 pt-4 shadow-sm dark:bg-surface-900">
+      <h2 class="px-4 pb-2 text-2xl font-semibold">Statistics</h2>
+      <app-flight-statistics
+        [statistics]="statistics()"
+        [matchCountLimit]="0"
+        [hideSubstitutesToggle]="true"
+        [pagination]="false"
+        [error]="statisticsError()"
+        (retry)="retryStatistics()"
+      />
+    </section>
   </div>
 
   <!-- Right Column: Rounds (40% width on XL) -->
