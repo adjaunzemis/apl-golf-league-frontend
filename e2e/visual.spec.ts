@@ -70,12 +70,14 @@ test.describe('public pages', () => {
     await expect(page).toHaveScreenshot('tournament-team-scorecard.png', { fullPage: true });
   });
 
-  test('flight sign-up', async ({ page }) => {
-    await expectPage(page, '/flight-signup', 'flight-signup');
+  test('sign-ups list', async ({ page }) => {
+    // The old flight sign-up page redirects here
+    await expectPage(page, '/flight-signup', 'signups-list');
+    await expect(page).toHaveURL(/\/signups\?type=flights$/);
   });
 
-  test('tournament sign-up', async ({ page }) => {
-    await expectPage(page, '/tournament-signup', 'tournament-signup');
+  test('sign-ups form', async ({ page }) => {
+    await expectPage(page, '/signups?tournament=2', 'signups-form');
   });
 });
 

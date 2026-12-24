@@ -15,6 +15,7 @@ import { clickRowLink, compactTable } from '../shared/compact-table/compact-tabl
 import { SectionErrorComponent } from '../shared/section-error/section-error.component';
 import { TableSkeletonComponent } from '../shared/skeleton/table-skeleton.component';
 import { flightSchedule } from './league-home';
+import { isSignupOpen } from '../shared/signup-window';
 
 /** League home's flights table (#396): course logo, flight, course and where its season is. */
 @Component({
@@ -65,6 +66,16 @@ import { flightSchedule } from './league-home';
                   <div class="text-xs text-muted-color @md:hidden">
                     {{ flight.course }} · {{ schedule(flight) }}
                   </div>
+                  @if (signupOpen(flight)) {
+                    <a
+                      class="text-xs text-primary hover:underline"
+                      routerLink="/signups"
+                      [queryParams]="{ flight: flight.id }"
+                      [attr.aria-label]="'Sign up for ' + name(flight)"
+                    >
+                      Sign up
+                    </a>
+                  }
                 </div>
               </div>
             </td>
@@ -121,6 +132,10 @@ export class LeagueFlightsComponent {
 
   protected name(flight: FlightInfo): string {
     return this.showYear() ? `${flight.name} (${flight.year})` : flight.name;
+  }
+
+  protected signupOpen(flight: FlightInfo): boolean {
+    return isSignupOpen(flight, this.today());
   }
 
   protected schedule(flight: FlightInfo): string {

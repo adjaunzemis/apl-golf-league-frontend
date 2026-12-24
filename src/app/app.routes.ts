@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { Router, Routes } from '@angular/router';
+import { inject } from '@angular/core';
 
 import { authGuard } from './auth/auth.guard';
 import { maintenanceGuard } from './maintenance/maintenance.guard';
@@ -44,11 +45,14 @@ export const routes: Routes = [
         canActivate: [authGuard],
       },
       {
+        path: 'signups',
+        loadComponent: () => import('./signups/signups.component').then((m) => m.SignupsComponent),
+      },
+      // The sign-up pages before #397, kept for old links and bookmarks
+      {
         path: 'flight-signup',
-        loadComponent: () =>
-          import('./flights/flight-signup/flight-signup.component').then(
-            (m) => m.FlightSignupComponent,
-          ),
+        redirectTo: () =>
+          inject(Router).createUrlTree(['/signups'], { queryParams: { type: 'flights' } }),
       },
       {
         path: 'flight-team',
@@ -111,10 +115,8 @@ export const routes: Routes = [
       },
       {
         path: 'tournament-signup',
-        loadComponent: () =>
-          import('./tournaments/tournament-signup/tournament-signup.component').then(
-            (m) => m.TournamentSignupComponent,
-          ),
+        redirectTo: () =>
+          inject(Router).createUrlTree(['/signups'], { queryParams: { type: 'tournaments' } }),
       },
       {
         path: 'tournament/scores',

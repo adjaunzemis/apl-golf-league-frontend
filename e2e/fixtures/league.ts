@@ -44,6 +44,7 @@ import type { TeamData, TournamentTeamData } from '../../src/app/shared/team.mod
 import type { Tee } from '../../src/app/shared/tee.model';
 import type {
   TournamentData,
+  TournamentFreeAgentGolfer,
   TournamentInfo,
   TournamentStandings,
   TournamentStatistics,
@@ -686,6 +687,11 @@ export const tournamentTeams: TournamentTeam[] = tournamentTeamSeeds.map((t) => 
   golfers: t.golfers.map((id, i) => flightGolfer(id, i === 0 ? 'Captain' : 'Player')),
   rounds: tournamentRounds(t.id, t.golfers, t.name),
 }));
+
+export const tournamentFreeAgents: TournamentFreeAgentGolfer[] = [
+  flightGolfer(10, 'Free Agent'),
+  flightGolfer(6, 'Free Agent'),
+];
 
 export const tournamentStandings: TournamentStandings = {
   tournament_id: 1,

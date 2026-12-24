@@ -1,0 +1,186 @@
+<app-dashboard>
+  <app-page-header title="Sign-ups">
+    <p-selectbutton
+      [options]="kindOptions"
+      optionLabel="label"
+      optionValue="value"
+      [allowEmpty]="false"
+      ariaLabel="Sign up for"
+      [ngModel]="kind()"
+      (ngModelChange)="selectKind($event)"
+    />
+    <ng-container pageActions>
+      <p-button label="Register new golfer" severity="secondary" (onClick)="registerGolfer()" />
+    </ng-container>
+  </app-page-header>
+
+  <app-dashboard-column [weight]="3">
+    <app-panel
+      [title]="kind() === 'flight' ? 'Flights' : 'Tournaments'"
+      [class.max-lg:hidden]="!!selected()"
+      fill
+    >
+      @if (notice(); as notice) {
+        <p-message class="mx-4 mb-3 block" severity="warn">{{ notice }}</p-message>
+      }
+      @if (seasons.error()) {
+        <app-section-error message="Couldn't load seasons" (retry)="seasons.retry()" />
+      } @else {
+        <app-signup-events
+          [events]="events()"
+          [error]="listState().error()"
+          (retry)="listState().retry()"
+          [noun]="noun()"
+          [selectedId]="selected()?.id"
+          [canEdit]="canEdit()"
+        />
+      }
+    </app-panel>
+  </app-dashboard-column>
+
+  <app-dashboard-column [weight]="5">
+    <app-panel [title]="selected()?.name ?? 'Sign up'" [class.max-lg:hidden]="!selected()" fill>
+      @if (selected(); as event) {
+        <app-popover-button
+          panelActions
+          label="Details and tees"
+          [popoverLabel]="details()?.title ?? event.name"
+        >
+          <app-event-details
+            [details]="details()"
+            [divisions]="divisions()"
+            [divisionsError]="divisionsError()"
+            (retryDivisions)="divisionsState().retry()"
+            [noun]="noun()"
+          />
+        </app-popover-button>
+      }
+      <div class="flex flex-col lg:min-h-full">
+        @if (selected(); as event) {
+          <div class="flex items-center gap-3 px-4 pb-3">
+            <a
+              pButton
+              class="m-0 lg:hidden"
+              [text]="true"
+              routerLink="."
+              [queryParams]="listParams()"
+              [attr.aria-label]="'All ' + noun() + 's'"
+            >
+              <i class="pi pi-chevron-left" aria-hidden="true"></i>
+            </a>
+            @if (event.logo) {
+              <div class="w-12 shrink-0">
+                <img
+                  class="course-logo h-10 object-contain"
+                  [src]="'assets/' + event.logo"
+                  alt=""
+                />
+              </div>
+            }
+            <div class="min-w-0 text-sm text-muted-color">
+              <div>{{ event.summary }}</div>
+              <div>{{ event.window }}</div>
+            </div>
+          </div>
+
+          <div
+            class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-surface px-4 py-3"
+          >
+            <span id="signup-join-label" class="text-sm font-medium">How are you joining?</span>
+            <p-selectbutton
+              [options]="joinOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [allowEmpty]="false"
+              ariaLabelledBy="signup-join-label"
+              [ngModel]="join()"
+              (ngModelChange)="join.set($event)"
+            />
+          </div>
+
+          @if (allGolfers.error() && !golfers()) {
+            <app-section-error
+              message="Couldn't load golfers for sign-up"
+              (retry)="allGolfers.retry()"
+            />
+          } @else if (divisionsError()) {
+            <app-section-error
+              message="Couldn't load divisions"
+              (retry)="divisionsState().retry()"
+            />
+          } @else if (divisions(); as divisionOptions) {
+            @switch (join()) {
+              @case ('team') {
+                <app-team-form
+                  class="flex-1"
+                  [event]="{ kind: event.kind, id: event.id }"
+                  [golferOptions]="golfers() ?? []"
+                  [divisionOptions]="divisionOptions"
+                  [initialTeam]="selectedTeam()"
+                  [allowSubstitutes]="isAdmin() && event.kind === 'flight'"
+                  [allowDelete]="isAdmin()"
+                  (changed)="refresh()"
+                  (cleared)="selectedTeam.set(null)"
+                />
+              }
+              @default {
+                <app-golfer-signup-form
+                  class="flex-1"
+                  [mode]="join() === 'substitute' ? 'substitute' : 'free-agent'"
+                  [event]="{ kind: event.kind, id: event.id }"
+                  [golferOptions]="golfers() ?? []"
+                  [divisionOptions]="divisionOptions"
+                  (changed)="refresh()"
+                />
+              }
+            }
+          } @else {
+            <div
+              class="flex flex-col gap-3 px-4 pb-4"
+              role="status"
+              aria-busy="true"
+              aria-label="Loading sign-up form"
+            >
+              <p-skeleton height="2.5rem" />
+              <p-skeleton height="2.5rem" />
+              <p-skeleton height="8rem" />
+            </div>
+          }
+        } @else {
+          <p class="px-4 pb-4 text-sm text-muted-color">
+            Pick a {{ noun() }} to sign up for, or to see who has signed up.
+          </p>
+        }
+      </div>
+    </app-panel>
+  </app-dashboard-column>
+
+  <app-dashboard-column [weight]="4">
+    <app-panel title="Signed up" [class.max-lg:hidden]="!selected()" fill>
+      @if (target(); as target) {
+        <app-signup-roster
+          class="lg:min-h-full"
+          [event]="target"
+          [teams]="teams()"
+          [freeAgents]="freeAgents()"
+          [substitutes]="substitutes()"
+          [teamsError]="teamsError()"
+          [freeAgentsError]="freeAgentsError()"
+          [substitutesError]="substitutesError()"
+          (retryTeams)="teamsState().retry()"
+          (retryFreeAgents)="freeAgentsState().retry()"
+          (retrySubstitutes)="substitutesState.retry()"
+          [divisions]="divisions() ?? []"
+          [selectedTeamId]="selectedTeam()?.team_id"
+          [canRemove]="isAdmin()"
+          (teamSelected)="selectTeam($event)"
+          (changed)="refresh()"
+        />
+      } @else {
+        <p class="px-4 pb-4 text-sm text-muted-color">
+          Teams, free agents and substitutes show here.
+        </p>
+      }
+    </app-panel>
+  </app-dashboard-column>
+</app-dashboard>

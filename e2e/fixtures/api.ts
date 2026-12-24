@@ -82,6 +82,7 @@ export const apiRoutes: ApiRoute[] = [
   get(/^tournaments\/info\/(\d+)$/, () => league.tournamentInfo),
   get(/^tournaments\/divisions\/(\d+)$/, () => league.tournamentDivisions),
   get(/^tournaments\/teams\/(\d+)$/, () => league.tournamentTeams),
+  get(/^tournaments\/free-agents\/(\d+)$/, () => league.tournamentFreeAgents),
   get(/^tournaments\/standings\/(\d+)$/, () => league.tournamentStandings),
   get(/^tournaments\/statistics\/(\d+)$/, () => league.tournamentStatistics),
   get(/^tournaments\/(\d+)\/teams\/(\d+)\/scorecard$/, (m) => teamScorecard(+m[1], +m[2])),
