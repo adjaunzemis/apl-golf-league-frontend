@@ -1,35 +1,39 @@
-import {
-  Component,
-  ChangeDetectionStrategy,
-  computed,
-  input,
-  viewChild,
-  output,
-} from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
-import { CardModule } from 'primeng/card';
-import { Table, TableModule } from 'primeng/table';
-import { ToggleButtonChangeEvent, ToggleButtonModule } from 'primeng/togglebutton';
-import { SelectModule } from 'primeng/select';
-import { InputTextModule } from 'primeng/inputtext';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { Select } from 'primeng/select';
+import { SelectButton } from 'primeng/selectbutton';
+import { TableModule } from 'primeng/table';
+import { Tooltip } from 'primeng/tooltip';
 
 import { RoundData } from 'src/app/shared/round.model';
+import { compactTable } from 'src/app/shared/compact-table/compact-table';
 import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
+type ScoringMode = 'gross' | 'net';
+
+let nextId = 0;
+
+/**
+ * The team's rounds, newest first (#394): every hole, the total and to par, with a golfer filter
+ * and gross or net. Under par is circled, over par boxed, and two or more either way shaded.
+ */
 @Component({
   selector: 'app-team-rounds',
   templateUrl: './team-rounds.component.html',
   styleUrl: './team-rounds.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex min-h-0 flex-col' },
   imports: [
     DatePipe,
-    DecimalPipe,
-    CardModule,
+    FormsModule,
+    RouterLink,
+    Select,
+    SelectButton,
     TableModule,
-    ToggleButtonModule,
-    SelectModule,
-    InputTextModule,
+    Tooltip,
     TableSkeletonComponent,
     SectionErrorComponent,
   ],
@@ -41,77 +45,63 @@ export class TeamRoundsComponent {
 
   /** `undefined` while loading. */
   readonly rounds = input<RoundData[]>();
-  private readonly table = viewChild(Table);
 
-  /** Golfers to filter by, plus a blank option. */
-  readonly golferNames = computed(() => [
-    ...new Set((this.rounds() ?? []).map((round) => round.golfer_name)),
-    '',
-  ]);
+  protected readonly compactTable = compactTable;
+  protected readonly holes = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  protected readonly scoringModeLabelId = `rounds-scoring-mode-${nextId++}`;
 
-  scoringMode = 'gross';
-  labelScoringModeGross = 'Scoring Mode: Gross';
-  labelScoringModeNet = 'Scoring Mode: Net';
+  readonly scoringMode = signal<ScoringMode>('gross');
+  readonly scoringModes: { label: string; value: ScoringMode }[] = [
+    { label: 'Gross', value: 'gross' },
+    { label: 'Net', value: 'net' },
+  ];
+  /** Only this golfer's rounds; undefined for all. */
+  readonly golfer = signal<number | undefined>(undefined);
 
-  filterByGolfer(golferName: string | null): void {
-    this.table()?.filterGlobal(golferName, 'contains');
-  }
-
-  onChangeScoringMode(event: ToggleButtonChangeEvent): void {
-    if (event.checked) {
-      this.scoringMode = 'net';
-    } else {
-      this.scoringMode = 'gross';
+  readonly golfers = computed(() => {
+    const names = new Map<number, string>();
+    for (const round of this.rounds() ?? []) {
+      names.set(round.golfer_id, round.golfer_name);
     }
+    return [...names]
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  });
+
+  /** Newest first; `undefined` while loading. */
+  readonly rows = computed(() => {
+    const rounds = this.rounds();
+    const golfer = this.golfer();
+    return rounds
+      ?.filter((round) => golfer === undefined || round.golfer_id === golfer)
+      .sort(
+        (a, b) =>
+          new Date(b.date_played).getTime() - new Date(a.date_played).getTime() ||
+          a.golfer_name.localeCompare(b.golfer_name),
+      );
+  });
+
+  holeScore(round: RoundData, hole: number): number {
+    const result = round.holes[hole - 1];
+    return this.scoringMode() === 'net' ? result.net_score : result.gross_score;
   }
 
-  getScoreForHole(round: RoundData, holeNum: number): number {
-    if (this.scoringMode == 'net') {
-      return round.holes[holeNum - 1].net_score;
-    }
-    if (this.scoringMode == 'adj_gross') {
-      return round.holes[holeNum - 1].adjusted_gross_score;
-    }
-    return round.holes[holeNum - 1].gross_score;
+  /** Strokes from par on a hole: negative under, positive over. */
+  holeToPar(round: RoundData, hole: number): number {
+    return this.holeScore(round, hole) - round.holes[hole - 1].par;
   }
 
-  isHoleScoreBelowPar(round: RoundData, holeNum: number): boolean {
-    const score = this.getScoreForHole(round, holeNum);
-    return score < round.holes[holeNum - 1].par;
+  roundScore(round: RoundData): number {
+    return this.scoringMode() === 'net' ? round.net_score : round.gross_score;
   }
 
-  isHoleScoreAbovePar(round: RoundData, holeNum: number): boolean {
-    const score = this.getScoreForHole(round, holeNum);
-    return score > round.holes[holeNum - 1].par;
+  roundToPar(round: RoundData): string {
+    const toPar = this.roundScore(round) - round.tee_par;
+    return toPar === 0 ? 'E' : toPar > 0 ? `+${toPar}` : `${toPar}`;
   }
 
-  isHoleScoreAtLeastTwoFromPar(round: RoundData, holeNum: number): boolean {
-    const score = this.getScoreForHole(round, holeNum);
-    return Math.abs(score - round.holes[holeNum - 1].par) > 1;
-  }
-
-  getRoundScore(round: RoundData): number {
-    if (this.scoringMode == 'net') {
-      return round.net_score;
-    }
-    if (this.scoringMode == 'adj_gross') {
-      return round.adjusted_gross_score;
-    }
-    return round.gross_score;
-  }
-
-  getRoundScoreToPar(round: RoundData): string {
-    const scoreToPar = this.getRoundScore(round) - round.tee_par;
-    if (scoreToPar == 0) {
-      return 'E';
-    }
-    if (scoreToPar > 0) {
-      return '+' + scoreToPar;
-    }
-    return '' + scoreToPar;
-  }
-
-  isRoundScoreBelowPar(round: RoundData): boolean {
-    return this.getRoundScore(round) < round.tee_par;
+  /** The course and tees, shown on hovering the date. */
+  roundCourse(round: RoundData): string {
+    return `${round.course_name} (${round.track_name}), ${round.tee_name} tees`;
   }
 }

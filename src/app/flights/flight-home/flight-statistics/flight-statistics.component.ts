@@ -17,7 +17,8 @@ import { TableModule } from 'primeng/table';
 import { SelectButton } from 'primeng/selectbutton';
 import { Tooltip } from 'primeng/tooltip';
 
-import { FlightStatistics } from 'src/app/shared/flight.model';
+import { FlightGolferStatistics, FlightStatistics } from 'src/app/shared/flight.model';
+import { TeamGolferData } from 'src/app/shared/golfer.model';
 import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
 import { PopoverButtonComponent } from 'src/app/shared/popover-button/popover-button.component';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
@@ -32,6 +33,10 @@ import {
 let nextId = 0;
 
 type ScoringMode = 'gross' | 'net';
+
+/** Columns a rostered golfer with no matches yet still has. */
+const ROSTER_FIELDS = new Set<string>(['golfer_name', 'role', 'division_name', 'handicap_index']);
+const ROLE_ORDER: Record<string, number> = { Captain: 0, Player: 1 };
 
 interface StatisticsTab {
   value: string;
@@ -74,11 +79,20 @@ export class FlightStatisticsComponent {
   readonly hideSubstitutesToggle = input(false);
   /** The flight's teams: with them, a Team column and a team filter. */
   readonly teams = input<{ id: number; name: string }[]>([]);
+  /**
+   * A team's roster (#394): one row per golfer, matches or not, with role, division and index, in
+   * roster order (captain first). Leaves out the filters.
+   */
+  readonly roster = input<TeamGolferData[]>();
 
   protected readonly compactTable = compactTable;
   protected readonly columnClass = columnClass;
   protected readonly headerClass = headerClass;
   protected readonly cellText = cellText;
+  /** A dash, not zeros, in the stats of a golfer who hasn't played. */
+  protected noStats(column: CompactColumn<GolferStatistics>, row: GolferStatistics): boolean {
+    return !row.played && !ROSTER_FIELDS.has(column.field);
+  }
 
   private readonly id = nextId++;
   protected readonly ids = {
@@ -104,7 +118,10 @@ export class FlightStatisticsComponent {
   );
   readonly hasFilters = computed(
     () =>
-      this.matchCountLimit() > 0 || !this.hideSubstitutesToggle() || this.teamOptions().length > 0,
+      !this.roster() &&
+      (this.matchCountLimit() > 0 ||
+        !this.hideSubstitutesToggle() ||
+        this.teamOptions().length > 0),
   );
   /** How many filters differ from showing everyone (hiding golfers with few matches counts). */
   readonly filterCount = computed(
@@ -128,15 +145,32 @@ export class FlightStatisticsComponent {
     const name: CompactColumn<GolferStatistics> = { field: 'golfer_name', label: 'Golfer' };
     const team: CompactColumn<GolferStatistics>[] =
       this.teams().length > 0 ? [{ field: 'team_name', label: 'Team', hideBelow: 'md' }] : [];
+    const roster: CompactColumn<GolferStatistics>[] = this.roster()
+      ? [
+          { field: 'role', label: 'Role' },
+          { field: 'division_name', label: 'Division', hideBelow: 'lg' },
+          {
+            field: 'handicap_index',
+            label: 'Index',
+            title: 'Handicap index',
+            numeric: true,
+            format: (row) =>
+              row.handicap_index === undefined ? '–' : decimal('1.1-1')(row.handicap_index),
+          },
+        ]
+      : [];
+    // In roster order, not by points
+    const sortField = (field: keyof GolferStatistics) => (this.roster() ? undefined : field);
 
     return [
       {
         value: 'general',
         label: 'General',
-        sortField: 'avg_points_won',
+        sortField: sortField('avg_points_won'),
         columns: [
           name,
           ...team,
+          ...roster,
           { field: 'num_matches', label: 'Mat', title: 'Matches', numeric: true },
           {
             field: 'points_won',
@@ -232,15 +266,88 @@ export class FlightStatisticsComponent {
     ];
   });
 
+  /** A table row for a golfer's statistics, scored per the toggle; zeros if they have none. */
+  private statisticsRow(
+    golfer: FlightGolferStatistics | undefined,
+    golferId: number,
+  ): GolferStatistics {
+    if (!golfer || golfer.num_matches === 0) {
+      return {
+        ...NO_SCORING,
+        golfer_id: golferId,
+        golfer_name: golfer?.golfer_name ?? '',
+        golfer_team_id: golfer?.golfer_team_id ?? 0,
+        golfer_team_role: golfer?.golfer_team_role ?? '',
+        team_name: '',
+        played: false,
+        num_matches: 0,
+        num_rounds: 0,
+        num_holes: 0,
+        num_par_3_holes: 0,
+        num_par_4_holes: 0,
+        num_par_5_holes: 0,
+        points_won: 0,
+        avg_points_won: 0,
+      };
+    }
+    const golferScoring =
+      this.scoringMode() === 'gross' ? golfer.gross_scoring : golfer.net_scoring;
+    return {
+      golfer_id: golfer.golfer_id,
+      golfer_name: golfer.golfer_name,
+      golfer_team_id: golfer.golfer_team_id,
+      golfer_team_role: golfer.golfer_team_role,
+      team_name: '',
+      played: true,
+      num_matches: golfer.num_matches,
+      num_rounds: golfer.num_rounds,
+      num_holes: golfer.num_holes,
+      num_par_3_holes: golfer.num_par_3_holes,
+      num_par_4_holes: golfer.num_par_4_holes,
+      num_par_5_holes: golfer.num_par_5_holes,
+      points_won: golfer.points_won,
+      avg_points_won: golfer.avg_points_won,
+      avg_score: golferScoring.avg_score,
+      avg_score_to_par: golferScoring.avg_score_to_par,
+      avg_par_3_score: golferScoring.avg_par_3_score,
+      avg_par_4_score: golferScoring.avg_par_4_score,
+      avg_par_5_score: golferScoring.avg_par_5_score,
+      num_aces: golferScoring.num_aces,
+      num_albatrosses: golferScoring.num_albatrosses,
+      num_eagles: golferScoring.num_eagles,
+      num_birdies: golferScoring.num_birdies,
+      num_pars: golferScoring.num_pars,
+      num_bogeys: golferScoring.num_bogeys,
+      num_double_bogeys: golferScoring.num_double_bogeys,
+      num_others: golferScoring.num_others,
+    };
+  }
+
   /** One row per golfer, filtered and scored per the toggles; `undefined` while loading. */
   readonly displayStatistics = computed<GolferStatistics[] | undefined>(() => {
     const statistics = this.statistics();
     if (!statistics) {
       return undefined;
     }
+    const roster = this.roster();
+    if (roster) {
+      const byGolfer = new Map(statistics.golfers.map((golfer) => [golfer.golfer_id, golfer]));
+      return [...roster]
+        .sort(
+          (a, b) =>
+            (ROLE_ORDER[a.role] ?? 2) - (ROLE_ORDER[b.role] ?? 2) ||
+            a.golfer_name.localeCompare(b.golfer_name),
+        )
+        .map((member) => ({
+          ...this.statisticsRow(byGolfer.get(member.golfer_id), member.golfer_id),
+          golfer_name: member.golfer_name,
+          role: member.role,
+          division_name: member.division_name,
+          handicap_index: member.handicap_index ?? undefined,
+        }));
+    }
     const showSubstitutes = this.showSubstitutes();
     const filterLowMatchCount = this.filterLowMatchCount();
-    const scoringMode = this.scoringMode();
     const team = this.team();
     const teamNames = new Map(this.teams().map((t) => [t.id, t.name]));
 
@@ -248,39 +355,29 @@ export class FlightStatisticsComponent {
       .filter((golfer) => showSubstitutes || golfer.golfer_team_role !== 'Substitute')
       .filter((golfer) => !filterLowMatchCount || golfer.num_matches >= this.matchCountLimit())
       .filter((golfer) => team === undefined || golfer.golfer_team_id === team)
-      .map((golfer) => {
-        const golferScoring = scoringMode == 'gross' ? golfer.gross_scoring : golfer.net_scoring;
-        return {
-          golfer_id: golfer.golfer_id,
-          golfer_name: golfer.golfer_name,
-          golfer_team_id: golfer.golfer_team_id,
-          golfer_team_role: golfer.golfer_team_role,
-          team_name: teamNames.get(golfer.golfer_team_id) ?? '',
-          num_matches: golfer.num_matches,
-          num_rounds: golfer.num_rounds,
-          num_holes: golfer.num_holes,
-          num_par_3_holes: golfer.num_par_3_holes,
-          num_par_4_holes: golfer.num_par_4_holes,
-          num_par_5_holes: golfer.num_par_5_holes,
-          points_won: golfer.points_won,
-          avg_points_won: golfer.avg_points_won,
-          avg_score: golferScoring.avg_score,
-          avg_score_to_par: golferScoring.avg_score_to_par,
-          avg_par_3_score: golferScoring.avg_par_3_score,
-          avg_par_4_score: golferScoring.avg_par_4_score,
-          avg_par_5_score: golferScoring.avg_par_5_score,
-          num_aces: golferScoring.num_aces,
-          num_albatrosses: golferScoring.num_albatrosses,
-          num_eagles: golferScoring.num_eagles,
-          num_birdies: golferScoring.num_birdies,
-          num_pars: golferScoring.num_pars,
-          num_bogeys: golferScoring.num_bogeys,
-          num_double_bogeys: golferScoring.num_double_bogeys,
-          num_others: golferScoring.num_others,
-        };
-      });
+      .map((golfer) => ({
+        ...this.statisticsRow(golfer, golfer.golfer_id),
+        team_name: teamNames.get(golfer.golfer_team_id) ?? '',
+      }));
   });
 }
+
+/** A golfer with no matches yet: zeros, which the table shows as dashes. */
+const NO_SCORING = {
+  avg_score: 0,
+  avg_score_to_par: 0,
+  avg_par_3_score: 0,
+  avg_par_4_score: 0,
+  avg_par_5_score: 0,
+  num_aces: 0,
+  num_albatrosses: 0,
+  num_eagles: 0,
+  num_birdies: 0,
+  num_pars: 0,
+  num_bogeys: 0,
+  num_double_bogeys: 0,
+  num_others: 0,
+};
 
 export interface GolferStatistics {
   golfer_id: number;
@@ -288,6 +385,11 @@ export interface GolferStatistics {
   golfer_team_id: number;
   golfer_team_role: string;
   team_name: string;
+  /** False for a rostered golfer with no matches yet. */
+  played: boolean;
+  role?: string;
+  division_name?: string;
+  handicap_index?: number;
   num_matches: number;
   num_rounds: number;
   num_holes: number;

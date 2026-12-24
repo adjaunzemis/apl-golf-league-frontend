@@ -96,6 +96,34 @@ test.describe('public pages', () => {
     await expectPage(page, '/flight-team?id=1', 'team-home');
   });
 
+  test('team with 11 golfers', async ({ page }) => {
+    await expectPage(page, '/flight-team?id=201', 'team-11-golfers');
+  });
+
+  test('team schedule opens the scorecard', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the drawer is the same as on the flight page');
+    await page.goto('/flight-team?id=1');
+    await settle(page);
+    // Played rows open the scorecard; this week's, not played yet, has no link
+    await page.getByRole('link', { name: /^Scorecard: week 1,/ }).click();
+    await expect(page).toHaveURL(/[?&]match=\d+/);
+    await expect(page.getByRole('complementary')).toBeVisible();
+    await expect(page.getByRole('link', { name: /^Scorecard: week 7,/ })).toHaveCount(0);
+  });
+
+  test('teams fit a laptop window without page scrolling', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'phones scroll');
+    await page.setViewportSize({ width: 1440, height: 800 });
+    for (const id of [1, 201]) {
+      await page.goto(`/flight-team?id=${id}`);
+      await settle(page);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+      );
+      expect(overflow, `team ${id} scrolls the page`).toBeLessThanOrEqual(0);
+    }
+  });
+
   test('flight match scorecard', async ({ page }) => {
     await expectPage(page, '/flight-scorecard?flight_id=1', 'flight-scorecard');
   });
