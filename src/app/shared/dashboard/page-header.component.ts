@@ -3,7 +3,8 @@ import { Skeleton } from 'primeng/skeleton';
 
 /**
  * The strip at the top of an `app-dashboard`: logo, title, a few key facts and action buttons.
- * Until `title` is known it shows a skeleton of the same height.
+ * Until `title` is known its title and facts are a skeleton of the same height; the actions show
+ * straight away.
  *
  * ```html
  * <app-page-header [title]="info()?.name" [logo]="info()?.logo_url" logoAlt="Fairway Hills">
@@ -32,9 +33,6 @@ import { Skeleton } from 'primeng/skeleton';
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
         <ng-content />
       </div>
-      <div class="ml-auto flex flex-wrap items-center gap-2">
-        <ng-content select="[pageActions]" />
-      </div>
     } @else {
       <div
         class="flex items-center gap-4"
@@ -46,6 +44,10 @@ import { Skeleton } from 'primeng/skeleton';
         <p-skeleton width="14rem" height="1.5rem" />
       </div>
     }
+    <!-- Actions show straight away (e.g. a season picker), while the title still loads -->
+    <div class="ml-auto flex flex-wrap items-center gap-2">
+      <ng-content select="[pageActions]" />
+    </div>
   `,
 })
 export class PageHeaderComponent {

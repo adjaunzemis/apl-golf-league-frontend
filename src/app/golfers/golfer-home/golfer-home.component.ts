@@ -1,19 +1,22 @@
 import {
   Component,
+  computed,
   inject,
   ChangeDetectionStrategy,
   effect,
   signal,
   untracked,
 } from '@angular/core';
+import { DecimalPipe, LowerCasePipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Params } from '@angular/router';
-import { CardModule } from 'primeng/card';
+import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
+import { SelectButton } from 'primeng/selectbutton';
+import { Skeleton } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
 
-import { GolferInfoComponent } from './golfer-info/golfer-info.component';
 import { GolfersService } from '../golfers.service';
 import { Season } from 'src/app/shared/season.model';
 import { RoundsService } from 'src/app/rounds/rounds.service';
@@ -21,24 +24,40 @@ import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { GolferTeamsComponent } from './golfer-teams/golfer-teams.component';
 import { FlightsService } from 'src/app/flights/flights.service';
 import { TournamentsService } from 'src/app/tournaments/tournaments.service';
-import { GolferRoundsComponent } from './golfer-rounds/golfer-rounds.component';
+import { GolferRoundsComponent, ScoringMode } from './golfer-rounds/golfer-rounds.component';
 import { GolferHandicapComponent } from './golfer-handicap/golfer-handicap.component';
 import { GolferStatisticsComponent } from './golfer-statistics/golfer-statistics.component';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
+import { DashboardComponent, DashboardTab } from 'src/app/shared/dashboard/dashboard.component';
+import { DashboardColumnComponent } from 'src/app/shared/dashboard/dashboard-column.component';
+import { PageHeaderComponent } from 'src/app/shared/dashboard/page-header.component';
+import { PanelComponent } from 'src/app/shared/dashboard/panel.component';
+import { toPar } from './golfer-page';
 
 import { LoggerService } from 'src/app/shared/logger.service';
 
+/**
+ * The golfer page (#395): handicap, scoring, teams and rounds on one laptop screen; Overview,
+ * Rounds and Handicap tabs on phones.
+ */
 @Component({
   selector: 'app-golfer-home',
   templateUrl: './golfer-home.component.html',
-  styleUrl: './golfer-home.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DecimalPipe,
+    LowerCasePipe,
     FormsModule,
-    CardModule,
+    ButtonDirective,
+    ButtonLabel,
     SelectModule,
+    SelectButton,
+    Skeleton,
     TagModule,
-    GolferInfoComponent,
+    DashboardComponent,
+    DashboardColumnComponent,
+    PageHeaderComponent,
+    PanelComponent,
     GolferTeamsComponent,
     GolferRoundsComponent,
     GolferHandicapComponent,
@@ -71,6 +90,40 @@ export class GolferHomeComponent {
 
   private route = inject(ActivatedRoute);
   private readonly queryParams = toSignal(this.route.queryParams);
+
+  readonly tabs: DashboardTab[] = [
+    { value: 'overview', label: 'Overview' },
+    { value: 'rounds', label: 'Rounds' },
+    { value: 'handicap', label: 'Handicap' },
+  ];
+
+  readonly scoringModes: { label: string; value: ScoringMode }[] = [
+    { label: 'Gross', value: 'gross' },
+    { label: 'Net', value: 'net' },
+  ];
+  readonly scoringMode = signal<ScoringMode>('gross');
+
+  protected readonly toPar = toPar;
+
+  /** The page title: the golfer's name, or a stand-in when they can't load. */
+  readonly title = computed(() => (this.golfer.error() ? 'Golfer' : this.golfer.value()?.name));
+
+  readonly handicap = computed(() => this.golfer.value()?.handicap_index_data);
+
+  /** Score differentials by round id, for the rounds table. */
+  readonly differentials = computed(
+    () =>
+      new Map(
+        (this.scoringRecord.value() ?? [])
+          .filter((round) => round.round_id !== null)
+          .map((round) => [round.round_id as number, round.score_differential]),
+      ),
+  );
+
+  /** The rounds behind the current index. */
+  readonly counting = computed(
+    () => new Set((this.handicap()?.active_rounds ?? []).map((round) => round.round_id)),
+  );
 
   constructor() {
     // The service outlives this page; don't show the previously viewed golfer while this one loads.
