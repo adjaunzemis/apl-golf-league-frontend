@@ -41,6 +41,26 @@ let nextId = 0;
       <ng-content />
     </div>
   `,
+  // The scrolling body's focus ring is drawn over the whole panel: an outline on the body itself
+  // is clipped by the rounded corners and hidden under positioned content like p-table
+  styles: `
+    :host {
+      position: relative;
+    }
+    .panel-body:focus-visible {
+      outline: none;
+    }
+    :host(:has(> .panel-body:focus-visible))::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: inherit;
+      outline: 2px solid var(--p-primary-color);
+      outline-offset: -2px;
+      pointer-events: none;
+    }
+  `,
 })
 export class PanelComponent {
   readonly title = input.required<string>();
@@ -64,6 +84,8 @@ export class PanelComponent {
   );
 
   protected readonly bodyClass = computed(() =>
-    this.fill() ? 'min-w-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto' : 'min-w-0',
+    this.fill()
+      ? 'panel-body min-w-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto'
+      : 'panel-body min-w-0',
   );
 }
