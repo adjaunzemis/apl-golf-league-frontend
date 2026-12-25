@@ -28,6 +28,9 @@ import { MatchScorecardDrawerComponent } from '../flight-home/match-scorecard-dr
 import { teamSeason } from '../flight-home/flight-home';
 import { matchResult, TeamScheduleComponent } from './team-schedule/team-schedule.component';
 import { TeamRoundsComponent } from './team-rounds/team-rounds.component';
+import { AuthService } from 'src/app/auth/auth.service';
+import { HighlightQuery, HighlightScope } from 'src/app/shared/highlight.model';
+import { HighlightsPanelComponent } from 'src/app/shared/highlights/highlights-panel.component';
 
 /**
  * A flight team's page (#394): its season, roster with stats, and rounds. The team loads first
@@ -52,6 +55,7 @@ import { TeamRoundsComponent } from './team-rounds/team-rounds.component';
     MatchScorecardDrawerComponent,
     TeamScheduleComponent,
     TeamRoundsComponent,
+    HighlightsPanelComponent,
   ],
 })
 export class TeamHomeComponent {
@@ -59,6 +63,7 @@ export class TeamHomeComponent {
   private readonly router = inject(Router);
   private readonly teamsService = inject(TeamsService);
   private readonly flightsService = inject(FlightsService);
+  private readonly authService = inject(AuthService);
 
   protected readonly today = new Date();
 
@@ -81,6 +86,21 @@ export class TeamHomeComponent {
   private readonly standingsState = this.flightsService.standings;
   private readonly statisticsState = this.flightsService.statistics;
   private readonly matchesState = this.flightsService.matches;
+
+  /** The team's highlights (#479); kudos about it are the flight's, for flight officers. */
+  readonly highlightsQuery = computed<HighlightQuery | undefined>(() => {
+    const id = this.teamId();
+    return id ? { team_id: id } : undefined;
+  });
+  readonly highlightsScope = computed<HighlightScope | undefined>(() => {
+    const team = this.teamData();
+    const info = this.flightInfo();
+    return team && info ? { year: info.year, flight_id: info.id, team_id: team.id } : undefined;
+  });
+  readonly canEdit = computed(() => {
+    const user = this.authService.user();
+    return !!(user?.is_admin || user?.edit_flights);
+  });
 
   /** The team, once the one asked for has loaded (not another page's). */
   readonly teamData = computed(() => {

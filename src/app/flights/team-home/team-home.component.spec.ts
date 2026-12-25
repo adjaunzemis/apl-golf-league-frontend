@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, map } from 'rxjs';
@@ -6,13 +7,19 @@ import { TeamHomeComponent } from './team-home.component';
 import { TeamsService } from 'src/app/teams/teams.service';
 import { FlightsService } from '../flights.service';
 import { MatchesService } from 'src/app/matches/matches.service';
+import { HighlightsService } from 'src/app/highlights/highlights.service';
+import { AuthService } from 'src/app/auth/auth.service';
+import { User } from 'src/app/shared/user.model';
 import { FlightTeamDataWithMatches } from 'src/app/shared/team.model';
 import { FlightInfo, FlightStandings, FlightStatistics } from 'src/app/shared/flight.model';
 import { TeamGolferData } from 'src/app/shared/golfer.model';
 import { MatchSummary } from 'src/app/shared/match.model';
+import { NotificationService } from 'src/app/notifications/notification.service';
 import {
   FakeRequestState,
+  fakeHighlightsService,
   fakeRequestState,
+  mockNotificationService,
   stubResizeObserver,
 } from 'src/app/testing/component-testing';
 
@@ -28,6 +35,8 @@ describe('TeamHomeComponent', () => {
   let states: Record<string, FakeRequestState<unknown>>;
   let flightsService: Record<string, ReturnType<typeof vi.fn>>;
   let teamsService: { getFlightTeamData: ReturnType<typeof vi.fn> };
+  let highlightsService: ReturnType<typeof fakeHighlightsService>;
+  const user = signal<User | null>(null);
 
   const golfers = (captainEmail?: string, playerEmail?: string) =>
     [
@@ -75,6 +84,8 @@ describe('TeamHomeComponent', () => {
     params$ = new BehaviorSubject<Record<string, string>>({ id: '12' });
     teamData = fakeRequestState();
     teamsService = { getFlightTeamData: vi.fn(() => teamData.start()) };
+    highlightsService = fakeHighlightsService();
+    user.set(null);
     states = {};
     flightsService = {};
     const provided: Record<string, unknown> = {};
@@ -97,6 +108,9 @@ describe('TeamHomeComponent', () => {
           },
         },
         { provide: TeamsService, useValue: { ...teamsService, flightTeam: teamData.state } },
+        { provide: HighlightsService, useValue: highlightsService },
+        { provide: AuthService, useValue: { user } },
+        { provide: NotificationService, useValue: mockNotificationService() },
         { provide: FlightsService, useValue: { ...flightsService, ...provided } },
         {
           provide: MatchesService,
@@ -246,5 +260,24 @@ describe('TeamHomeComponent', () => {
     (alerts[0].querySelector('button') as HTMLButtonElement).click();
     expect(states['Statistics'].state.retry).toHaveBeenCalled();
     expect(teamData.state.retry).not.toHaveBeenCalled();
+  });
+
+  it("loads the team's highlights, and leaves the panel out when it has none", () => {
+    expect(highlightsService.getHighlights).toHaveBeenLastCalledWith({ team_id: 12 });
+    highlightsService.respond([]);
+    render();
+    expect(el.textContent).not.toContain('Highlights');
+
+    // Flight officers can add kudos, so they see it
+    user.set({ edit_flights: true } as User);
+    render();
+    expect(highlightsService.getHighlights).toHaveBeenLastCalledWith({
+      team_id: 12,
+      include_hidden: true,
+    });
+    highlightsService.respond([]);
+    render();
+    expect(el.textContent).toContain('Highlights');
+    expect(el.textContent).toContain('Manage');
   });
 });

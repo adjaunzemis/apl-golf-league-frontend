@@ -83,8 +83,13 @@ describe('highlightText', () => {
       team_name: 'Pin Seekers',
       details: { wins: 4, first_week: 1, last_week: 4 },
     });
-    expect(highlightText(streak, 'team')).toBe(
+    expect(highlightText(streak, 'league')).toBe(
       'Pin Seekers won four straight, weeks 1 to 4 in Monday Flight',
+    );
+    // A team's page names its flight already
+    expect(highlightText(streak, 'team')).toBe('Pin Seekers won four straight, weeks 1 to 4');
+    expect(highlightText(eagle, 'team')).toBe(
+      'Emery Brooks made an eagle on hole 3, 3 on a par 5 in week 6',
     );
   });
 

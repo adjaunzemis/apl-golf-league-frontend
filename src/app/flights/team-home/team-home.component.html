@@ -44,6 +44,17 @@
       />
     </app-panel>
 
+    <!-- Under the schedule, which scrolls to make room -->
+    <app-highlights-panel
+      context="team"
+      section="schedule"
+      hideWhenEmpty
+      [limit]="2"
+      [query]="highlightsQuery()"
+      [scope]="highlightsScope()"
+      [canEdit]="canEdit()"
+    />
+
     <app-panel class="lg:hidden" title="Team info" section="info">
       <div class="flex flex-col gap-4 px-4 pb-4">
         @if (flightInfo(); as info) {
