@@ -172,16 +172,28 @@
             }
 
             @if (!selectedTournamentData?.scramble) {
-              <app-scorecard-score-line
-                class="team-score-line"
-                [round]="getTrackTeamRound(trackId)"
-                [teamScore]="true"
-                [showScores]="true"
-                [title]="selectedTeam.name"
-                subtitle="Team Score"
-              ></app-scorecard-score-line>
+              @if (getTrackTeamRound(trackId); as teamRound) {
+                <app-scorecard-score-line
+                  class="team-score-line"
+                  [round]="teamRound"
+                  [teamScore]="true"
+                  [showScores]="true"
+                  [title]="selectedTeam.name"
+                  subtitle="Team Score"
+                ></app-scorecard-score-line>
+              }
             }
           </div>
+        }
+
+        @if (!isReadOnly && preview.error()) {
+          <app-section-error message="Couldn't check these scores" (retry)="preview.retry()" />
+        }
+        @if (isReadOnly && teamTrackRounds.error()) {
+          <app-section-error
+            message="Couldn't load the team's scores"
+            (retry)="teamTrackRounds.retry()"
+          />
         }
 
         @if (!isReadOnly) {
@@ -200,7 +212,14 @@
   </div>
 }
 
-@if (selectedTeam && rounds.length === 0 && !loadingCourse()) {
+@if (selectedTeam && !isReadOnly && teamScorecard.error()) {
+  <div class="px-4">
+    <app-section-error
+      message="Couldn't load this team's scorecard"
+      (retry)="teamScorecard.retry()"
+    />
+  </div>
+} @else if (selectedTeam && rounds.length === 0 && !loadingCourse() && !teamScorecard.loading()) {
   <div class="px-4">
     <p-card>
       <div class="p-8 text-center font-semibold text-red-500">

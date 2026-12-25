@@ -41,6 +41,9 @@ export class TournamentHomeComponent implements OnInit {
   readonly statistics = this.tournamentsService.statistics;
   /** Rounds for the team picked in the standings. */
   readonly teamRounds = this.tournamentsService.teamRounds;
+  /** The picked team's score on each track, from the server (#361). */
+  readonly teamTrackRounds = this.tournamentsService.teamTrackRounds;
+  private tournamentId: number | null = null;
 
   readonly selectedTeamId = signal<number | null>(null);
 
@@ -49,6 +52,7 @@ export class TournamentHomeComponent implements OnInit {
       if (params && params.id) {
         this.log.debug('Processing route with query parameter: id=' + params.id);
         const tournamentId = params.id;
+        this.tournamentId = +tournamentId;
 
         // Each request clears its section, so it shows its skeleton until its own data arrives.
         this.selectedTeamId.set(null);
@@ -64,5 +68,8 @@ export class TournamentHomeComponent implements OnInit {
   onTeamSelected(teamId: number) {
     this.selectedTeamId.set(teamId);
     this.tournamentsService.getRoundsForTeam(teamId);
+    if (this.tournamentId !== null) {
+      this.tournamentsService.getTeamTrackRounds(this.tournamentId, teamId);
+    }
   }
 }

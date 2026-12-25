@@ -30,11 +30,21 @@
         message="Couldn't load this team's scorecard"
         (retry)="teamRounds.retry()"
       />
+    } @else if (teamTrackRounds.error()) {
+      <app-section-error
+        class="mx-auto xl:w-2/3"
+        message="Couldn't load this team's scores"
+        (retry)="teamTrackRounds.retry()"
+      />
     } @else if (info.value(); as tournament) {
       @if (teamRounds.value(); as rounds) {
         <div class="flex w-full justify-center">
           <div class="w-full xl:w-2/3">
-            <app-tournament-scorecard [info]="tournament" [rounds]="rounds" />
+            <app-tournament-scorecard
+              [info]="tournament"
+              [rounds]="rounds"
+              [teamRounds]="teamTrackRounds.value() ?? []"
+            />
           </div>
         </div>
       }
