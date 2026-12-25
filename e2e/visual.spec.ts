@@ -532,6 +532,22 @@ test.describe('logged-in pages', () => {
     await expect(page).toHaveScreenshot('flight-scorecard-so-far.png', { fullPage: true });
   });
 
+  test('flight scorecard entry, restored on this device', async ({ page, isMobile }) => {
+    await generateScorecard(page);
+    await enterFlightScores(page, isMobile, 5);
+    // The tab is closed and opened again: picking the match puts back its golfers and scores
+    await page.goto('/flight-scorecard/edit?flight_id=1');
+    await settle(page);
+    await page.getByRole('combobox', { name: 'Week', exact: true }).click();
+    await page.getByRole('option').filter({ hasText: /^6:/ }).click();
+    await page.getByRole('button', { name: /^Birdie Hunters/ }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByText('Restored 20 scores saved on this device')).toBeVisible();
+    await settle(page);
+    await page.mouse.move(0, 0);
+    await expect(page).toHaveScreenshot('flight-scorecard-restored.png', { fullPage: true });
+  });
+
   test('flight scorecard entry, every hole in', async ({ page, isMobile }) => {
     await generateScorecard(page);
     await enterFlightScores(page, isMobile, 9);

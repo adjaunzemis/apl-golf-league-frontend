@@ -41,6 +41,21 @@ import { InputText } from 'primeng/inputtext';
 import { HoleStepperComponent } from 'src/app/shared/score-entry/hole-stepper.component';
 import { HoleStripComponent, StripHole } from 'src/app/shared/score-entry/hole-strip.component';
 import { isOutOfRange, OUT_OF_RANGE, typedScore } from 'src/app/shared/score-entry/score-entry';
+import {
+  DraftRound,
+  draftRound,
+  restoreRound,
+  ScoreDraft,
+  ScoreDraftsService,
+} from 'src/app/shared/score-entry/score-drafts.service';
+import { DraftNoticeComponent } from 'src/app/shared/score-entry/draft-notice.component';
+
+/** A match's entry kept on this device: who played from which tees, and the scores so far. */
+export interface MatchDraft {
+  track_id: number;
+  golfers: { team: 1 | 2; golfer: 1 | 2; golfer_id: number; tee_id: number }[];
+  rounds: DraftRound[];
+}
 import { Tag } from 'primeng/tag';
 import { DashboardComponent, DashboardTab } from 'src/app/shared/dashboard/dashboard.component';
 import { DashboardColumnComponent } from 'src/app/shared/dashboard/dashboard-column.component';
@@ -111,6 +126,7 @@ export const GOLFER_SLOTS: Record<1 | 2, GolferSlot[]> = {
     DashboardColumnComponent,
     HoleStepperComponent,
     HoleStripComponent,
+    DraftNoticeComponent,
     PageHeaderComponent,
     PanelComponent,
   ],
@@ -118,6 +134,11 @@ export const GOLFER_SLOTS: Record<1 | 2, GolferSlot[]> = {
 export class FlightMatchCreateComponent implements OnInit, DoCheck {
   private log = inject(LoggerService).scoped('FlightMatchCreateComponent');
   private cdr = inject(ChangeDetectorRef);
+  private drafts = inject(ScoreDraftsService);
+  /** A draft for the picked match, waiting for its card to be drawn. */
+  private pendingDraft: ScoreDraft<MatchDraft> | null = null;
+  /** What was put back from a draft, for the notice. */
+  restoredDraft: { count: number; savedAt: string } | null = null;
   private flightsService = inject(FlightsService);
   private coursesService = inject(CoursesService);
   private matchesService = inject(MatchesService);
@@ -481,7 +502,7 @@ export class FlightMatchCreateComponent implements OnInit, DoCheck {
     this.selectedMatch = match;
     this.onMatchSelected();
     this.currentHole = 0;
-    this.showGolfers = true;
+    this.showGolfers = !this.restoreDraftChoices(match);
     // On a phone, go on to the scores (the tab is ignored on wider screens)
     this.router.navigate([], {
       relativeTo: this.route,
@@ -956,14 +977,16 @@ export class FlightMatchCreateComponent implements OnInit, DoCheck {
         this.selectedTeam2Golfer2,
       );
       this.keepScores(previous);
+      this.restoreDraftScores();
       this.teamHoleResults = undefined;
       this.matchesService.clearPreview();
       this.requestPreview();
     }
   }
 
-  /** A score was entered: ask for a new preview once typing pauses. */
+  /** A score was entered: keep it on this device, and ask for a new preview once typing pauses. */
   onScoresChanged(): void {
+    this.saveDraft();
     clearTimeout(this.previewTimer);
     this.previewTimer = setTimeout(
       () => this.requestPreview(),
@@ -1280,6 +1303,8 @@ export class FlightMatchCreateComponent implements OnInit, DoCheck {
       next: () => {
         this.cdr.markForCheck();
         this.isSubmittingRounds = false;
+        this.drafts.clear(this.draftKey(matchInput.match_id));
+        this.restoredDraft = null;
         // Reload form data after successful submission
         this.loadFlightData();
       },
@@ -1386,5 +1411,101 @@ export class FlightMatchCreateComponent implements OnInit, DoCheck {
         this.selectedTeam2Golfer2Tee = null;
       }
     }
+  }
+
+  // Drafts: scores kept on this device until they're posted (#410)
+
+  private draftKey(matchId: number): string {
+    return `flight-match:${matchId}`;
+  }
+
+  /**
+   * Picks the golfers and tees a saved draft of the match had, where they're still on the team and
+   * the nine is the same; true if all four were put back, so the golfers dialog isn't needed.
+   */
+  private restoreDraftChoices(match: MatchSummary): boolean {
+    this.restoredDraft = null;
+    this.pendingDraft = this.drafts.load<MatchDraft>(this.draftKey(match.match_id));
+    const draft = this.pendingDraft?.data;
+    if (!draft) {
+      return false;
+    }
+    let restored = 0;
+    for (const choice of draft.golfers) {
+      const team = choice.team === 1 ? this.selectedTeam1 : this.selectedTeam2;
+      const golfer = team?.golfers.find((g) => g.golfer_id === choice.golfer_id);
+      const tee =
+        draft.track_id === this.selectedTrack?.id
+          ? this.selectedTrack.tees.find((t) => t.id === choice.tee_id)
+          : undefined;
+      if (!golfer) continue;
+      this.setGolfer(choice, golfer, tee ?? null);
+      if (tee) restored++;
+    }
+    return restored === 4;
+  }
+
+  private setGolfer(slot: GolferSlot, golfer: TeamGolferData, tee: Tee | null): void {
+    if (slot.team === 1 && slot.golfer === 1) {
+      this.selectedTeam1Golfer1 = golfer;
+      this.selectedTeam1Golfer1Tee = tee;
+    } else if (slot.team === 1) {
+      this.selectedTeam1Golfer2 = golfer;
+      this.selectedTeam1Golfer2Tee = tee;
+    } else if (slot.golfer === 1) {
+      this.selectedTeam2Golfer1 = golfer;
+      this.selectedTeam2Golfer1Tee = tee;
+    } else {
+      this.selectedTeam2Golfer2 = golfer;
+      this.selectedTeam2Golfer2Tee = tee;
+    }
+  }
+
+  /** Once the picked match's card is drawn, fills its empty holes from the draft. */
+  private restoreDraftScores(): void {
+    const pending = this.pendingDraft;
+    if (!this.editMode || !pending) return;
+    this.pendingDraft = null;
+    const count = (this.matchRounds() ?? []).reduce(
+      (sum, round) => sum + restoreRound(round, pending.data.rounds),
+      0,
+    );
+    this.restoredDraft = count ? { count, savedAt: pending.savedAt } : null;
+    // On a phone, carry on from the first hole still missing a score
+    const rounds = this.matchRounds() ?? [];
+    const next = rounds[0]?.holes.findIndex((_, i) => rounds.some((r) => !r.holes[i]?.gross_score));
+    this.currentHole = next === undefined || next < 0 ? 0 : next;
+  }
+
+  private saveDraft(): void {
+    const rounds = this.matchRounds();
+    if (!this.editMode || !this.selectedMatch || !this.selectedTrack || !rounds) return;
+    const key = this.draftKey(this.selectedMatch.match_id);
+    const scores = rounds.map((r) => draftRound(r)).filter((r): r is DraftRound => r !== null);
+    if (scores.length === 0) {
+      this.drafts.clear(key);
+      return;
+    }
+    this.drafts.save<MatchDraft>(key, {
+      track_id: this.selectedTrack.id,
+      golfers: [...GOLFER_SLOTS[1], ...GOLFER_SLOTS[2]].map((slot) => ({
+        ...slot,
+        golfer_id: this.golfer(slot)!.golfer_id,
+        tee_id: this.tee(slot)!.id,
+      })),
+      rounds: scores,
+    });
+  }
+
+  /** Start over: clear the card's scores and the draft. */
+  discardDraft(): void {
+    for (const round of this.matchRounds() ?? []) {
+      for (const hole of round.holes) hole.gross_score = 0;
+    }
+    if (this.selectedMatch) {
+      this.drafts.clear(this.draftKey(this.selectedMatch.match_id));
+    }
+    this.restoredDraft = null;
+    this.onScoresChanged();
   }
 }

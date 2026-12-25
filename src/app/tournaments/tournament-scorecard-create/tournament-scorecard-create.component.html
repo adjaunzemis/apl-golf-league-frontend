@@ -125,6 +125,14 @@
         }
       } @else {
         <div class="flex min-h-full flex-col">
+          @if (restoredDraft) {
+            <app-draft-notice
+              class="block px-4 pb-3"
+              [count]="restoredDraft.count"
+              [savedAt]="restoredDraft.savedAt"
+              (discard)="discardDraft()"
+            />
+          }
           <!-- Laptop, and posted teams everywhere: the whole card in one grid -->
           <div class="overflow-x-auto" [class.max-lg:hidden]="!isReadOnly">
             <table class="w-full text-sm tabular-nums">

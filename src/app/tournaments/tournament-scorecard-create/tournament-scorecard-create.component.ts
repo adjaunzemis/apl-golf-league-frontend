@@ -56,6 +56,13 @@ import {
   typedScore,
 } from 'src/app/shared/score-entry/score-entry';
 import { thruLabel } from 'src/app/flights/flight-match-create/match-progress';
+import {
+  DraftRound,
+  draftRound,
+  restoreRound,
+  ScoreDraftsService,
+} from 'src/app/shared/score-entry/score-drafts.service';
+import { DraftNoticeComponent } from 'src/app/shared/score-entry/draft-notice.component';
 
 /** One nine of the card, in the order it's played: its track and holes. */
 export interface CardNine {
@@ -105,6 +112,7 @@ export const PREVIEW_DELAY_MS = 300;
     TableSkeletonComponent,
     HoleStepperComponent,
     HoleStripComponent,
+    DraftNoticeComponent,
   ],
 })
 export class TournamentScorecardCreateComponent {
@@ -114,6 +122,9 @@ export class TournamentScorecardCreateComponent {
   private coursesService = inject(CoursesService);
   private messageService = inject(MessageService);
   private router = inject(Router);
+  private drafts = inject(ScoreDraftsService);
+  /** What was put back from scores saved on this device, for the notice. */
+  restoredDraft: { count: number; savedAt: string } | null = null;
   private route = inject(ActivatedRoute);
 
   /** Phone tabs: pick a team, then enter its scores. */
@@ -345,6 +356,7 @@ export class TournamentScorecardCreateComponent {
     this.rounds = [];
     this.teamRounds.clear();
     this.teamProgress = [];
+    this.restoredDraft = null;
     this.roundSources.clear();
     this.tournamentsService.clearPreview();
   }
@@ -392,6 +404,7 @@ export class TournamentScorecardCreateComponent {
     this.rounds = card.rounds
       .map((r) => this.entryRound(card, r))
       .filter((r): r is RoundData => r !== null);
+    this.restoreDraft();
     this.requestPreview();
   }
 
@@ -549,10 +562,14 @@ export class TournamentScorecardCreateComponent {
     const tournamentInput = this.tournamentInput();
 
     this.isSubmitting = true;
+    const draftKey = this.draftKey();
     this.tournamentsService.postRounds(tournamentInput).subscribe({
       next: () => {
         this.cdr.markForCheck();
         this.isSubmitting = false;
+        if (draftKey) {
+          this.drafts.clear(draftKey);
+        }
         this.messageService.add({
           severity: 'success',
           summary: 'Success',
@@ -600,6 +617,7 @@ export class TournamentScorecardCreateComponent {
   }
 
   onRoundChange(): void {
+    this.saveDraft();
     this.rounds = [...this.rounds];
     clearTimeout(this.previewTimer);
     this.previewTimer = setTimeout(() => this.requestPreview(), PREVIEW_DELAY_MS);
@@ -857,5 +875,77 @@ export class TournamentScorecardCreateComponent {
   selectNine(index: number): void {
     this.currentNine = index;
     this.currentHole = 0;
+  }
+
+  // Drafts: scores kept on this device until they're posted (#411)
+
+  private draftKey(): string | null {
+    const tournament = this.selectedTournamentData;
+    const team = this.selectedTeam;
+    return tournament && team ? `tournament:${tournament.id}:team:${team.team_id}` : null;
+  }
+
+  /** Fills the new card's empty holes, and any changed handicaps, from this device's draft. */
+  private restoreDraft(): void {
+    const key = this.draftKey();
+    const draft = key ? this.drafts.load<DraftRound[]>(key) : null;
+    this.restoredDraft = null;
+    if (!draft) return;
+    let count = 0;
+    for (const round of this.rounds) {
+      count += restoreRound(round, draft.data);
+      const saved = draft.data.find(
+        (d) => d.golfer_id === round.golfer_id && d.track_id === round.track_id,
+      );
+      if (saved?.playing_handicap !== undefined) {
+        round.golfer_playing_handicap = saved.playing_handicap;
+      }
+    }
+    this.restoredDraft = count ? { count, savedAt: draft.savedAt } : null;
+    // On a phone, carry on from the first hole still missing a score
+    const rows = this.rows;
+    this.nines.some((nine, n) => {
+      const hole = nine.holes.findIndex((_, i) =>
+        rows.some((row) => row.rounds[n] && !row.rounds[n]!.holes[i]?.gross_score),
+      );
+      if (hole < 0) return false;
+      this.currentNine = n;
+      this.currentHole = hole;
+      return true;
+    });
+  }
+
+  private saveDraft(): void {
+    const key = this.draftKey();
+    if (!key || this.isReadOnly) return;
+    const rounds = this.rounds
+      .map((round) => {
+        const scores = draftRound(round);
+        const changed = this.changedFrom(round) !== null;
+        if (!scores && !changed) return null;
+        return {
+          ...(scores ?? { golfer_id: round.golfer_id, track_id: round.track_id, holes: {} }),
+          ...(changed ? { playing_handicap: round.golfer_playing_handicap! } : {}),
+        };
+      })
+      .filter((r): r is DraftRound => r !== null);
+    if (rounds.length) {
+      this.drafts.save(key, rounds);
+    } else {
+      this.drafts.clear(key);
+    }
+  }
+
+  /** Start over: clear the card's scores, put back the server's handicaps, and drop the draft. */
+  discardDraft(): void {
+    for (const round of this.rounds) {
+      for (const hole of round.holes) hole.gross_score = 0;
+      const computed = this.changedFrom(round);
+      if (computed !== null) round.golfer_playing_handicap = computed;
+    }
+    const key = this.draftKey();
+    if (key) this.drafts.clear(key);
+    this.restoredDraft = null;
+    this.onRoundChange();
   }
 }
