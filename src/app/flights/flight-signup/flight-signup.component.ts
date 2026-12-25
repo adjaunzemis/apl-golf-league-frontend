@@ -28,6 +28,7 @@ import { Golfer } from 'src/app/shared/golfer.model';
 import { GolfersService } from 'src/app/golfers/golfers.service';
 import { FreeAgentsSignupComponent } from './free-agents-signup/free-agents-signup.component';
 import { retryFailed } from 'src/app/shared/request-state';
+import { isSignupOpen } from 'src/app/shared/signup-window';
 
 @Component({
   selector: 'app-flight-signup',
@@ -109,7 +110,7 @@ export class FlightSignupComponent {
   }
 
   isSignupOpen(info: FlightInfo): boolean {
-    return this.currentDate >= info.signup_start_date && this.currentDate <= info.signup_stop_date;
+    return isSignupOpen(info, this.currentDate);
   }
 
   private getDaysUntilSignupStart(info: FlightInfo): number {

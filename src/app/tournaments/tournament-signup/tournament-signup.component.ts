@@ -26,6 +26,7 @@ import { TournamentTeamsComponent } from '../tournament-home/tournament-teams/to
 import { TournamentDivisionsComponent } from '../tournament-home/tournament-divisions/tournament-divisions.component';
 import { TournamentTeamCreateComponent } from 'src/app/teams/tournament-team-create/tournament-team-create.component';
 import { FreeAgentsSignupComponent } from 'src/app/flights/flight-signup/free-agents-signup/free-agents-signup.component';
+import { isSignupOpen } from 'src/app/shared/signup-window';
 
 @Component({
   selector: 'app-tournament-signup',
@@ -107,7 +108,7 @@ export class TournamentSignupComponent {
   }
 
   isSignupOpen(info: TournamentInfo): boolean {
-    return this.currentDate >= info.signup_start_date && this.currentDate <= info.signup_stop_date;
+    return isSignupOpen(info, this.currentDate);
   }
 
   private getDaysUntilSignupStart(info: TournamentInfo): number {

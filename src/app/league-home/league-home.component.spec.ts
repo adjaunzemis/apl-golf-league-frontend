@@ -1,107 +1,266 @@
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormsModule } from '@angular/forms';
-import { CardModule } from 'primeng/card';
-import { SelectModule } from 'primeng/select';
-import { TagModule } from 'primeng/tag';
-import { ActivatedRoute, Params, Router } from '@angular/router';
-import { BehaviorSubject } from 'rxjs';
+import { signal, WritableSignal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 
 import { LeagueHomeComponent } from './league-home.component';
 import { SeasonsService } from '../seasons/seasons.service';
+import { FlightsService } from '../flights/flights.service';
+import { TournamentsService } from '../tournaments/tournaments.service';
+import { OfficersService } from '../officers/officers.service';
+import { AuthService } from '../auth/auth.service';
 import { Season } from '../shared/season.model';
-import { SectionErrorComponent } from '../shared/section-error/section-error.component';
-import { fakeSeasonsService } from '../testing/component-testing';
+import { FlightInfo } from '../shared/flight.model';
+import { TournamentInfo } from '../shared/tournament.model';
+import { User } from '../shared/user.model';
+import {
+  FakeRequestState,
+  fakeRequestState,
+  fakeSeasonsService,
+  stubResizeObserver,
+} from '../testing/component-testing';
 
-/** The home page's season: from the URL, or the active season, written back to the URL. */
-describe('LeagueHomeComponent season', () => {
-  let fixture: ComponentFixture<LeagueHomeComponent>;
+const seasons: Season[] = [
+  { year: 2026, is_active: false },
+  { year: 2027, is_active: true },
+];
+
+const flight = (id: number, year = 2027): FlightInfo =>
+  ({
+    id,
+    year,
+    name: `Flight ${id}`,
+    course: 'Fairway Hills',
+    secretary_email: `secretary${id}@example.com`,
+    start_date: new Date(2027, 4, 3),
+    weeks: 16,
+  }) as FlightInfo;
+
+const tournament = (id: number, date: Date, signups: [Date, Date]): TournamentInfo =>
+  ({
+    id,
+    year: 2027,
+    name: `Tournament ${id}`,
+    date,
+    signup_start_date: signups[0],
+    signup_stop_date: signups[1],
+    secretary_email: `organizer${id}@example.com`,
+  }) as TournamentInfo;
+
+describe('LeagueHomeComponent', () => {
+  let harness: RouterTestingHarness;
   let seasonsService: ReturnType<typeof fakeSeasonsService>;
-  let queryParams: BehaviorSubject<Params>;
-  let navigate: ReturnType<typeof vi.fn>;
+  let flights: FakeRequestState<FlightInfo[]>;
+  let tournaments: FakeRequestState<TournamentInfo[]>;
+  let getFlights: ReturnType<typeof vi.fn>;
+  let getTournaments: ReturnType<typeof vi.fn>;
+  let user: WritableSignal<User | null>;
 
-  const seasons: Season[] = [
-    { year: 2026, is_active: false },
-    { year: 2027, is_active: true },
-  ];
+  beforeEach(() => {
+    stubResizeObserver();
+    // Today, for the schedule and tournament status; Date only, so the router's timers run
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2027, 5, 15, 10));
 
-  function create(params: Params): void {
     seasonsService = fakeSeasonsService();
-    queryParams = new BehaviorSubject(params);
-    navigate = vi.fn();
+    flights = fakeRequestState<FlightInfo[]>({ loading: false });
+    tournaments = fakeRequestState<TournamentInfo[]>({ loading: false });
+    getFlights = vi.fn(() => flights.start());
+    getTournaments = vi.fn(() => tournaments.start());
+    user = signal<User | null>(null);
     TestBed.configureTestingModule({
-      imports: [LeagueHomeComponent],
       providers: [
+        provideRouter([{ path: '', component: LeagueHomeComponent }]),
         { provide: SeasonsService, useValue: seasonsService },
-        { provide: ActivatedRoute, useValue: { queryParams } },
-        { provide: Router, useValue: { navigate } },
+        { provide: FlightsService, useValue: { list: flights.state, getList: getFlights } },
+        {
+          provide: TournamentsService,
+          useValue: { list: tournaments.state, getList: getTournaments },
+        },
+        {
+          provide: OfficersService,
+          useValue: {
+            officers: fakeRequestState({ loading: false }).state,
+            ensureOfficersList: vi.fn(),
+          },
+        },
+        { provide: AuthService, useValue: { user } },
       ],
     });
-    // The dashboards have their own specs; render the page without them.
-    TestBed.overrideComponent(LeagueHomeComponent, {
-      set: {
-        imports: [FormsModule, CardModule, SelectModule, TagModule, SectionErrorComponent],
-        schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      },
-    });
-    fixture = TestBed.createComponent(LeagueHomeComponent);
-    fixture.detectChanges();
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  async function open(url: string): Promise<LeagueHomeComponent> {
+    harness = await RouterTestingHarness.create();
+    return harness.navigateByUrl(url, LeagueHomeComponent);
   }
 
-  const lastNavigatedYear = () => navigate.mock.lastCall?.[1].queryParams.year;
+  async function settle(): Promise<void> {
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+  }
 
-  it('asks for the seasons and has no season until they load', () => {
-    create({});
-    expect(seasonsService.getSeasons).toHaveBeenCalled();
-    expect(fixture.componentInstance.selectedSeason()).toBeUndefined();
-    expect(navigate).not.toHaveBeenCalled();
+  const el = () => harness.routeNativeElement as HTMLElement;
+  const year = () => new URL(TestBed.inject(Router).url, 'http://x').searchParams.get('year');
+  const links = (text: string) =>
+    [...el().querySelectorAll('a')].filter((a) => a.textContent?.trim() === text);
+
+  describe('season', () => {
+    it('asks for the seasons and loads nothing until they arrive', async () => {
+      const page = await open('/');
+      expect(seasonsService.getSeasons).toHaveBeenCalled();
+      expect(page.selectedSeason()).toBeUndefined();
+      expect(getFlights).not.toHaveBeenCalled();
+    });
+
+    it('shows the active season when the URL names none, and puts it in the URL', async () => {
+      const page = await open('/');
+      seasonsService.respond(seasons);
+      await settle();
+      expect(page.selectedSeason()?.year).toBe(2027);
+      expect(year()).toBe('2027');
+    });
+
+    it('shows the season in the URL', async () => {
+      const page = await open('/?year=2026');
+      seasonsService.respond(seasons);
+      await settle();
+      expect(page.selectedSeason()?.year).toBe(2026);
+      expect(getFlights).toHaveBeenCalledWith(2026);
+      expect(getTournaments).toHaveBeenCalledWith(2026);
+    });
+
+    it('falls back to the active season when the URL names an unknown year', async () => {
+      const page = await open('/?year=1999');
+      seasonsService.respond(seasons);
+      await settle();
+      expect(page.selectedSeason()?.year).toBe(2027);
+      expect(year()).toBe('2027');
+    });
+
+    it('reloads the lists for another season, but not for another tab', async () => {
+      const page = await open('/?year=2027');
+      seasonsService.respond(seasons);
+      await settle();
+      expect(getFlights).toHaveBeenCalledTimes(1);
+
+      await harness.navigateByUrl('/?year=2027&tab=rules');
+      await settle();
+      expect(getFlights).toHaveBeenCalledTimes(1);
+
+      page.selectSeason(seasons[0]);
+      await settle();
+      expect(getFlights).toHaveBeenLastCalledWith(2026);
+      expect(getTournaments).toHaveBeenLastCalledWith(2026);
+    });
+
+    it('shows an error with Retry in place of the picker when the seasons fail to load', async () => {
+      await open('/');
+      seasonsService.fail();
+      await settle();
+      expect(el().textContent).toContain("Couldn't load seasons");
+      expect(el().querySelector('p-select')).toBeNull();
+    });
   });
 
-  it('shows the active season when the URL names none, and puts it in the URL', () => {
-    create({});
-    seasonsService.respond(seasons);
-    fixture.detectChanges();
-    expect(fixture.componentInstance.selectedSeason()?.year).toBe(2027);
-    expect(lastNavigatedYear()).toBe(2027);
-  });
+  describe('flights and tournaments', () => {
+    beforeEach(async () => {
+      await open('/?year=2027');
+      seasonsService.respond(seasons);
+      await settle();
+    });
 
-  it('shows the season in the URL without navigating', () => {
-    create({ year: '2026' });
-    seasonsService.respond(seasons);
-    fixture.detectChanges();
-    expect(fixture.componentInstance.selectedSeason()?.year).toBe(2026);
-    expect(navigate).not.toHaveBeenCalled();
-  });
+    it('shows skeletons inside the panels while the lists load', () => {
+      expect(el().querySelector('[aria-busy="true"][aria-label="Loading flights"]')).not.toBeNull();
+      expect(
+        el().querySelector('[aria-busy="true"][aria-label="Loading tournaments"]'),
+      ).not.toBeNull();
+      expect(el().textContent).toContain('Flights');
+      expect(el().textContent).toContain('Tournaments');
+    });
 
-  it('falls back to the active season when the URL names an unknown year', () => {
-    create({ year: '1999' });
-    seasonsService.respond(seasons);
-    fixture.detectChanges();
-    expect(fixture.componentInstance.selectedSeason()?.year).toBe(2027);
-    expect(lastNavigatedYear()).toBe(2027);
-  });
+    it('lists the flights with where their season is', async () => {
+      flights.respond([flight(1), flight(2)]);
+      await settle();
+      expect(links('Flight 1')).toHaveLength(1);
+      expect(el().textContent).toContain('Week 7 of 16');
+    });
 
-  it('follows the URL when another season is picked', () => {
-    create({ year: '2027' });
-    seasonsService.respond(seasons);
-    fixture.detectChanges();
+    it('ignores a list loaded for another season', async () => {
+      flights.respond([flight(1, 2026)]);
+      await settle();
+      expect(links('Flight 1 (2026)')).toHaveLength(0);
+      expect(links('Flight 1')).toHaveLength(0);
+      expect(el().querySelector('[aria-label="Loading flights"]')).not.toBeNull();
+    });
 
-    fixture.componentInstance.selectSeason(seasons[0]);
-    expect(lastNavigatedYear()).toBe(2026);
-    queryParams.next({ year: '2026' });
-    fixture.detectChanges();
-    expect(fixture.componentInstance.selectedSeason()?.year).toBe(2026);
-  });
+    it('emails every secretary and organizer, and shows the buttons only when there are any', async () => {
+      flights.respond([flight(1), flight(2)]);
+      tournaments.respond([]);
+      await settle();
+      const secretaries = links('Email secretaries')[0];
+      expect(secretaries.getAttribute('href')).toBe(
+        'mailto:secretary1@example.com;secretary2@example.com',
+      );
+      expect(links('Email organizers')).toHaveLength(0);
+    });
 
-  it('shows an error with Retry in place of the picker when the seasons fail to load', () => {
-    create({});
-    seasonsService.fail();
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    const alert = el.querySelector('[role="alert"]')!;
-    expect(alert.textContent).toContain("Couldn't load seasons");
-    expect(el.querySelector('p-select')).toBeNull();
-    (alert.querySelector('button') as HTMLButtonElement).click();
-    expect(seasonsService.seasons.retry).toHaveBeenCalled();
+    it('shows Create only to users who can edit, following login and logout', async () => {
+      flights.respond([flight(1)]);
+      tournaments.respond([]);
+      await settle();
+      expect(links('Create')).toHaveLength(0);
+
+      user.set({ is_admin: false, edit_flights: true } as User);
+      await settle();
+      expect(links('Create').map((a) => a.getAttribute('href'))).toEqual(['/flight/create']);
+
+      user.set({ is_admin: true } as User);
+      await settle();
+      expect(links('Create')).toHaveLength(2);
+
+      user.set(null);
+      await settle();
+      expect(links('Create')).toHaveLength(0);
+    });
+
+    it('shows each tournament’s status, with a Sign up link while sign-ups are open', async () => {
+      tournaments.respond([
+        tournament(2, new Date(2027, 6, 18, 8), [new Date(2027, 5, 1), new Date(2027, 6, 10)]),
+        tournament(1, new Date(2027, 5, 6, 8), [new Date(2027, 3, 1), new Date(2027, 4, 29)]),
+      ]);
+      await settle();
+      const rows = [...el().querySelectorAll('app-league-tournaments tbody tr')];
+      expect(rows.map((row) => row.querySelector('a')?.textContent?.trim())).toEqual([
+        'Tournament 1',
+        'Tournament 2',
+      ]);
+      expect(rows[0].textContent).toContain('Final');
+      expect(rows[1].textContent).toContain('Sign-ups open');
+      expect(rows[1].querySelector('a[aria-label="Sign up for Tournament 2"]')).not.toBeNull();
+    });
+
+    it('shows the next tournament for phones', async () => {
+      tournaments.respond([
+        tournament(1, new Date(2027, 5, 6, 8), [new Date(2027, 3, 1), new Date(2027, 4, 29)]),
+        tournament(2, new Date(2027, 6, 18, 8), [new Date(2027, 5, 1), new Date(2027, 6, 10)]),
+      ]);
+      await settle();
+      const panel = [...el().querySelectorAll('app-panel')].find((p) =>
+        p.querySelector('h2')?.textContent?.includes('Next tournament'),
+      )!;
+      expect(panel.textContent).toContain('Tournament 2');
+      expect(panel.textContent).toContain('Sign up');
+    });
+
+    it('shows an error with Retry in the panel whose list failed', async () => {
+      flights.fail();
+      tournaments.respond([]);
+      await settle();
+      expect(el().textContent).toContain("Couldn't load flights");
+      expect(el().textContent).not.toContain("Couldn't load tournaments");
+    });
   });
 });

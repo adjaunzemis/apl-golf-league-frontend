@@ -14,6 +14,12 @@ test.describe('public pages', () => {
     await expectPage(page, '/', 'home');
   });
 
+  test('home rules tab', async ({ page, isMobile }) => {
+    // The Rules tab is for phones; a laptop shows rules and officers from the header
+    test.skip(!isMobile, 'phones only');
+    await expectPage(page, '/?tab=rules', 'home-rules-tab');
+  });
+
   test('login', async ({ page }) => {
     await expectPage(page, '/auth/login', 'login');
   });

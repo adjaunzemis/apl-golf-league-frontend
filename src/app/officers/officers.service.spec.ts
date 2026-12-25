@@ -35,6 +35,19 @@ describe('OfficersService', () => {
     expect(service.officers.error()).toBe(true);
   });
 
+  it('ensureOfficersList: asks once per year, and again after a failure', () => {
+    service.ensureOfficersList(2026);
+    service.ensureOfficersList(2026);
+    http.expectOne(api('officers/?year=2026')).flush(null, { status: 500, statusText: 'Error' });
+
+    service.ensureOfficersList(2026);
+    http.expectOne(api('officers/?year=2026')).flush([{ id: 1 }]);
+    service.ensureOfficersList(2026);
+
+    service.ensureOfficersList(2025);
+    http.expectOne(api('officers/?year=2025')).flush([]);
+  });
+
   it('createOfficer: POST, then refresh that year’s list in place', () => {
     service.getOfficersList(2026);
     http.expectOne(api('officers/?year=2026')).flush([{ id: 1 }]);

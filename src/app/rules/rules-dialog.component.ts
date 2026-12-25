@@ -11,11 +11,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { AccordionModule } from 'primeng/accordion';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { SelectButton } from 'primeng/selectbutton';
 
+import { RulesAccordionComponent } from './rules-accordion.component';
 import { RulesSectionComponent } from './rules-section.component';
 import {
   PARTICIPATION_AGREEMENT,
@@ -38,12 +38,12 @@ import {
   imports: [
     FormsModule,
     RouterLink,
-    AccordionModule,
     ButtonDirective,
     ButtonLabel,
     Dialog,
     SelectButton,
     RulesSectionComponent,
+    RulesAccordionComponent,
   ],
   template: `
     <p-dialog
@@ -118,16 +118,11 @@ import {
 
         <!-- Phone: every section of the group, the chosen one open -->
         <div class="min-h-0 flex-1 overflow-y-auto md:hidden">
-          <p-accordion [value]="current().id" (valueChange)="select($event)">
-            @for (section of sections(); track section.id) {
-              <p-accordion-panel [value]="section.id">
-                <p-accordion-header class="px-4 py-3">{{ section.title }}</p-accordion-header>
-                <p-accordion-content>
-                  <app-rules-section [section]="section.id" />
-                </p-accordion-content>
-              </p-accordion-panel>
-            }
-          </p-accordion>
+          <app-rules-accordion
+            [sections]="sections()"
+            [value]="current().id"
+            (valueChange)="select($event)"
+          />
         </div>
       </div>
     </p-dialog>
