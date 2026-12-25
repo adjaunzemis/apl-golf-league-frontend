@@ -26,6 +26,6 @@ test.describe('league-sized data', () => {
   test('team with 11 golfers', async ({ page }) => {
     await page.goto('/flight-team?id=201');
     await settle(page);
-    await expect(page.locator('app-team-roster tbody tr')).toHaveCount(11);
+    await expect(page.locator('app-flight-statistics tbody tr')).toHaveCount(11);
   });
 });

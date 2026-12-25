@@ -3,8 +3,6 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { FlightSubstitutesComponent } from '../flights/flight-home/flight-substitutes/flight-substitutes.component';
-import { TeamRosterComponent } from '../flights/team-home/team-roster/team-roster.component';
-import { TeamInfoComponent } from '../flights/team-home/team-info/team-info.component';
 import { TournamentTeamsComponent } from '../tournaments/tournament-home/tournament-teams/tournament-teams.component';
 import { stubResizeObserver } from '../testing/component-testing';
 
@@ -71,44 +69,5 @@ describe('contact buttons (#400)', () => {
     });
   });
 
-  const teamData = (captainEmail?: string) => ({
-    id: 1,
-    flight_id: 1,
-    name: 'Fore Horsemen',
-    year: 2026,
-    matches: [],
-    golfers: [
-      { golfer_id: 1, golfer_name: 'Casey Morgan', golfer_email: captainEmail, role: 'Captain' },
-      { golfer_id: 2, golfer_name: 'Drew Lawson', golfer_email: undefined, role: 'Player' },
-    ],
-  });
-
-  describe('team roster', () => {
-    it('emails the team when someone has an address', () => {
-      const el = render(TeamRosterComponent, { teamData: teamData('c@example.com') });
-      expect(mailtos(el)).toContain('mailto:c@example.com');
-    });
-
-    it('hides the button when nobody has an address', () => {
-      const el = render(TeamRosterComponent, { teamData: teamData() });
-      expect(mailtos(el)).toEqual([]);
-    });
-  });
-
-  describe('team info', () => {
-    const flightInfo = { id: 1, name: 'Monday Flight', year: 2026 };
-
-    it("links the captain's name to their address", () => {
-      const el = render(TeamInfoComponent, { flightInfo, teamData: teamData('c@example.com') });
-      expect(mailtos(el)).toEqual(['mailto:c@example.com']);
-      expect(el.textContent).toContain('Casey Morgan');
-    });
-
-    it('still names a captain with no address, without a link', () => {
-      const el = render(TeamInfoComponent, { flightInfo, teamData: teamData() });
-      expect(mailtos(el)).toEqual([]);
-      expect(el.textContent).toContain('Captain:');
-      expect(el.textContent).toContain('Casey Morgan');
-    });
-  });
+  // The team page's Email captain and Email team buttons are in TeamHomeComponent's spec
 });

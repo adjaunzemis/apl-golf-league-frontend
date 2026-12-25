@@ -115,6 +115,8 @@
                 [queryParams]="{ id: golfer.golfer_id }"
                 >{{ golfer.golfer_name }}</a
               >
+            } @else if (noStats(column, golfer)) {
+              <span class="text-muted-color">–</span>
             } @else {
               {{ cellText(column, golfer) }}
             }

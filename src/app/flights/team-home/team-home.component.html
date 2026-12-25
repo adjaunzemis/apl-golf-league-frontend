@@ -1,53 +1,145 @@
-<div class="flex flex-col gap-4 p-4 xl:flex-row">
-  <!-- Left Column: 60% width on XL -->
-  <div class="flex w-full flex-col gap-4 xl:w-[calc(60%-0.5rem)]">
-    <!-- Row 1: Info (25% of total) and Roster (35% of total) -->
-    <div class="flex flex-col items-stretch gap-4 xl:flex-row">
-      <app-team-info
-        class="w-full xl:w-[calc(41.666%-0.5rem)]"
-        [flightInfo]="flightInfo()"
-        [teamData]="teamData()"
-        [teamStandings]="teamStandings()"
-        [error]="infoError()"
-        (retry)="retryInfo()"
-      />
-      <app-team-roster
-        class="w-full xl:w-[calc(58.333%-0.5rem)]"
-        [teamData]="teamData()"
-        [error]="team.error()"
-        (retry)="team.retry()"
-      />
-    </div>
+<app-dashboard [tabs]="tabs">
+  <app-page-header
+    [title]="teamData()?.name"
+    [logo]="flightInfo()?.logo_url"
+    [logoAlt]="flightInfo()?.course ?? ''"
+    loadingLabel="Loading team"
+  >
+    @if (flightInfo(); as info) {
+      <a
+        class="text-primary hover:underline"
+        routerLink="/flight"
+        [queryParams]="{ id: info.id }"
+        >{{ flightName() }}</a
+      >
+    }
+    <ng-container *ngTemplateOutlet="facts; context: { $implicit: 'max-lg:hidden' }" />
+    <ng-container pageActions>
+      @if (infoError()) {
+        <app-section-error message="Couldn't load team" (retry)="retryInfo()" />
+      }
+      @if (captain()?.golfer_email; as email) {
+        <a pButton class="m-0 max-lg:hidden" [href]="'mailto:' + email">
+          <span pButtonLabel>Email captain</span>
+        </a>
+      }
+      @if (teamEmail(); as email) {
+        <a pButton class="m-0 max-lg:hidden" [href]="'mailto:' + email">
+          <span pButtonLabel>Email team</span>
+        </a>
+      }
+    </ng-container>
+  </app-page-header>
 
-    <!-- Row 2: Schedule (60% of total) -->
-    <app-team-schedule
-      class="w-full"
-      [flightInfo]="flightInfo()"
-      [matches]="teamMatches()"
-      [error]="scheduleError()"
-      (retry)="retrySchedule()"
-    />
+  <app-dashboard-column [weight]="5">
+    <app-panel title="Schedule" section="schedule" fill>
+      <app-team-schedule
+        [teamId]="teamData()?.id"
+        [info]="flightInfo()"
+        [matches]="teamMatches()"
+        [openMatchId]="openMatchId()"
+        [today]="today"
+        [error]="scheduleError()"
+        (retry)="retrySchedule()"
+      />
+    </app-panel>
 
-    <!-- Row 3: Statistics (60% of total) -->
-    <!-- Until the team page's redesign (#394): the statistics in a card of their own -->
-    <section class="w-full rounded-xl bg-surface-0 pt-4 shadow-sm dark:bg-surface-900">
-      <h2 class="px-4 pb-2 text-2xl font-semibold">Statistics</h2>
+    <app-panel class="lg:hidden" title="Team info" section="info">
+      <div class="flex flex-col gap-4 px-4 pb-4">
+        @if (flightInfo(); as info) {
+          <a
+            class="text-primary hover:underline"
+            routerLink="/flight"
+            [queryParams]="{ id: info.id }"
+            >{{ flightName() }}</a
+          >
+        }
+        <ng-container *ngTemplateOutlet="facts; context: { $implicit: '' }" />
+        @if (captain(); as captain) {
+          <div>
+            <div class="text-xs text-muted-color">Captain</div>
+            <div>{{ captain.golfer_name }}</div>
+          </div>
+        }
+        <div class="flex flex-wrap gap-2">
+          @if (captain()?.golfer_email; as email) {
+            <a pButton class="m-0" [href]="'mailto:' + email">
+              <span pButtonLabel>Email captain</span>
+            </a>
+          }
+          @if (teamEmail(); as email) {
+            <a pButton class="m-0" [href]="'mailto:' + email">
+              <span pButtonLabel>Email team</span>
+            </a>
+          }
+        </div>
+      </div>
+    </app-panel>
+  </app-dashboard-column>
+
+  <app-dashboard-column [weight]="7">
+    <!-- A long roster shares the column with the rounds, scrolling inside -->
+    <app-panel
+      title="Roster and stats"
+      section="roster"
+      [fill]="(teamData()?.golfers?.length ?? 0) > 5"
+    >
       <app-flight-statistics
         [statistics]="statistics()"
+        [roster]="teamData()?.golfers"
         [matchCountLimit]="0"
         [hideSubstitutesToggle]="true"
         [pagination]="false"
         [error]="statisticsError()"
         (retry)="retryStatistics()"
       />
-    </section>
-  </div>
+    </app-panel>
 
-  <!-- Right Column: Rounds (40% width on XL) -->
-  <app-team-rounds
-    class="w-full xl:w-[calc(40%-0.5rem)]"
-    [rounds]="rounds()"
-    [error]="team.error()"
-    (retry)="team.retry()"
-  />
-</div>
+    <app-panel title="Rounds" section="rounds" fill>
+      <app-team-rounds [rounds]="rounds()" [error]="team.error()" (retry)="team.retry()" />
+    </app-panel>
+  </app-dashboard-column>
+</app-dashboard>
+
+<!-- Position, average points and record: in the header on a laptop, the Info tab on a phone -->
+<ng-template #facts let-hide>
+  <dl class="flex flex-wrap gap-x-6 gap-y-2" [class]="hide">
+    <div>
+      <dt class="text-xs text-muted-color">Position</dt>
+      <dd class="tabular-nums">
+        <span class="font-semibold">{{ teamStandings()?.position ?? '–' }}</span>
+        @if (flightInfo(); as info) {
+          <span class="text-sm text-muted-color"> of {{ info.num_teams }}</span>
+        }
+      </dd>
+    </div>
+    <div>
+      <dt class="text-xs text-muted-color">Avg points</dt>
+      <dd class="tabular-nums">
+        @if (teamStandings(); as standing) {
+          <span class="font-semibold">{{ standing.avg_points | number: '1.2-2' }}</span>
+          <span class="text-sm text-muted-color">
+            {{ standing.points_won | number: '1.0-1' }} total</span
+          >
+        } @else {
+          <span class="font-semibold">–</span>
+        }
+      </dd>
+    </div>
+    <div>
+      <dt class="text-xs text-muted-color">Record</dt>
+      <dd class="tabular-nums">
+        @if (record(); as record) {
+          <span class="font-semibold" [attr.aria-label]="record.text + ', won-lost-tied'">{{
+            record.text
+          }}</span>
+          <span class="text-sm text-muted-color"> {{ record.matches }} matches</span>
+        } @else {
+          <span class="font-semibold">–</span>
+        }
+      </dd>
+    </div>
+  </dl>
+</ng-template>
+
+<app-match-scorecard-drawer [matchId]="openMatchId()" (closed)="closeScorecard()" />
