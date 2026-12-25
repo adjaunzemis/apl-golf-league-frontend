@@ -6,7 +6,11 @@ import {
   input,
   output,
   ChangeDetectorRef,
+  effect,
+  signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, catchError, debounceTime, map, of, switchMap } from 'rxjs';
 import { DecimalPipe } from '@angular/common';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
@@ -14,6 +18,18 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
+
+import { GolfersService } from '../../golfers.service';
+import {
+  QualifyingHolePreview,
+  QualifyingRoundInput,
+  QualifyingRoundPreview,
+  calendarDay,
+} from '../../../shared/qualifying-score.model';
+import { SectionErrorComponent } from '../../../shared/section-error/section-error.component';
+
+/** How long to wait after an entry changes before asking the server to score the round. */
+export const PREVIEW_DELAY_MS = 300;
 
 export interface RoundEntryData {
   date_played: Date;
@@ -25,10 +41,25 @@ export interface RoundEntryData {
   tee_slope: number;
   comment: string;
   holes: { par: number; score: number }[];
-  total_par: number;
-  total_score: number;
-  total_adjusted_score: number;
-  score_differential: number | null;
+}
+
+/** The round as the server takes it, for the golfer. */
+export function qualifyingRoundInput(
+  golferId: number,
+  round: RoundEntryData,
+): QualifyingRoundInput {
+  return {
+    golfer_id: golferId,
+    date_played: calendarDay(round.date_played),
+    course_name: round.course_name,
+    track_name: round.track_name,
+    tee_name: round.tee_name,
+    tee_gender: round.tee_gender,
+    tee_rating: round.tee_rating,
+    tee_slope: round.tee_slope,
+    holes: round.holes.map((h) => ({ par: h.par, gross_score: h.score })),
+    comment: round.comment || null,
+  };
 }
 
 @Component({
@@ -40,6 +71,7 @@ export interface RoundEntryData {
     InputTextModule,
     InputNumberModule,
     SelectModule,
+    SectionErrorComponent,
   ],
   templateUrl: './qualifying-round-entry.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,7 +79,15 @@ export interface RoundEntryData {
 })
 export class QualifyingRoundEntryComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
+  private golfersService = inject(GolfersService);
   readonly instanceId = input('round-1');
+  /** The golfer the round is for: the server scores it once one is picked. */
+  readonly golferId = input<number | null>(null);
+
+  /** The server's scoring of the round as entered: adjusted scores and differential (#362). */
+  readonly preview = signal<QualifyingRoundPreview | null>(null);
+  readonly previewError = signal(false);
+  private readonly previewRequests = new Subject<QualifyingRoundInput | null>();
 
   readonly statusChange = output<{
     isValid: boolean;
@@ -74,6 +114,41 @@ export class QualifyingRoundEntryComponent implements OnInit {
       comment: [''],
       holes: this.fb.array([]),
     });
+
+    this.previewRequests
+      .pipe(
+        debounceTime(PREVIEW_DELAY_MS),
+        switchMap((round) =>
+          round
+            ? this.golfersService.previewQualifyingRound(round).pipe(
+                map((preview) => ({ preview, error: false })),
+                catchError(() => of({ preview: null, error: true })),
+              )
+            : of({ preview: null, error: false }),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ preview, error }) => {
+        this.preview.set(preview);
+        this.previewError.set(error);
+      });
+
+    // A newly picked golfer: score the round for them
+    effect(() => {
+      this.golferId();
+      this.requestPreview();
+    });
+  }
+
+  /** Asks the server to score the round once it's complete; clears the last score until then. */
+  requestPreview(): void {
+    const golferId = this.golferId();
+    if (golferId === null || !this.roundForm.valid) {
+      this.preview.set(null);
+      this.previewRequests.next(null);
+      return;
+    }
+    this.previewRequests.next(qualifyingRoundInput(golferId, this.roundForm.value));
   }
 
   ngOnInit(): void {
@@ -91,6 +166,7 @@ export class QualifyingRoundEntryComponent implements OnInit {
       this.cdr.markForCheck();
       this.emitStatus();
     });
+    this.roundForm.valueChanges.subscribe(() => this.requestPreview());
   }
 
   get holesControls() {
@@ -107,32 +183,14 @@ export class QualifyingRoundEntryComponent implements OnInit {
     return holes.reduce((sum, h) => sum + (h.score || 0), 0);
   }
 
-  get holeAdjustedScores(): number[] {
-    const holes = this.roundForm.get('holes')?.value as { par: number; score: number }[];
-    return holes.map((h) => {
-      if (!h.par || !h.score) return 0;
-      return Math.min(h.score, h.par + 5);
-    });
-  }
-
-  get totalAdjustedScore(): number {
-    return this.holeAdjustedScores.reduce((sum, s) => sum + s, 0);
-  }
-
-  get scoreDifferential(): number | null {
-    const rating = this.roundForm.get('tee_rating')?.value;
-    const slope = this.roundForm.get('tee_slope')?.value;
-    const adjScore = this.totalAdjustedScore;
-
-    if (!rating || !slope || !adjScore || this.roundForm.get('holes')?.invalid) {
-      return null;
-    }
-
-    return (113 / slope) * (adjScore - rating);
+  /** The server's scoring of hole `index`, once the round is complete. */
+  previewHole(index: number): QualifyingHolePreview | undefined {
+    return this.preview()?.holes[index];
   }
 
   get isTotalAdjusted(): boolean {
-    return this.totalAdjustedScore < this.totalScore;
+    const preview = this.preview();
+    return !!preview && preview.adjusted_gross_score < preview.gross_score;
   }
 
   formatScore(score: number, par: number): string {
@@ -144,22 +202,13 @@ export class QualifyingRoundEntryComponent implements OnInit {
   }
 
   isAdjusted(index: number): boolean {
-    const holeValue = this.holesControls[index].value;
-    if (!holeValue.par || !holeValue.score) return false;
-    return holeValue.score > holeValue.par + 5;
+    const hole = this.previewHole(index);
+    return !!hole && hole.adjusted_gross_score < hole.gross_score;
   }
 
   private emitStatus(): void {
     if (this.roundForm.valid) {
-      const formValue = this.roundForm.value;
-      const data: RoundEntryData = {
-        ...formValue,
-        total_par: this.totalPar,
-        total_score: this.totalScore,
-        total_adjusted_score: this.totalAdjustedScore,
-        score_differential: this.scoreDifferential,
-      };
-      this.statusChange.emit({ isValid: true, data });
+      this.statusChange.emit({ isValid: true, data: this.roundForm.value as RoundEntryData });
     } else {
       this.statusChange.emit({ isValid: false, data: null });
     }
