@@ -468,6 +468,7 @@ const flightInfoOf = (f: {
   start_date: FLIGHT_START,
   weeks: FLIGHT_WEEKS,
   tee_times: flightData.tee_times,
+  is_playoff: false,
 });
 
 export const flightInfo = flightInfoOf({

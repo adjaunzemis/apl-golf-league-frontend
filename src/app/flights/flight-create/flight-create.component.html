@@ -115,6 +115,11 @@
               [show]="shows('logo_url')"
             />
           </div>
+          <!-- A playoff flight shows a bracket in place of standings (#417) -->
+          <div class="flex items-center gap-2">
+            <p-checkbox inputId="is_playoff" formControlName="is_playoff" [binary]="true" />
+            <label class="text-sm font-medium" for="is_playoff">Playoff flight</label>
+          </div>
         </div>
       </app-form-section>
 

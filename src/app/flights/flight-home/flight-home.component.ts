@@ -31,8 +31,10 @@ import { flightSchedule } from 'src/app/league-home/league-home';
 import { HighlightQuery, HighlightScope } from 'src/app/shared/highlight.model';
 import { HighlightsPanelComponent } from 'src/app/shared/highlights/highlights-panel.component';
 import { FlightsService } from '../flights.service';
+import { HighlightsService } from 'src/app/highlights/highlights.service';
 import { FlightMatchesComponent, MatchesView } from './flight-matches/flight-matches.component';
 import { PlayoffBracketComponent } from './playoff-bracket/playoff-bracket.component';
+import { PlayoffSeedsComponent } from './playoff-bracket/playoff-seeds.component';
 import { playoffBracket } from './playoff-bracket/playoff-bracket';
 import { currentWeek } from './flight-home';
 import { FlightStandingsComponent } from './flight-standings/flight-standings.component';
@@ -69,6 +71,7 @@ import { MatchScorecardDrawerComponent } from './match-scorecard-drawer/match-sc
     FlightSubstitutesComponent,
     MatchScorecardDrawerComponent,
     PlayoffBracketComponent,
+    PlayoffSeedsComponent,
     HighlightsPanelComponent,
   ],
 })
@@ -77,12 +80,19 @@ export class FlightHomeComponent {
   private readonly router = inject(Router);
   private readonly flightsService = inject(FlightsService);
   private readonly authService = inject(AuthService);
+  private readonly highlightsService = inject(HighlightsService);
   private readonly locale = inject(LOCALE_ID);
 
   protected readonly today = new Date();
 
-  /** Playoff flights have no standings (#417 adds a bracket). False until known. */
-  readonly isPlayoff = computed(() => !!this.info.value()?.name.toLowerCase().includes('playoff'));
+  /**
+   * Playoff flights have no standings (#417 adds a bracket). False until known. Until backend
+   * #486 deploys, flights have no `is_playoff`, so a playoff flight is the one named so.
+   */
+  readonly isPlayoff = computed(() => {
+    const info = this.info.value();
+    return !!(info?.is_playoff ?? info?.name.toLowerCase().includes('playoff'));
+  });
 
   /** A playoff flight leads with its bracket, in place of the standings (#417). */
   readonly tabs = computed<DashboardTab[]>(() => [
@@ -183,6 +193,17 @@ export class FlightHomeComponent {
   );
   readonly secretaryEmail = computed(() => this.info.value()?.secretary_email?.toLowerCase());
 
+  /** Each team's seed, for the bracket (backend #486). */
+  readonly seeds = computed(
+    () =>
+      new Map(
+        (this.teams.value() ?? []).flatMap((team) =>
+          team.seed ? [[team.team_id, team.seed] as const] : [],
+        ),
+      ),
+  );
+  readonly seedsOpen = signal(false);
+
   /** Team names for the stats' Team column and filter. */
   readonly teamNames = computed(() =>
     (this.teams.value() ?? []).map((team) => ({ id: team.team_id, name: team.name })),
@@ -206,6 +227,15 @@ export class FlightHomeComponent {
     this.flightsService.getStandings(id);
     this.flightsService.getStatistics(id);
     this.flightsService.getMatches(id);
+  }
+
+  /** New seeds show in the bracket, and can make or undo an upset highlight (backend #487). */
+  seedsSaved(): void {
+    const id = this.flightId();
+    if (id !== undefined) {
+      this.flightsService.getTeams(id, { keepValue: true });
+    }
+    this.highlightsService.refresh();
   }
 
   /** Retries whichever of the matches' two requests failed. */

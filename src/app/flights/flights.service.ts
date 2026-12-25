@@ -12,6 +12,7 @@ import {
   FlightStatistics,
   FlightGolfer,
   FlightFreeAgentGolfer,
+  FlightSeed,
 } from '../shared/flight.model';
 import { environment } from './../../environments/environment';
 import { MatchSummary } from '../shared/match.model';
@@ -96,6 +97,11 @@ export class FlightsService {
       () => this.http.get<FlightTeam[]>(environment.apiUrl + `flights/teams/${id}`),
       options,
     );
+  }
+
+  /** Replaces a playoff flight's seeds; a team left out gets none. Returns the flight's teams. */
+  setSeeds(id: number, seeds: FlightSeed[]): Observable<FlightTeam[]> {
+    return this.http.put<FlightTeam[]>(environment.apiUrl + `flights/seeds/${id}`, seeds);
   }
 
   getSubstitutes(id: number, options: LoadOptions = {}): void {

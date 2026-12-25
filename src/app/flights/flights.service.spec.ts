@@ -135,4 +135,13 @@ describe('FlightsService', () => {
     expect(req.request.body).toBe(flight);
     req.flush({});
   });
+
+  it('setSeeds: PUT flights/seeds/:id with every seed', () => {
+    const seeds = [{ team_id: 7, seed: 1 }];
+    service.setSeeds(4, seeds).subscribe();
+    const req = http.expectOne(api('flights/seeds/4'));
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toBe(seeds);
+    req.flush([]);
+  });
 });
