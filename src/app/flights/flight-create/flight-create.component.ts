@@ -25,6 +25,7 @@ import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputNumberModule } from 'primeng/inputnumber';
+import { Checkbox } from 'primeng/checkbox';
 
 import { FlightsService } from '../flights.service';
 import { CoursesService, courseTeeOptions } from '../../courses/courses.service';
@@ -63,6 +64,7 @@ import { LoggerService } from 'src/app/shared/logger.service';
     ButtonModule,
     InputTextModule,
     InputNumberModule,
+    Checkbox,
     SectionErrorComponent,
     PageHeaderComponent,
     FormSectionComponent,
@@ -171,6 +173,7 @@ export class FlightCreateComponent implements OnInit {
         weeks: [18, [Validators.required, Validators.min(1)]],
         tee_times: [''],
         locked: [false],
+        is_playoff: [false],
         divisions: this.fb.array([]),
       },
       { validators: signupWindowValidator },
@@ -209,6 +212,7 @@ export class FlightCreateComponent implements OnInit {
       weeks: flight.weeks,
       tee_times: flight.tee_times || '',
       locked: false, // Assuming default or fetch if available
+      is_playoff: flight.is_playoff ?? false,
     });
 
     // Clear existing divisions and add from flight data

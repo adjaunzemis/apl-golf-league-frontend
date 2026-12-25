@@ -58,9 +58,33 @@ describe('PlayoffBracketComponent', () => {
       expect(el.querySelector('[aria-label="Putt Pirates vs Links Legends"]')).not.toBeNull();
     });
 
+    it("shows each seeded team's seed beside its name (backend #486)", () => {
+      fixture.componentRef.setInput(
+        'seeds',
+        new Map([
+          [10, 1],
+          [11, 4],
+          [20, 2],
+        ]),
+      );
+      fixture.detectChanges();
+      expect(
+        el.querySelector('[aria-label="Scorecard: (1) Tee Party 6.5 – 4.5 (4) Bunker Buddies"]'),
+      ).not.toBeNull();
+      // Links Legends has no seed
+      expect(el.querySelector('[aria-label="(2) Putt Pirates vs Links Legends"]')).not.toBeNull();
+      const card = el.querySelector('a')!;
+      const texts = [...card.querySelectorAll('span')]
+        .filter((span) => span.children.length === 0)
+        .map((span) => span.textContent?.trim());
+      expect(texts).toEqual(['1', 'Tee Party', '6.5', '4', 'Bunker Buddies', '4.5']);
+    });
+
     it("puts the winner through, and the undecided side as 'To be decided'", () => {
       const final = el.querySelector('section[aria-label="Final"]')!;
-      const sides = [...final.querySelectorAll('li span')].map((span) => span.textContent?.trim());
+      const sides = [...final.querySelectorAll('li span')]
+        .filter((span) => span.children.length === 0)
+        .map((span) => span.textContent?.trim());
       expect(sides).toEqual(['Tee Party', 'To be decided']);
     });
 

@@ -95,15 +95,29 @@
       <app-panel title="Bracket" section="bracket" [fill]="true">
         <ng-container panelActions>
           <ng-container *ngTemplateOutlet="flightActions" />
+          @if (canEdit()) {
+            <button pButton type="button" class="m-0" (click)="seedsOpen.set(true)">
+              <span pButtonLabel>Seeds</span>
+            </button>
+          }
         </ng-container>
         <app-playoff-bracket
           [info]="info.value()"
           [matches]="matches.value()"
+          [seeds]="seeds()"
           [openMatchId]="openMatchId()"
           [today]="today"
           [error]="matchesError()"
           (retry)="retryMatches()"
         />
+        @if (canEdit()) {
+          <app-playoff-seeds
+            [(visible)]="seedsOpen"
+            [flightId]="flightId()"
+            [teams]="teams.value()"
+            (saved)="seedsSaved()"
+          />
+        }
       </app-panel>
     } @else {
       <app-panel title="Standings" section="standings" [fill]="true">

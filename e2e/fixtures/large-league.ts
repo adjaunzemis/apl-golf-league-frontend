@@ -304,10 +304,12 @@ function flight(
   return {
     info: { ...flightInfo, id, name, num_teams: teams.length, weeks, ...extra },
     divisions: flightDivisions.map((d) => ({ ...d, flight_id: id })),
-    teams: teams.map((t) => ({
+    teams: teams.map((t, i) => ({
       flight_id: id,
       team_id: t.id,
       name: t.name,
+      // Playoff teams are listed in seed order (backend #486)
+      seed: extra.is_playoff ? i + 1 : null,
       golfers: t.players.map((p, i) => flightGolfer(p, role(i))),
     })),
     substitutes: [player(90), player(91), player(92)].map((p) => flightGolfer(p, 'Substitute')),
@@ -454,6 +456,7 @@ const playoffFlight = flight(
     course: 'Fairway Hills Golf Club',
     logo_url: 'courses/FairwayHills/logo.PNG',
     start_date: PLAYOFF_START,
+    is_playoff: true,
   },
   {
     weeks: 3,
@@ -487,6 +490,7 @@ const smallPlayoffFlight = flight(
     course: 'Oakmont Green Golf Course',
     logo_url: 'courses/OakmontGreen/logo.png',
     start_date: PLAYOFF_START,
+    is_playoff: true,
   },
   {
     weeks: 2,

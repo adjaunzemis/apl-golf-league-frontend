@@ -16,7 +16,7 @@ import { FlightInfo } from 'src/app/shared/flight.model';
 import { MatchSummary } from 'src/app/shared/match.model';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 import { currentWeek, scoreText } from '../flight-home';
-import { BracketSlot, playoffBracket, slotPlayed } from './playoff-bracket';
+import { BracketEntry, BracketSlot, playoffBracket, slotPlayed } from './playoff-bracket';
 
 let nextId = 0;
 
@@ -132,7 +132,14 @@ let nextId = 0;
           aria-hidden="true"
         >
           @if (entry.name) {
-            <span class="truncate">{{ entry.name }}</span>
+            <span class="flex min-w-0 items-baseline gap-2">
+              @if (seedOf(entry); as seed) {
+                <span class="w-4 shrink-0 text-right text-xs text-muted-color tabular-nums">
+                  {{ seed }}
+                </span>
+              }
+              <span class="truncate">{{ entry.name }}</span>
+            </span>
           } @else if (slot.bye) {
             <span class="text-muted-color">Bye</span>
           } @else {
@@ -157,6 +164,8 @@ export class PlayoffBracketComponent {
   readonly matches = input<MatchSummary[]>();
   readonly openMatchId = input<number>();
   readonly today = input(new Date());
+  /** Each team's seed (backend #486), shown beside its name; empty without seeds. */
+  readonly seeds = input<ReadonlyMap<number, number>>(new Map());
 
   protected readonly roundLabelId = `bracket-round-${nextId++}`;
   protected readonly played = slotPlayed;
@@ -184,9 +193,16 @@ export class PlayoffBracketComponent {
     ),
   );
 
-  /** What a screen reader hears for a match card. */
+  seedOf(entry: BracketEntry): number | undefined {
+    return entry.teamId === undefined ? undefined : this.seeds().get(entry.teamId);
+  }
+
+  /** What a screen reader hears for a match card: "(1) Birdie Hunters vs (8) Green Machine". */
   cardLabel(slot: BracketSlot): string {
-    const [home, away] = slot.entries.map((e) => e.name ?? 'to be decided');
+    const [home, away] = slot.entries.map((e) => {
+      const seed = this.seedOf(e);
+      return e.name ? (seed ? `(${seed}) ${e.name}` : e.name) : 'to be decided';
+    });
     if (slot.bye) {
       return `${home}: bye`;
     }

@@ -359,6 +359,25 @@ test.describe('highlights for officers', () => {
   });
 });
 
+test.describe('playoff seeds for officers', () => {
+  test.use({ loggedIn: true });
+
+  test('seeds dialog', async ({ page }) => {
+    await page.goto(`/flight?id=${SMALL_PLAYOFF_FLIGHT_ID}&tab=bracket`);
+    await settle(page);
+    await page.getByRole('button', { name: 'Seeds' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Seeds' });
+    await expect(dialog).toBeVisible();
+    // Two teams with seed 2: Save waits until it's fixed
+    const seed = dialog.getByLabel('Links Legends', { exact: true });
+    await seed.fill('2');
+    await seed.blur();
+    await expect(page.getByText('Two teams have seed 2')).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot('playoff-seeds-dialog.png');
+  });
+});
+
 test.describe('rules dialog', () => {
   test('opened from a link', async ({ page }) => {
     await page.goto('/?rules=league-wide-rules');

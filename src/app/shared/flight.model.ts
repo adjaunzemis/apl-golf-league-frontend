@@ -19,6 +19,8 @@ export class FlightData {
   start_date: Date;
   weeks: number;
   tee_times?: string;
+  /** Missing until backend #486 deploys. */
+  is_playoff?: boolean;
   divisions: DivisionData[];
   teams?: TeamData[];
   matches?: MatchSummary[];
@@ -40,6 +42,8 @@ export interface FlightInfo {
   start_date: Date;
   weeks: number;
   tee_times?: string;
+  /** A playoff flight, with a bracket in place of standings. Missing until backend #486 deploys. */
+  is_playoff?: boolean;
   num_teams: number;
 }
 
@@ -58,6 +62,7 @@ export interface FlightCreate {
   weeks: number;
   tee_times?: string;
   locked?: boolean;
+  is_playoff?: boolean;
   divisions: DivisionCreate[];
 }
 
@@ -99,7 +104,15 @@ export interface FlightTeam {
   flight_id: number;
   team_id: number;
   name: string;
+  /** The team's seed in a playoff flight (backend #486); null or missing without one. */
+  seed?: number | null;
   golfers: FlightGolfer[];
+}
+
+/** A team's seed, for `PUT /flights/seeds/{id}`, which replaces all of a flight's seeds. */
+export interface FlightSeed {
+  team_id: number;
+  seed: number;
 }
 
 export interface FlightStandingsTeam {

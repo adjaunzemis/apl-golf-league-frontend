@@ -165,6 +165,41 @@ describe('FlightHomeComponent', () => {
     ]);
   });
 
+  it('goes by is_playoff once the API sends it (backend #486), not the name', () => {
+    states['Info'].respond({ ...info('Monday Flight Finals'), is_playoff: true });
+    render();
+    expect(el.querySelector('app-playoff-bracket')).not.toBeNull();
+
+    states['Info'].respond({ ...info('Playoff Practice Flight'), is_playoff: false });
+    render();
+    expect(el.querySelector('app-playoff-bracket')).toBeNull();
+    expect(el.querySelector('app-flight-standings')).not.toBeNull();
+  });
+
+  it('passes the seeds to the bracket, and lets flight officers set them', () => {
+    states['Info'].respond({ ...info('Monday Flight Playoffs'), is_playoff: true });
+    states['Teams'].respond([
+      { ...team('Aces'), team_id: 1, seed: 2 },
+      { ...team('Bogeys'), team_id: 2, seed: null },
+    ]);
+    render();
+    expect([...fixture.componentInstance.seeds()]).toEqual([[1, 2]]);
+    const seedsButton = () =>
+      Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Seeds');
+    expect(seedsButton()).toBeUndefined();
+
+    user.set({ edit_flights: true } as User);
+    render();
+    seedsButton()!.click();
+    expect(fixture.componentInstance.seedsOpen()).toBe(true);
+
+    // Saved seeds reload the teams in place, and the highlights (an upset can come or go)
+    service['getTeams'].mockClear();
+    fixture.componentInstance.seedsSaved();
+    expect(service['getTeams']).toHaveBeenCalledWith(4, { keepValue: true });
+    expect(TestBed.inject(HighlightsService).refresh).toHaveBeenCalled();
+  });
+
   it('keeps the standings for other flights', () => {
     states['Info'].respond(info('Monday Flight'));
     render();
