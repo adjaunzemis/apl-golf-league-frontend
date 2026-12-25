@@ -301,9 +301,11 @@ describe('TournamentScorecardCreateComponent loading states', () => {
         ['Alex', 4],
         ['Emery', 0],
       ]);
-      expect(component.rounds[0].holes.map((h) => [h.handicap_strokes, h.yardage])).toEqual([
-        [1, 350],
-        [0, 150],
+      expect(
+        component.rounds[0].holes.map((h) => [h.handicap_strokes, h.yardage, h.max_gross_score]),
+      ).toEqual([
+        [1, 350, 9],
+        [0, 150, 6],
       ]);
       expect(component.rounds[0].tee_par).toBe(7);
       // A first preview, so the team line shows the track's par

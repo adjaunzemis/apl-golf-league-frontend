@@ -359,6 +359,7 @@ export class TournamentScorecardCreateComponent {
         gross_score: 0,
         adjusted_gross_score: 0,
         net_score: 0,
+        max_gross_score: hole.max_strokes,
       })),
     };
     this.roundSources.set(round, { golferIds: r.golfer_ids, computed: r.playing_handicap });
@@ -427,6 +428,7 @@ export class TournamentScorecardCreateComponent {
         if (previewHole) {
           hole.handicap_strokes = previewHole.handicap_strokes;
           hole.net_score = previewHole.net_score;
+          hole.max_gross_score = previewHole.max_gross_score;
         }
       }
     });
