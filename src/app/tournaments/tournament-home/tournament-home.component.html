@@ -1,69 +1,172 @@
-<div class="flex flex-col gap-4 p-4">
-  <!-- Row 1: Info (30%), Standings (40%), Divisions (30%) -->
-  <div class="flex flex-col items-stretch justify-center gap-4 xl:flex-row">
-    <app-tournament-info
-      class="w-full xl:w-[calc(30%-0.5rem)]"
-      [info]="info.value()"
-      [error]="info.error()"
-      (retry)="info.retry()"
-    />
-    <app-tournament-standings
-      class="w-full xl:w-[calc(40%-1rem)]"
-      [standings]="standings.value()"
-      [error]="standings.error()"
-      (retry)="standings.retry()"
-      (teamSelected)="onTeamSelected($event)"
-    />
-    <app-tournament-divisions
-      class="hidden xl:block xl:w-[calc(30%-0.5rem)]"
-      [divisions]="divisions.value()"
-      [error]="divisions.error()"
-      (retry)="divisions.retry()"
-    />
-  </div>
-
-  <!-- Row 2: Selected Team Scorecard (Full Width) -->
-  @if (selectedTeamId() !== null) {
-    @if (teamRounds.error()) {
-      <app-section-error
-        class="mx-auto xl:w-2/3"
-        message="Couldn't load this team's scorecard"
-        (retry)="teamRounds.retry()"
-      />
-    } @else if (teamTrackRounds.error()) {
-      <app-section-error
-        class="mx-auto xl:w-2/3"
-        message="Couldn't load this team's scores"
-        (retry)="teamTrackRounds.retry()"
-      />
-    } @else if (info.value(); as tournament) {
-      @if (teamRounds.value(); as rounds) {
-        <div class="flex w-full justify-center">
-          <div class="w-full xl:w-2/3">
-            <app-tournament-scorecard
-              [info]="tournament"
-              [rounds]="rounds"
-              [teamRounds]="teamTrackRounds.value() ?? []"
-            />
-          </div>
-        </div>
+<app-dashboard [tabs]="tabs()">
+  <app-page-header
+    [title]="title()"
+    [logo]="info.value()?.logo_url"
+    [logoAlt]="info.value()?.course ?? ''"
+    loadingLabel="Loading tournament"
+  >
+    @if (info.value(); as info) {
+      @if (tag(); as tag) {
+        <p-tag [value]="tag.label" [severity]="tag.severity" />
       }
+      <span class="max-lg:hidden">{{ date() }}</span>
+      <span class="max-lg:hidden">{{ info.course }}</span>
+      @if (format()) {
+        <span class="max-lg:hidden">{{ format() }}</span>
+      }
+      <span class="max-lg:hidden">{{ size() }}</span>
     }
-  }
+    <ng-container pageActions>
+      @if (info.error()) {
+        <app-section-error message="Couldn't load tournament" (retry)="info.retry()" />
+      }
+      @if (details() && !upcoming()) {
+        <app-popover-button
+          class="max-lg:hidden"
+          label="Details, fees and tees"
+          [popoverLabel]="details()?.title"
+        >
+          <app-event-details
+            noun="tournament"
+            [details]="details()"
+            [divisions]="divisionData()"
+            [divisionsError]="divisions.error()"
+            (retryDivisions)="divisions.retry()"
+          />
+        </app-popover-button>
+      }
+      @if (secretaryEmail(); as email) {
+        <a pButton class="m-0 max-lg:hidden" [href]="'mailto:' + email">
+          <span pButtonLabel>Email organizer</span>
+        </a>
+      }
+      @if (signupOpen()) {
+        <a
+          pButton
+          class="m-0"
+          severity="primary"
+          routerLink="/signups"
+          [queryParams]="{ tournament: tournamentId() }"
+        >
+          <span pButtonLabel>Sign up</span>
+        </a>
+      }
+      @if (canEdit() && tournamentId()) {
+        <a
+          pButton
+          class="m-0"
+          [routerLink]="['/tournament/edit', tournamentId()]"
+          aria-label="Edit tournament"
+        >
+          <i pButtonIcon class="pi pi-pencil"></i>
+        </a>
+      }
+    </ng-container>
+  </app-page-header>
 
-  <!-- Row 3: Teams (33%), Statistics (67%) -->
-  <div class="flex flex-col items-stretch justify-center gap-4 xl:flex-row">
-    <app-tournament-teams
-      class="w-full xl:w-[calc(33.333%-0.333rem)]"
-      [teams]="teams.value()"
-      [error]="teams.error()"
-      (retry)="teams.retry()"
-    />
-    <app-tournament-statistics
-      class="w-full xl:w-[calc(66.666%-0.666rem)]"
-      [statistics]="statistics.value()"
-      [error]="statistics.error()"
-      (retry)="statistics.retry()"
-    />
-  </div>
-</div>
+  @if (upcoming()) {
+    <app-dashboard-column [weight]="6">
+      <app-panel title="Signed up" section="teams" fill>
+        <ng-container panelActions>
+          @if (golferEmail(); as email) {
+            <a pButton class="m-0" [href]="'mailto:' + email">
+              <span pButtonLabel>Email golfers</span>
+            </a>
+          }
+        </ng-container>
+        <app-tournament-signed-up
+          [teams]="teams.value()"
+          [teamsError]="teams.error()"
+          (retryTeams)="teams.retry()"
+          [freeAgents]="freeAgents.value()"
+          [freeAgentsError]="freeAgents.error()"
+          (retryFreeAgents)="freeAgents.retry()"
+        />
+      </app-panel>
+    </app-dashboard-column>
+
+    <app-dashboard-column [weight]="6">
+      <app-panel title="Details, fees and tees" section="info" fill>
+        <app-event-details
+          class="block px-4 pb-4"
+          noun="tournament"
+          [details]="details()"
+          [divisions]="divisionData()"
+          [divisionsError]="divisions.error()"
+          [error]="info.error()"
+          (retry)="info.retry()"
+          (retryDivisions)="divisions.retry()"
+        />
+      </app-panel>
+    </app-dashboard-column>
+  } @else {
+    <app-dashboard-column [weight]="5">
+      <app-panel title="Leaderboard" section="leaderboard" fill>
+        <ng-container panelActions>
+          @if (golferEmail(); as email) {
+            <a pButton class="m-0" [href]="'mailto:' + email">
+              <span pButtonLabel>Email golfers</span>
+            </a>
+          }
+        </ng-container>
+        <app-tournament-leaderboard
+          [standings]="standings.value()"
+          [teamOf]="teamOf()"
+          [teamId]="teamId()"
+          [error]="standings.error()"
+          (retry)="standings.retry()"
+        />
+      </app-panel>
+    </app-dashboard-column>
+
+    <app-dashboard-column [weight]="7">
+      <app-panel [title]="teamName() ?? 'Scorecard'" section="scorecard">
+        @if (scorecardError()) {
+          <app-section-error
+            message="Couldn't load this team's scorecard"
+            (retry)="retryScorecard()"
+          />
+        } @else if (teamId() === undefined && standings.value()) {
+          <p class="px-4 pb-4 text-muted-color">
+            Pick a team on the leaderboard to see its scorecard
+          </p>
+        } @else if (info.value() && teamRounds.value() && teamTrackRounds.value()) {
+          <app-tournament-team-card
+            [info]="info.value()!"
+            [rounds]="teamRounds.value()!"
+            [teamRounds]="teamTrackRounds.value()!"
+          />
+        } @else {
+          <app-table-skeleton
+            class="block px-4 pb-3"
+            [rows]="5"
+            [cols]="10"
+            label="Loading the scorecard"
+          />
+        }
+      </app-panel>
+
+      <app-panel title="Golfer stats" section="stats" fill>
+        <app-tournament-golfer-stats
+          [statistics]="statistics.value()"
+          [teamNames]="teamNames()"
+          [error]="statistics.error()"
+          (retry)="statistics.retry()"
+        />
+      </app-panel>
+
+      <app-panel class="lg:hidden" title="Tournament info" section="info">
+        <app-event-details
+          class="block px-4 pb-4"
+          noun="tournament"
+          [details]="details()"
+          [divisions]="divisionData()"
+          [divisionsError]="divisions.error()"
+          [error]="info.error()"
+          (retry)="info.retry()"
+          (retryDivisions)="divisions.retry()"
+        />
+      </app-panel>
+    </app-dashboard-column>
+  }
+</app-dashboard>

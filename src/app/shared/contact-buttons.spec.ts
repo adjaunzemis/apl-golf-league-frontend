@@ -3,7 +3,6 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { FlightSubstitutesComponent } from '../flights/flight-home/flight-substitutes/flight-substitutes.component';
-import { TournamentTeamsComponent } from '../tournaments/tournament-home/tournament-teams/tournament-teams.component';
 import { stubResizeObserver } from '../testing/component-testing';
 
 /**
@@ -31,12 +30,6 @@ describe('contact buttons (#400)', () => {
     return fixture.nativeElement as HTMLElement;
   };
 
-  const flightTeam = (emails: (string | undefined)[]) => ({
-    id: 1,
-    name: 'Fore Horsemen',
-    golfers: emails.map((email, i) => ({ golfer_id: i + 1, name: `Golfer ${i + 1}`, email })),
-  });
-
   // The flight page's "Email flight" button is a computed on FlightHomeComponent (its spec)
   describe('flight substitutes', () => {
     it('emails the substitutes when someone has an address', () => {
@@ -57,17 +50,6 @@ describe('contact buttons (#400)', () => {
     });
   });
 
-  describe('tournament teams', () => {
-    it('emails the participants when someone has an address', () => {
-      const el = render(TournamentTeamsComponent, { teams: [flightTeam(['b@example.com'])] });
-      expect(mailtos(el)).toContain('mailto:b@example.com');
-    });
-
-    it('hides the buttons when nobody has an address', () => {
-      const el = render(TournamentTeamsComponent, { teams: [flightTeam([undefined])] });
-      expect(mailtos(el)).toEqual([]);
-    });
-  });
-
-  // The team page's Email captain and Email team buttons are in TeamHomeComponent's spec
+  // The tournament page's "Email golfers" is in TournamentHomeComponent's spec, and the team
+  // page's Email captain and Email team buttons are in TeamHomeComponent's spec
 });

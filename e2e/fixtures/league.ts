@@ -700,12 +700,15 @@ export const tournamentStandings: TournamentStandings = {
   tournament_id: 1,
   teams: tournamentTeamSeeds
     .map((t) => {
+      // Best ball: the team's lowest score on each hole, as on its scorecard
       const rounds = tournamentRounds(t.id, t.golfers, t.name);
+      const best = (key: 'gross_score' | 'net_score') =>
+        rounds[0].holes.reduce((s, _, i) => s + Math.min(...rounds.map((r) => r.holes[i][key])), 0);
       return {
         team_id: t.id,
         team_name: t.name,
-        gross_score: rounds.reduce((s, r) => s + r.gross_score, 0),
-        net_score: rounds.reduce((s, r) => s + r.net_score, 0),
+        gross_score: best('gross_score'),
+        net_score: best('net_score'),
       };
     })
     .sort((a, b) => a.net_score - b.net_score)

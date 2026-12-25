@@ -1,82 +1,102 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
-import { BehaviorSubject } from 'rxjs';
+import { signal } from '@angular/core';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject, map } from 'rxjs';
 
 import { TournamentHomeComponent } from './tournament-home.component';
 import { TournamentsService } from '../tournaments.service';
+import { AuthService } from 'src/app/auth/auth.service';
 import {
-  TournamentDivision,
   TournamentInfo,
   TournamentStandings,
-  TournamentStatistics,
   TournamentTeam,
-  TournamentTeamRound,
 } from 'src/app/shared/tournament.model';
+import { User } from 'src/app/shared/user.model';
 import {
   FakeRequestState,
   fakeRequestState,
   stubResizeObserver,
 } from 'src/app/testing/component-testing';
-import { RoundData } from 'src/app/shared/round.model';
 
 /**
- * Tournament home loads each section on its own (#281): every card shows its title and a skeleton
- * until its own request comes back, instead of the page waiting on all five behind a spinner.
+ * The tournament page (#398) loads each panel on its own, opens the leader's scorecard (or the
+ * team in `?team=`), and before any scores are posted shows who has signed up instead.
  */
 describe('TournamentHomeComponent', () => {
   let fixture: ComponentFixture<TournamentHomeComponent>;
   let el: HTMLElement;
   let params$: BehaviorSubject<Record<string, string>>;
-
-  let info: FakeRequestState<TournamentInfo>;
-  let divisions: FakeRequestState<TournamentDivision[]>;
-  let teams: FakeRequestState<TournamentTeam[]>;
-  let standings: FakeRequestState<TournamentStandings>;
-  let statistics: FakeRequestState<TournamentStatistics>;
-  let teamRounds: FakeRequestState<RoundData[]>;
-  let teamTrackRounds: FakeRequestState<TournamentTeamRound[]>;
+  let states: Record<string, FakeRequestState<unknown>>;
   let service: Record<string, ReturnType<typeof vi.fn>>;
+  const user = signal<User | null>(null);
+
+  // The tests' "now" is real time, so dates are relative to it
+  const days = (n: number) => new Date(Date.now() + n * 86_400_000);
+  const info = (date: Date, extra: Partial<TournamentInfo> = {}) =>
+    ({
+      id: 8,
+      name: 'Spring Classic',
+      year: 2027,
+      date,
+      course: 'Pine Hollow',
+      num_teams: 2,
+      bestball: 1,
+      signup_start_date: days(-60),
+      signup_stop_date: days(-30),
+      secretary: 'Jordan Ellis',
+      secretary_email: 'Jordan@example.com',
+      ...extra,
+    }) as TournamentInfo;
+  const standings = (scores: [number, string, number, number][]): TournamentStandings => ({
+    tournament_id: 8,
+    teams: scores.map(([team_id, team_name, gross_score, net_score]) => ({
+      team_id,
+      team_name,
+      gross_score,
+      net_score,
+      position: '',
+    })),
+    golfers: [],
+  });
+  const teams = [
+    { team_id: 1, name: 'Fore Play', golfers: [{ golfer_id: 11, name: 'Alex', role: 'Captain' }] },
+    { team_id: 2, name: 'Tee Party', golfers: [{ golfer_id: 12, name: 'Blair', role: 'Captain' }] },
+  ] as unknown as TournamentTeam[];
 
   beforeAll(() => stubResizeObserver());
 
   beforeEach(() => {
     params$ = new BehaviorSubject<Record<string, string>>({ id: '8' });
-    info = fakeRequestState();
-    divisions = fakeRequestState();
-    teams = fakeRequestState();
-    standings = fakeRequestState();
-    statistics = fakeRequestState();
-    teamRounds = fakeRequestState({ loading: false });
-    teamTrackRounds = fakeRequestState({ loading: false });
-
-    service = {
-      getInfo: vi.fn(() => info.start()),
-      getDivisions: vi.fn(() => divisions.start()),
-      getTeams: vi.fn(() => teams.start()),
-      getStandings: vi.fn(() => standings.start()),
-      getStatistics: vi.fn(() => statistics.start()),
-      getRoundsForTeam: vi.fn(() => teamRounds.start()),
-      getTeamTrackRounds: vi.fn(() => teamTrackRounds.start()),
-    };
+    states = {};
+    service = {};
+    user.set(null);
+    const provided: Record<string, unknown> = {};
+    for (const [name, method] of [
+      ['info', 'getInfo'],
+      ['divisions', 'getDivisions'],
+      ['teams', 'getTeams'],
+      ['freeAgents', 'getFreeAgents'],
+      ['standings', 'getStandings'],
+      ['statistics', 'getStatistics'],
+      ['teamRounds', 'getRoundsForTeam'],
+      ['teamTrackRounds', 'getTeamTrackRounds'],
+    ]) {
+      const state = fakeRequestState<unknown>();
+      states[name] = state;
+      service[method] = vi.fn(() => state.start());
+      provided[name] = state.state;
+    }
 
     TestBed.configureTestingModule({
       imports: [TournamentHomeComponent],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { queryParams: params$ } },
         {
-          provide: TournamentsService,
-          useValue: {
-            ...service,
-            info: info.state,
-            divisions: divisions.state,
-            teams: teams.state,
-            standings: standings.state,
-            statistics: statistics.state,
-            teamRounds: teamRounds.state,
-            teamTrackRounds: teamTrackRounds.state,
-          },
+          provide: ActivatedRoute,
+          useValue: { queryParams: params$, queryParamMap: params$.pipe(map(convertToParamMap)) },
         },
+        { provide: TournamentsService, useValue: { ...service, ...provided } },
+        { provide: AuthService, useValue: { user } },
       ],
     });
     fixture = TestBed.createComponent(TournamentHomeComponent);
@@ -86,92 +106,132 @@ describe('TournamentHomeComponent', () => {
 
   const busy = (label: string) => el.querySelector(`[aria-busy="true"][aria-label="${label}"]`);
   const render = () => fixture.detectChanges();
-  const sections = [
-    'Loading tournament',
-    'Loading standings',
-    'Loading divisions',
-    'Loading teams',
-    'Loading statistics',
-  ];
+  const headings = () => Array.from(el.querySelectorAll('h2')).map((h) => h.textContent?.trim());
 
-  it('shows every section with a skeleton before anything loads', () => {
-    expect(service['getInfo']).toHaveBeenCalledWith('8');
-    expect(el.querySelector('p-progress-spinner')).toBeNull();
-    for (const title of ['Standings', 'Divisions', 'Teams', 'Statistics']) {
-      expect(el.textContent).toContain(title);
-    }
-    for (const label of sections) {
+  it('shows every panel with a skeleton before anything loads', () => {
+    expect(service['getInfo']).toHaveBeenCalledWith(8);
+    expect(service['getFreeAgents']).toHaveBeenCalledWith(8);
+    expect(headings()).toEqual(['Leaderboard', 'Scorecard', 'Golfer stats', 'Tournament info']);
+    for (const label of ['Loading tournament', 'Loading the leaderboard', 'Loading golfer stats']) {
       expect(busy(label), label).not.toBeNull();
     }
   });
 
-  it('fills in each section as its own data arrives', () => {
-    teams.respond([{ team_id: 1, name: 'Fore Play', golfers: [] } as unknown as TournamentTeam]);
+  it("opens the gross leader's scorecard", () => {
+    states['info'].respond(info(days(-7)));
+    states['teams'].respond(teams);
+    states['standings'].respond(
+      standings([
+        [1, 'Fore Play', 80, 70],
+        [2, 'Tee Party', 76, 72],
+      ]),
+    );
     render();
-    expect(busy('Loading teams')).toBeNull();
-    expect(el.textContent).toContain('Fore Play');
-    expect(busy('Loading tournament')).not.toBeNull();
-    expect(busy('Loading standings')).not.toBeNull();
 
-    info.respond({ id: 8, name: 'Spring Scramble', year: 2027 } as TournamentInfo);
-    render();
-    expect(busy('Loading tournament')).toBeNull();
-    expect(el.textContent).toContain('Spring Scramble (2027)');
-
-    standings.respond({ tournament_id: 8, teams: [], golfers: [] });
-    statistics.respond({ tournament_id: 8, golfers: [] });
-    divisions.respond([]);
-    render();
-    for (const label of sections) {
-      expect(busy(label), label).toBeNull();
-    }
+    expect(service['getRoundsForTeam']).toHaveBeenCalledWith(2);
+    expect(service['getTeamTrackRounds']).toHaveBeenCalledWith(8, 2);
+    expect(headings()).toContain('Tee Party');
+    expect(el.textContent).toContain('Final');
+    expect(el.textContent).toContain('2 teams, 2 golfers');
   });
 
-  it('goes back to skeletons when switching to another tournament', () => {
-    info.respond({ id: 8, name: 'Spring Scramble', year: 2027 } as TournamentInfo);
+  it('opens the team in the URL, and another when it changes, without reloading the rest', () => {
+    params$.next({ id: '8', team: '1' });
+    states['standings'].respond(
+      standings([
+        [1, 'Fore Play', 80, 70],
+        [2, 'Tee Party', 76, 72],
+      ]),
+    );
     render();
+    expect(service['getRoundsForTeam']).toHaveBeenLastCalledWith(1);
+    expect(headings()).toContain('Fore Play');
 
-    params$.next({ id: '9' });
+    params$.next({ id: '8', team: '2' });
     render();
-
-    expect(service['getInfo']).toHaveBeenLastCalledWith('9');
-    expect(el.textContent).not.toContain('Spring Scramble');
-    expect(busy('Loading tournament')).not.toBeNull();
+    expect(service['getRoundsForTeam']).toHaveBeenLastCalledWith(2);
+    expect(service['getInfo']).toHaveBeenCalledTimes(1);
   });
 
-  it('shows an error with Retry in just the section that failed', () => {
-    standings.fail();
-    info.respond({ id: 8, name: 'Spring Scramble', year: 2027 } as TournamentInfo);
+  it('shows who has signed up, and the details, before the tournament is played', () => {
+    states['info'].respond(
+      info(days(30), { signup_start_date: days(-10), signup_stop_date: days(10), num_teams: 2 }),
+    );
+    states['teams'].respond(teams);
+    states['freeAgents'].respond([]);
     render();
 
-    const alerts = Array.from(el.querySelectorAll('[role="alert"]'));
-    expect(alerts.map((a) => a.textContent?.trim())).toEqual([
-      expect.stringContaining("Couldn't load standings"),
+    expect(headings()).toEqual(expect.arrayContaining(['Signed up', 'Details, fees and tees']));
+    expect(headings()).not.toContain('Leaderboard');
+    expect(el.textContent).toContain('Sign-ups open');
+    expect(el.textContent).toContain('2 teams so far');
+    expect(el.textContent).toContain('Teams (2)');
+    expect(el.textContent).toContain('Free agents (0)');
+    const signUp = el.querySelector<HTMLAnchorElement>('a[href^="/signups"]');
+    expect(signUp?.textContent?.trim()).toBe('Sign up');
+    expect(signUp?.getAttribute('href')).toBe('/signups?tournament=8');
+    expect(service['getRoundsForTeam']).not.toHaveBeenCalled();
+  });
+
+  it('shows teams and details for a played date with no scores posted yet', () => {
+    states['info'].respond(info(days(-1)));
+    states['standings'].respond(standings([]));
+    render();
+
+    expect(headings()).toEqual(expect.arrayContaining(['Signed up', 'Details, fees and tees']));
+    expect(headings()).not.toContain('Leaderboard');
+  });
+
+  it('emails every golfer on a team, but only when someone has an address (#400)', () => {
+    states['info'].respond(info(days(-7)));
+    states['teams'].respond([
+      { team_id: 1, name: 'Fore Play', golfers: [{ golfer_id: 11, email: 'a@example.com' }] },
+      { team_id: 2, name: 'Tee Party', golfers: [{ golfer_id: 12, email: 'b@example.com' }] },
     ]);
-    expect(el.textContent).toContain('Spring Scramble');
-    expect(busy('Loading teams')).not.toBeNull();
-
-    (alerts[0].querySelector('button') as HTMLButtonElement).click();
-    expect(standings.state.retry).toHaveBeenCalled();
-  });
-
-  it("shows an error for a picked team's scorecard that fails to load", () => {
-    fixture.componentInstance.onTeamSelected(3);
-    teamRounds.fail();
     render();
-    expect(service['getRoundsForTeam']).toHaveBeenCalledWith(3);
-    expect(el.textContent).toContain("Couldn't load this team's scorecard");
-  });
+    const link = () =>
+      Array.from(el.querySelectorAll<HTMLAnchorElement>('a[href^="mailto:"]')).find(
+        (a) => a.textContent?.trim() === 'Email golfers',
+      );
+    expect(link()?.getAttribute('href')).toBe('mailto:a@example.com;b@example.com');
 
-  it("loads the picked team's scores on each track from the API", () => {
-    fixture.componentInstance.onTeamSelected(3);
-    expect(service['getTeamTrackRounds']).toHaveBeenCalledWith(8, 3);
-  });
-
-  it("shows an error for a picked team's scores that fail to load", () => {
-    fixture.componentInstance.onTeamSelected(3);
-    teamTrackRounds.fail();
+    states['teams'].respond([{ team_id: 1, name: 'Fore Play', golfers: [{ golfer_id: 11 }] }]);
     render();
-    expect(el.textContent).toContain("Couldn't load this team's scores");
+    expect(link()).toBeUndefined();
+  });
+
+  it('emails the organizer, and lets only tournament editors edit', () => {
+    states['info'].respond(info(days(-7)));
+    render();
+    const mailto = el.querySelector<HTMLAnchorElement>('a[href^="mailto:"]');
+    expect(mailto?.textContent?.trim()).toBe('Email organizer');
+    expect(mailto?.getAttribute('href')).toBe('mailto:jordan@example.com');
+    expect(el.querySelector('[aria-label="Edit tournament"]')).toBeNull();
+
+    user.set({ edit_tournaments: true } as User);
+    render();
+    expect(el.querySelector('[aria-label="Edit tournament"]')).not.toBeNull();
+  });
+
+  it("shows an error with Retry in just the panel that failed, and retries the scorecard's request", () => {
+    params$.next({ id: '8', team: '1' });
+    render();
+    states['info'].respond(info(days(-7)));
+    states['standings'].fail();
+    states['teamRounds'].fail();
+    render();
+
+    const alerts = Array.from(el.querySelectorAll('[role="alert"]')).map((a) =>
+      a.textContent?.trim(),
+    );
+    expect(alerts).toEqual([
+      expect.stringContaining("Couldn't load the leaderboard"),
+      expect.stringContaining("Couldn't load this team's scorecard"),
+    ]);
+
+    const buttons = Array.from(el.querySelectorAll<HTMLButtonElement>('[role="alert"] button'));
+    buttons[1].click();
+    expect(states['teamRounds'].state.retry).toHaveBeenCalled();
+    expect(states['standings'].state.retry).not.toHaveBeenCalled();
   });
 });

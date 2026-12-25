@@ -5,6 +5,7 @@
  * - Flight 101: 12 teams, one with 11 golfers, long names, a real course logo
  * - Flight 102: 5 teams, so one team has a bye each week
  * - Tournament 101: 15 teams of 4
+ * - Tournament 102: 9 teams signed up and 3 free agents, before it's played
  *
  * Ids start at 100 so they never overlap league.ts. api.ts serves them through
  * `largeLeagueRoutes`. Names and results are made up.
@@ -23,10 +24,12 @@ import type { MatchData, MatchSummary } from '../../src/app/shared/match.model';
 import type { RoundData } from '../../src/app/shared/round.model';
 import type { TeamData, TournamentTeamData } from '../../src/app/shared/team.model';
 import type {
+  TournamentFreeAgentGolfer,
   TournamentInfo,
   TournamentStandings,
   TournamentStatistics,
   TournamentTeam,
+  TournamentTeamRound,
 } from '../../src/app/shared/tournament.model';
 import type { ApiRoute } from './api';
 import {
@@ -45,6 +48,8 @@ export const SMALL_FLIGHT_ID = 102;
 export const PLAYOFF_FLIGHT_ID = 103;
 export const SMALL_PLAYOFF_FLIGHT_ID = 104;
 export const LARGE_TOURNAMENT_ID = 101;
+/** A tournament that hasn't been played: sign-ups are open (#398). */
+export const UPCOMING_TOURNAMENT_ID = 102;
 
 const DAY = 86400000;
 const WEEKS = 16;
@@ -621,6 +626,94 @@ const largeTournamentTeamsData: TournamentTeamData[] = tournamentTeamList.map((t
   rounds: tournamentRounds(t),
 }));
 
+/** The team's best ball on each hole, as the server's team round gives it (#361). */
+const largeTeamTrackRounds = (teamId: number): TournamentTeamRound[] => {
+  const team = tournamentTeamList.find((t) => t.id === teamId);
+  if (!team) {
+    return [];
+  }
+  const rounds = tournamentRounds(team);
+  const holes = whiteTee.holes.map((hole, i) => ({
+    number: hole.number,
+    par: hole.par,
+    gross_score: Math.min(...rounds.map((r) => r.holes[i].gross_score)),
+    net_score: Math.min(...rounds.map((r) => r.holes[i].net_score)),
+  }));
+  return [
+    {
+      team_id: teamId,
+      track_id: rounds[0].track_id,
+      par: holes.reduce((sum, h) => sum + h.par, 0),
+      holes,
+      gross_score: holes.reduce((sum, h) => sum + h.gross_score, 0),
+      net_score: holes.reduce((sum, h) => sum + h.net_score, 0),
+    },
+  ];
+};
+
+// ── Upcoming tournament ─────────────────────────────────────────────────────
+
+const upcomingTeamList = teamsOf(
+  321,
+  200,
+  [
+    'Fore Horsemen',
+    'Weekend Hackers',
+    'Tee Party',
+    'Putt Pirates',
+    'Bunker Buddies',
+    'Links Legends',
+    'Chip Happens',
+    'The Shanks',
+    'Dogleg Lefts',
+  ],
+  [4, 4, 4, 4, 3, 4, 4, 4, 2],
+);
+
+const upcomingTournamentInfo: TournamentInfo = {
+  ...tournamentInfo,
+  id: UPCOMING_TOURNAMENT_ID,
+  name: 'Summer Scramble',
+  date: new Date('2026-07-18T08:00:00-04:00'),
+  course: 'Turf Valley Golf Course',
+  address: '300 Turf Valley Road, Ellicott City, MD',
+  phone: '555-0188',
+  signup_start_date: new Date('2026-06-01T00:00:00-04:00'),
+  signup_stop_date: new Date('2026-07-10T00:00:00-04:00'),
+  members_entry_fee: 60,
+  non_members_entry_fee: 75,
+  bestball: 0,
+  scramble: true,
+  shotgun: true,
+  num_teams: upcomingTeamList.length,
+};
+
+const upcomingTournamentTeams: TournamentTeam[] = upcomingTeamList.map((t) => ({
+  tournament_id: UPCOMING_TOURNAMENT_ID,
+  team_id: t.id,
+  name: t.name,
+  golfers: t.players.map((p, i) => ({
+    golfer_id: p.id,
+    name: p.name,
+    role: role(i),
+    division: 'Middle',
+    handicap_index: p.handicap,
+    email: email(p),
+  })),
+}));
+
+const upcomingFreeAgents: TournamentFreeAgentGolfer[] = [240, 241, 242].map((n) => {
+  const p = player(n);
+  return {
+    golfer_id: p.id,
+    name: p.name,
+    role: 'Free Agent',
+    division: n === 241 ? 'Forward' : 'Middle',
+    handicap_index: p.handicap,
+    email: email(p),
+  };
+});
+
 // ── Routes ──────────────────────────────────────────────────────────────────
 
 const get = (pattern: RegExp, respond: ApiRoute['respond']): ApiRoute => ({
@@ -654,6 +747,23 @@ export const largeLeagueRoutes: ApiRoute[] = [
   get(/^tournaments\/teams\/101$/, () => largeTournamentTeams),
   get(/^tournaments\/standings\/101$/, () => largeTournamentStandings),
   get(/^tournaments\/statistics\/101$/, () => largeTournamentStatistics),
+  get(/^tournaments\/101\/teams\/(3\d\d)\/team-rounds$/, (m) => largeTeamTrackRounds(+m[1])),
+
+  get(/^tournaments\/info\/102$/, () => upcomingTournamentInfo),
+  get(/^tournaments\/divisions\/102$/, () =>
+    tournamentDivisions.map((d) => ({ ...d, tournament_id: UPCOMING_TOURNAMENT_ID })),
+  ),
+  get(/^tournaments\/teams\/102$/, () => upcomingTournamentTeams),
+  get(/^tournaments\/free-agents\/102$/, () => upcomingFreeAgents),
+  get(/^tournaments\/standings\/102$/, () => ({
+    tournament_id: UPCOMING_TOURNAMENT_ID,
+    teams: [],
+    golfers: [],
+  })),
+  get(/^tournaments\/statistics\/102$/, () => ({
+    tournament_id: UPCOMING_TOURNAMENT_ID,
+    golfers: [],
+  })),
   get(
     /^tournaments\/team-rounds\/(3\d\d)$/,
     (m) => largeTournamentTeamsData.find((t) => t.id === +m[1])?.rounds,
