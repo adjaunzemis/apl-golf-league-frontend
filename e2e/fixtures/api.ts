@@ -54,7 +54,7 @@ export const apiRoutes: ApiRoute[] = [
   get(/^courses\/$/, () => [league.course]),
   get(/^courses\/(\d+)$/, () => league.course),
 
-  get(/^golfers\/info$/, () => league.golfers),
+  get(/^golfers\/info$/, (_m, query) => league.golferList(query.get('year'))),
   get(/^golfers\/(\d+)\/teams$/, (m) => league.golferTeams(+m[1])),
   get(/^golfers\/(\d+)\/statistics$/, (m) => league.golferStatistics(+m[1])),
   get(/^golfers\/(\d+)$/, (m) => league.golferData(+m[1])),

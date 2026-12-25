@@ -17,6 +17,37 @@
           [ngModel]="search()"
           (ngModelChange)="setSearch($event)"
         />
+        @if (seasons.error()) {
+          <app-section-error message="Couldn't load seasons" (retry)="seasons.retry()" />
+        } @else {
+          <p-select
+            ariaLabel="Season"
+            [options]="seasons.value() ?? []"
+            [loading]="seasons.loading()"
+            optionLabel="year"
+            placeholder="Season"
+            [ngModel]="selectedSeason()"
+            (ngModelChange)="selectSeason($event)"
+          >
+            <ng-template #selectedItem let-season>
+              @if (season) {
+                <span>{{ season.year }} season</span>
+              }
+            </ng-template>
+          </p-select>
+        }
+        @if (hasStatus()) {
+          <p-select
+            ariaLabel="Status"
+            [options]="statuses"
+            optionLabel="label"
+            optionValue="value"
+            [showClear]="true"
+            placeholder="All statuses"
+            [ngModel]="status()"
+            (ngModelChange)="setStatus($event)"
+          />
+        }
         <p-select
           ariaLabel="Affiliation"
           [options]="affiliations"
@@ -41,6 +72,11 @@
           <ng-template #header>
             <tr class="sticky top-0 z-1 text-[0.8125rem] font-medium">
               <th pSortableColumn="name">Golfer <p-sorticon class="ml-1" field="name" /></th>
+              @if (hasStatus()) {
+                <th class="hidden @md:table-cell" pSortableColumn="active">
+                  {{ year() }} status <p-sorticon class="ml-1" field="active" />
+                </th>
+              }
               <th class="hidden @md:table-cell" pSortableColumn="affiliation">
                 Affiliation <p-sorticon class="ml-1" field="affiliation" />
               </th>
@@ -69,8 +105,21 @@
                 >
                 <div class="text-xs text-muted-color @md:hidden">{{ golfer.affiliation }}</div>
               </td>
+              @if (hasStatus()) {
+                <td class="hidden @md:table-cell">
+                  <p-tag
+                    class="text-xs"
+                    [value]="golfer.active ? 'Active' : 'Inactive'"
+                    [severity]="golfer.active ? 'success' : 'secondary'"
+                  />
+                </td>
+              }
               <td class="hidden @md:table-cell">{{ golfer.affiliation }}</td>
-              <td class="text-right tabular-nums">
+              <td class="text-right whitespace-nowrap tabular-nums">
+                <!-- On a phone, only inactive golfers get a tag -->
+                @if (hasStatus() && !golfer.active) {
+                  <p-tag class="mr-2 text-xs @md:hidden" value="Inactive" severity="secondary" />
+                }
                 {{ (golfer.handicap_index | number: '1.1-1') ?? '–' }}
               </td>
               <td class="hidden text-right whitespace-nowrap @xl:table-cell">
@@ -95,7 +144,7 @@
           </ng-template>
           <ng-template #emptymessage>
             <tr>
-              <td colspan="5">
+              <td [attr.colspan]="hasStatus() ? 6 : 5">
                 @if (allGolfers.error() && !allGolfers.value()) {
                   <app-section-error message="Couldn't load golfers" (retry)="allGolfers.retry()" />
                 } @else if (!allGolfers.value()) {
@@ -115,6 +164,11 @@
           </ng-template>
         </p-table>
       </div>
+      @if (hasStatus()) {
+        <p class="border-t border-surface px-4 py-2 text-xs text-muted-color">
+          Active in a season: on a team, dues paid, or played as a substitute.
+        </p>
+      }
     </app-panel>
   </app-dashboard-column>
 </app-dashboard>

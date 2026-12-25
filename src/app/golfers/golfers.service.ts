@@ -45,11 +45,16 @@ export class GolfersService {
   private golferHandicapScoringRecordCache = new Map<string, ScoringRecordRound[]>();
   private golferStatisticsCache = new Map<string, GolferStatistics>();
 
-  /** Loads every golfer. Always asks the server, keeping the current list on screen meanwhile. */
-  getAllGolfers(): void {
-    this._allGolfers.load(() => this.http.get<Golfer[]>(environment.apiUrl + 'golfers/info'), {
-      keepValue: true,
-    });
+  /**
+   * Loads every golfer, each saying whether they're active in `year` (the active season by
+   * default). Always asks the server, keeping the current list on screen meanwhile.
+   */
+  getAllGolfers(year?: number): void {
+    const query = year ? `?year=${year}` : '';
+    this._allGolfers.load(
+      () => this.http.get<Golfer[]>(environment.apiUrl + 'golfers/info' + query),
+      { keepValue: true },
+    );
   }
 
   getGolfer(id: number, max_date?: Date): void {

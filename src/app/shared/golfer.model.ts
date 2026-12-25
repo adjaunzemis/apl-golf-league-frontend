@@ -15,6 +15,11 @@ export interface Golfer {
   phone?: string;
   handicap_index?: number;
   handicap_index_updated?: number;
+  /**
+   * Active in the season the list was asked for (backend #485): on a team, dues paid, or played
+   * as a substitute. Missing until that deploys.
+   */
+  active?: boolean;
 }
 
 export interface GolferData {
