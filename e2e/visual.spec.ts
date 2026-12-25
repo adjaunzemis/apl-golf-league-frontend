@@ -372,7 +372,7 @@ async function generateScorecard(page: Page): Promise<void> {
 
   /** Picks an option (by label, or by position) in the select named `name`. */
   const pick = async (name: string, option: RegExp | number) => {
-    await page.getByRole('combobox', { name }).click();
+    await page.getByRole('combobox', { name, exact: true }).click();
     const options = page.getByRole('option');
     await (
       typeof option === 'number' ? options.nth(option) : options.filter({ hasText: option })
@@ -380,15 +380,46 @@ async function generateScorecard(page: Page): Promise<void> {
     await expect(page.getByRole('listbox')).toHaveCount(0);
   };
   await pick('Week', /^6:/);
-  await pick('Match', 0);
+  // Picking a match asks for its golfers; the card fills in once all four are picked
+  await page.getByRole('button', { name: /^Birdie Hunters/ }).click();
+  const golfers = page.getByRole('dialog', { name: 'Golfers, tees and handicaps' });
+  await expect(golfers).toBeVisible();
   await pick('Team 1 Golfer 1', 0);
   await pick('Team 1 Golfer 2', 1);
   await pick('Team 2 Golfer 1', 0);
   await pick('Team 2 Golfer 2', 1);
-  await page.getByRole('button', { name: 'Generate Scorecard' }).click();
+  await expect(golfers.getByLabel(/^Handicap /)).toHaveCount(4);
+  await golfers.getByRole('button', { name: 'Done' }).click();
+  await expect(golfers).toBeHidden();
   await settle(page);
   // The button's ripple
   await page.mouse.move(0, 0);
+}
+
+/**
+ * Enters the first `holes` holes for all four golfers: typed into the grid on a laptop, and with
+ * the plus button (par, plus one for every other golfer) hole by hole on a phone.
+ */
+async function enterFlightScores(page: Page, isMobile: boolean, holes: number): Promise<void> {
+  const golfers = ['Alex Carter', 'Blair Nguyen', 'Gray Sullivan', 'Harper Kim'];
+  const pars = [4, 4, 3, 5, 4, 4, 3, 4, 5];
+  for (let hole = 1; hole <= holes; hole++) {
+    for (const [i, golfer] of golfers.entries()) {
+      const extra = (hole + i) % 3 === 0 ? 1 : 0;
+      if (isMobile) {
+        const plus = page.getByRole('button', { name: `One more for ${golfer}` });
+        for (let n = 0; n <= extra; n++) await plus.click();
+      } else {
+        await page
+          .getByRole('spinbutton', { name: `${golfer}, hole ${hole}` })
+          .fill(String(pars[hole - 1] + extra));
+      }
+    }
+    if (isMobile && hole < 9) {
+      await page.getByRole('button', { name: 'Next hole' }).click();
+    }
+  }
+  await page.locator('body').click({ position: { x: 1, y: 1 } }); // blur, no caret
 }
 
 /** Opens tournament score entry and picks the tournament and team. */
@@ -437,15 +468,38 @@ test.describe('logged-in pages', () => {
   test('flight scorecard entry, score out of range', async ({ page }) => {
     await generateScorecard(page);
     // Before any score: a hint, not an error (#345)
-    await expect(page.getByText('Enter a score for every hole to post')).toBeVisible();
+    await expect(
+      page.getByText(/^\s*Enter a score for every hole to post/).locator('visible=true'),
+    ).toBeVisible();
 
     const holes = page.getByRole('spinbutton', { name: /, hole \d+$/ });
     await holes.nth(0).fill('5');
     await holes.nth(1).fill('12');
     await expect(holes.nth(1)).toHaveAttribute('aria-invalid', 'true');
-    await expect(page.getByText('Check the outlined hole scores')).toBeVisible();
+    await expect(
+      page.getByText('Check the outlined hole scores').locator('visible=true'),
+    ).toBeVisible();
     await page.locator('body').click({ position: { x: 1, y: 1 } }); // blur, no caret
     await expect(page).toHaveScreenshot('flight-scorecard-out-of-range.png', { fullPage: true });
+  });
+
+  test('flight scorecard entry, match so far', async ({ page, isMobile }) => {
+    await generateScorecard(page);
+    await enterFlightScores(page, isMobile, 5);
+    await expect(page.getByText('Thru 5').locator('visible=true')).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot('flight-scorecard-so-far.png', { fullPage: true });
+  });
+
+  test('flight scorecard entry, every hole in', async ({ page, isMobile }) => {
+    await generateScorecard(page);
+    await enterFlightScores(page, isMobile, 9);
+    if (isMobile) {
+      await page.getByRole('link', { name: 'Review' }).click();
+    }
+    await expect(page.getByText('Final').locator('visible=true')).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot('flight-scorecard-final.png', { fullPage: true });
   });
 
   test('tournament scorecard, posted', async ({ page }) => {

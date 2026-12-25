@@ -1,5 +1,6 @@
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 
 import { FlightMatchCreateComponent } from './flight-match-create.component';
@@ -10,7 +11,7 @@ import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { FlightData, FlightGolfer, FlightInfo } from '../../shared/flight.model';
 import { Course } from '../../shared/course.model';
 import { RoundData } from '../../shared/round.model';
-import { MatchPreview, MatchPreviewInput } from '../../shared/match.model';
+import { MatchPreview, MatchPreviewInput, MatchSummary } from '../../shared/match.model';
 import { TeamData } from '../../shared/team.model';
 import { TeamGolferData } from '../../shared/golfer.model';
 import { Tee } from '../../shared/tee.model';
@@ -19,6 +20,7 @@ import {
   FakeRequestState,
   fakeRequestState,
   fakeSeasonsService,
+  stubResizeObserver,
 } from 'src/app/testing/component-testing';
 
 describe('FlightMatchCreateComponent loading states', () => {
@@ -50,6 +52,7 @@ describe('FlightMatchCreateComponent loading states', () => {
   } as unknown as FlightData;
 
   beforeEach(() => {
+    stubResizeObserver();
     flights = fakeRequestState({ loading: false });
     flightDataState = fakeRequestState({ loading: false });
     substitutes = fakeRequestState({ loading: false });
@@ -96,7 +99,7 @@ describe('FlightMatchCreateComponent loading states', () => {
         },
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: convertToParamMap({}) } },
+          useValue: { snapshot: { queryParamMap: convertToParamMap({}) }, queryParams: of({}) },
         },
       ],
     });
@@ -115,7 +118,7 @@ describe('FlightMatchCreateComponent loading states', () => {
   it('shows the form, not a page spinner, while the flight and course lists load', () => {
     expect(component.loadingFlights()).toBe(true);
     expect(component.loadingCourses()).toBe(true);
-    expect(el.textContent).toContain('Match Scorecard');
+    expect(el.textContent).toContain('Post flight scores');
     expect(el.querySelector('p-progress-spinner')).toBeNull();
   });
 
@@ -132,22 +135,22 @@ describe('FlightMatchCreateComponent loading states', () => {
     expect(component.loadingAny()).toBe(false);
   });
 
-  it('keeps the form visible, with skeleton team rows, while a chosen flight loads', () => {
+  it('keeps the page, with skeleton match rows, while a chosen flight loads', () => {
     courses.respond([homeCourse]);
     flights.respond([flightInfo]);
     chooseFlight();
 
     expect(flightsService['getData']).toHaveBeenCalledWith(3);
     expect(component.loadingFlight()).toBe(true);
-    expect(el.textContent).toContain('Match Scorecard');
-    expect(el.querySelector('[aria-label="Loading team 1"]')).not.toBeNull();
+    expect(el.textContent).toContain('Post flight scores');
+    expect(el.querySelector('[aria-label="Loading matches"]')).not.toBeNull();
 
     flightDataState.respond(flightData);
     fixture.detectChanges();
 
     expect(component.loadingFlight()).toBe(false);
-    expect(el.querySelector('[aria-label="Loading team 1"]')).toBeNull();
-    expect(el.textContent).toContain('Team 1');
+    expect(el.querySelector('[aria-label="Loading matches"]')).toBeNull();
+    expect(el.textContent).toContain('No matches this week');
   });
 
   it('shows the current week in the Week select once the flight loads (#332)', async () => {
@@ -428,5 +431,184 @@ describe('FlightMatchCreateComponent loading states', () => {
         ],
       });
     });
+  });
+});
+
+describe('FlightMatchCreateComponent score entry (#410)', () => {
+  let fixture: ComponentFixture<FlightMatchCreateComponent>;
+  let component: FlightMatchCreateComponent;
+  let preview: FakeRequestState<MatchPreview>;
+  let previewRounds: ReturnType<typeof vi.fn>;
+  let navigate: ReturnType<typeof vi.fn>;
+
+  const holes = [1, 2].map((number) => ({
+    id: number,
+    number,
+    par: 4,
+    yardage: 400,
+    stroke_index: number,
+  }));
+  const tee = { id: 7, name: 'White', gender: "Men's", rating: 35, slope: 120, holes } as Tee;
+  const home = { id: 1, name: 'Home', golfers: [] } as unknown as TeamData;
+  const away = { id: 2, name: 'Away', golfers: [] } as unknown as TeamData;
+  const golfer = (golfer_id: number, team: TeamData) =>
+    ({ golfer_id, golfer_name: `Golfer ${golfer_id}`, team_id: team.id }) as TeamGolferData;
+
+  beforeEach(() => {
+    stubResizeObserver();
+    preview = fakeRequestState({ loading: false });
+    previewRounds = vi.fn(() => preview.start({ keepValue: true }));
+    const answered = () => {
+      const fake = fakeRequestState({ loading: false });
+      fake.respond([]);
+      return fake.state;
+    };
+    const idle = () => fakeRequestState({ loading: false }).state;
+    TestBed.configureTestingModule({
+      imports: [FlightMatchCreateComponent],
+      providers: [
+        {
+          provide: FlightsService,
+          useValue: {
+            list: answered(),
+            data: idle(),
+            substitutes: idle(),
+            getList: vi.fn(),
+            getData: vi.fn(),
+            getSubstitutes: vi.fn(),
+          },
+        },
+        {
+          provide: CoursesService,
+          useValue: {
+            courses: answered(),
+            course: idle(),
+            getCourses: vi.fn(),
+            getCourse: vi.fn(),
+          },
+        },
+        {
+          provide: MatchesService,
+          useValue: { preview: preview.state, previewRounds, clearPreview: vi.fn() },
+        },
+        {
+          provide: SeasonsService,
+          useValue: fakeSeasonsService([{ year: 2027, is_active: true }]),
+        },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({}) }, queryParams: of({}) },
+        },
+      ],
+    });
+    fixture = TestBed.createComponent(FlightMatchCreateComponent);
+    component = fixture.componentInstance;
+    navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true) as never;
+    fixture.detectChanges();
+  });
+
+  /** Redraws the page after the choices change, and once the card has been drawn. */
+  const update = async () => {
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+    await Promise.resolve();
+    fixture.detectChanges();
+  };
+
+  const choose = () => {
+    component.selectedMatch = { match_id: 5, home_team_id: 1, away_team_id: 2 } as MatchSummary;
+    component.selectedCourse = { id: 11, name: 'Diamond Ridge', tracks: [] } as unknown as Course;
+    component.selectedTrack = { id: 1, name: 'Front', tees: [tee] } as unknown as Track;
+    component.selectedTeam1 = home;
+    component.selectedTeam1Golfer1 = golfer(11, home);
+    component.selectedTeam1Golfer2 = golfer(12, home);
+    component.selectedTeam2 = away;
+    component.selectedTeam2Golfer1 = golfer(21, away);
+    component.selectedTeam2Golfer2 = golfer(22, away);
+    component.selectedTeam1Golfer1Tee = tee;
+    component.selectedTeam1Golfer2Tee = tee;
+    component.selectedTeam2Golfer1Tee = tee;
+    component.selectedTeam2Golfer2Tee = tee;
+  };
+
+  it('opens the golfers dialog and the Scores tab when a match is picked', () => {
+    component.selectedFlight = { teams: [home, away] } as unknown as FlightData;
+    component.pickMatch({ match_id: 5, home_team_id: 1, away_team_id: 2 } as MatchSummary);
+    expect(component.selectedTeam1).toBe(home);
+    expect(component.showGolfers).toBe(true);
+    expect(navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { tab: 'scores' } }),
+    );
+  });
+
+  it('draws the card once everything is chosen, and keeps scores when a golfer changes', async () => {
+    choose();
+    await update();
+    expect(component.cardReady).toBe(true);
+    expect(previewRounds).toHaveBeenCalledTimes(1);
+
+    component.team1Golfer1Round!.holes[0].gross_score = 5;
+    component.team2Golfer1Round!.holes[0].gross_score = 6;
+    component.selectedTeam2Golfer1 = golfer(23, away);
+    await update();
+    expect(previewRounds).toHaveBeenCalledTimes(2);
+    expect(component.team1Golfer1Round!.holes[0].gross_score).toBe(5); // kept
+    expect(component.team2Golfer1Round!.holes[0].gross_score).toBe(0); // a new golfer
+  });
+
+  it('starts a hole at par with plus or minus, then steps by one, never below 1', () => {
+    const hole = { par: 4, gross_score: 0 } as never as RoundData['holes'][number];
+    component.stepScore(hole, 1);
+    expect(hole.gross_score).toBe(4);
+    component.stepScore(hole, 1);
+    expect(hole.gross_score).toBe(5);
+    hole.gross_score = 1;
+    component.stepScore(hole, -1);
+    expect(hole.gross_score).toBe(1);
+  });
+
+  it("shows the server's running score, and the final points once every hole is in", async () => {
+    choose();
+    await update();
+    preview.respond({
+      match_id: 5,
+      rounds: [],
+      hole_results: [],
+      is_valid: false,
+      home_score: null,
+      away_score: null,
+      winner: null,
+      winner_team_id: null,
+      progress: {
+        holes_complete: [1],
+        home_hole_points: 1,
+        away_hole_points: 0,
+        home_net_total: 7,
+        away_net_total: 9,
+      },
+    });
+    expect(component.scoreSoFar).toBe('1 – 0');
+    expect(component.thru).toBe('Thru 1');
+    expect(component.netLead).toBe('Home lead net total by 2, worth 2 points if it holds');
+    expect(component.netTotalPoints(1)).toBeNull();
+
+    preview.respond({
+      ...preview.state.value()!,
+      is_valid: true,
+      home_score: 3.5,
+      away_score: 0.5,
+      progress: {
+        ...preview.state.value()!.progress!,
+        holes_complete: [1, 2],
+        home_hole_points: 1.5,
+        away_hole_points: 0.5,
+      },
+    });
+    expect(component.isFinal).toBe(true);
+    expect(component.scoreSoFar).toBe('3.5 – 0.5');
+    expect(component.thru).toBe('Final');
+    expect(component.netTotalPoints(1)).toBe(2);
+    expect(component.netTotalPoints(2)).toBe(0);
   });
 });

@@ -85,6 +85,28 @@ export function matchPreview(input: MatchPreviewInput): MatchPreview {
     };
   });
 
+  // The holes every golfer has a valid score on, and the points and net totals over them
+  const complete = holeResults
+    .map((_, i) => i)
+    .filter((i) => rounds.every((r) => r.holes[i].is_valid));
+  const points = (side: MatchWinner) =>
+    complete.reduce(
+      (sum, i) =>
+        sum + (holeResults[i].winner === side ? 1 : holeResults[i].winner === 'Tie' ? 0.5 : 0),
+      0,
+    );
+  const net = (key: 'home_team_net_score' | 'away_team_net_score') =>
+    complete.reduce((sum, i) => sum + holeResults[i][key], 0);
+  const progress = rounds.every((r) => r.playing_handicap !== null)
+    ? {
+        holes_complete: complete.map((i) => home[0].holes[i].number),
+        home_hole_points: points('Home'),
+        away_hole_points: points('Away'),
+        home_net_total: net('home_team_net_score'),
+        away_net_total: net('away_team_net_score'),
+      }
+    : null;
+
   const isValid = rounds.every((r) => r.is_valid);
   let homeScore: number | null = null;
   let awayScore: number | null = null;
@@ -109,6 +131,7 @@ export function matchPreview(input: MatchPreviewInput): MatchPreview {
     rounds,
     hole_results: holeResults,
     is_valid: isValid,
+    progress,
     home_score: homeScore,
     away_score: awayScore,
     winner: matchWinner,

@@ -1,4 +1,5 @@
 import {
+  DoCheck,
   Component,
   OnInit,
   inject,
@@ -9,7 +10,7 @@ import {
   untracked,
   signal,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { FlightsService } from '../flights.service';
@@ -24,6 +25,7 @@ import {
   MatchInput,
   MatchPreview,
   MatchSummary,
+  MatchProgress,
   RoundInput,
 } from '../../shared/match.model';
 import { RoundData } from '../../shared/round.model';
@@ -34,12 +36,16 @@ import { HoleResultData } from '../../shared/hole-result.model';
 import { MatchesService } from '../../matches/matches.service';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { SelectChangeEvent, Select } from 'primeng/select';
-import { Bind } from 'primeng/bind';
-import { Card } from 'primeng/card';
-import { Button } from 'primeng/button';
+import { Button, ButtonDirective, ButtonLabel } from 'primeng/button';
+import { InputText } from 'primeng/inputtext';
+import { Tag } from 'primeng/tag';
+import { DashboardComponent, DashboardTab } from 'src/app/shared/dashboard/dashboard.component';
+import { DashboardColumnComponent } from 'src/app/shared/dashboard/dashboard-column.component';
+import { PageHeaderComponent } from 'src/app/shared/dashboard/page-header.component';
+import { PanelComponent } from 'src/app/shared/dashboard/panel.component';
 import { Dialog } from 'primeng/dialog';
 import { DatePicker } from 'primeng/datepicker';
-import { NgClass, SlicePipe, DecimalPipe } from '@angular/common';
+import { NgClass, NgTemplateOutlet } from '@angular/common';
 import { ScorecardTitleLineComponent } from '../../shared/scorecard/scorecard-title-line/scorecard-title-line.component';
 import { ScorecardHoleLineComponent } from '../../shared/scorecard/scorecard-hole-line/scorecard-hole-line.component';
 import { ScorecardTeeInfoComponent } from '../../shared/scorecard/scorecard-tee-info/scorecard-tee-info.component';
@@ -49,31 +55,62 @@ import { SectionErrorComponent } from 'src/app/shared/section-error/section-erro
 
 import { LoggerService } from 'src/app/shared/logger.service';
 import { holeScoreState } from '../../shared/scorecard/hole-score';
+import {
+  formatPoints,
+  isPosted,
+  netLeadText,
+  strokeHoles,
+  thruLabel,
+  winnerMark,
+} from './match-progress';
+
+/** A golfer's place on the card: team 1 or 2, golfer 1 or 2. */
+export interface GolferSlot {
+  team: 1 | 2;
+  golfer: 1 | 2;
+}
+
+export const GOLFER_SLOTS: Record<1 | 2, GolferSlot[]> = {
+  1: [
+    { team: 1, golfer: 1 },
+    { team: 1, golfer: 2 },
+  ],
+  2: [
+    { team: 2, golfer: 1 },
+    { team: 2, golfer: 2 },
+  ],
+};
 
 @Component({
   selector: 'app-flight-match-create',
   templateUrl: './flight-match-create.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    Bind,
-    Card,
     Button,
+    ButtonDirective,
+    ButtonLabel,
     Dialog,
     DatePicker,
     FormsModule,
+    InputText,
     Select,
+    Tag,
     NgClass,
+    NgTemplateOutlet,
+    RouterLink,
     ScorecardTitleLineComponent,
     ScorecardHoleLineComponent,
     ScorecardTeeInfoComponent,
     ScorecardScoreLineComponent,
     Skeleton,
-    SlicePipe,
-    DecimalPipe,
     SectionErrorComponent,
+    DashboardComponent,
+    DashboardColumnComponent,
+    PageHeaderComponent,
+    PanelComponent,
   ],
 })
-export class FlightMatchCreateComponent implements OnInit {
+export class FlightMatchCreateComponent implements OnInit, DoCheck {
   private log = inject(LoggerService).scoped('FlightMatchCreateComponent');
   private cdr = inject(ChangeDetectorRef);
   private flightsService = inject(FlightsService);
@@ -81,6 +118,7 @@ export class FlightMatchCreateComponent implements OnInit {
   private matchesService = inject(MatchesService);
   private seasonsService = inject(SeasonsService);
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
 
   // One flag per request, so each part of the form waits only for its own data (#278)
   /** The season's flights and the chosen flight's data and substitutes, from FlightsService. */
@@ -115,7 +153,7 @@ export class FlightMatchCreateComponent implements OnInit {
    */
   readonly matchPreview = this.matchesService.preview;
   /** Team gross, strokes and net on each hole, from the preview of the current scorecard */
-  private teamHoleResults: MatchHoleResult[] | undefined;
+  protected teamHoleResults: MatchHoleResult[] | undefined;
   private previewTimer: ReturnType<typeof setTimeout> | undefined;
   /** How long to wait after a score is entered before asking for a new preview */
   static readonly PREVIEW_DELAY_MS = 300;
@@ -321,6 +359,256 @@ export class FlightMatchCreateComponent implements OnInit {
   }
 
   editMode = true;
+
+  protected readonly slots = GOLFER_SLOTS;
+  protected readonly teamNums = [1, 2] as const;
+  /** The choices the card was last drawn for; empty while something is missing. */
+  private cardKey = '';
+  private cardDate = 0;
+
+  /**
+   * There's no Generate button: whenever the golfers, tees or nine change, redraw the card (keeping
+   * the scores entered), or clear it while something is missing. A new date only asks the server
+   * for new handicaps.
+   */
+  ngDoCheck(): void {
+    const key = this.checkValidSelections() ? this.choicesKey() : '';
+    const date = new Date(this.selectedDate).getTime();
+    if (key === this.cardKey) {
+      if (key && date !== this.cardDate) {
+        this.cardDate = date;
+        this.onScoresChanged();
+      }
+      return;
+    }
+    this.cardKey = key;
+    this.cardDate = date;
+    // After this check: drawing the card asks the server for its strokes
+    queueMicrotask(() => {
+      if (key) {
+        this.createMatchRounds();
+      } else {
+        this.clearMatchRounds();
+      }
+      this.cdr.markForCheck();
+    });
+  }
+
+  private choicesKey(): string {
+    const golfers = [...GOLFER_SLOTS[1], ...GOLFER_SLOTS[2]].map(
+      (slot) => `${this.golfer(slot)?.golfer_id}:${this.tee(slot)?.id}`,
+    );
+    return [
+      this.selectedMatch?.match_id,
+      this.selectedCourse?.id,
+      this.selectedTrack?.id,
+      this.selectedTeam1?.id,
+      this.selectedTeam2?.id,
+      ...golfers,
+    ].join('|');
+  }
+
+  /** Whether the card has every golfer's round. */
+  get cardReady(): boolean {
+    return !!(
+      this.team1Golfer1Round &&
+      this.team1Golfer2Round &&
+      this.team2Golfer1Round &&
+      this.team2Golfer2Round
+    );
+  }
+
+  team(team: 1 | 2): TeamData | null {
+    return team === 1 ? this.selectedTeam1 : this.selectedTeam2;
+  }
+
+  golfer({ team, golfer }: GolferSlot): TeamGolferData | null {
+    if (team === 1) {
+      return golfer === 1 ? this.selectedTeam1Golfer1 : this.selectedTeam1Golfer2;
+    }
+    return golfer === 1 ? this.selectedTeam2Golfer1 : this.selectedTeam2Golfer2;
+  }
+
+  tee({ team, golfer }: GolferSlot): Tee | null {
+    if (team === 1) {
+      return golfer === 1 ? this.selectedTeam1Golfer1Tee : this.selectedTeam1Golfer2Tee;
+    }
+    return golfer === 1 ? this.selectedTeam2Golfer1Tee : this.selectedTeam2Golfer2Tee;
+  }
+
+  round({ team, golfer }: GolferSlot): RoundData | null {
+    if (team === 1) {
+      return golfer === 1 ? this.team1Golfer1Round : this.team1Golfer2Round;
+    }
+    return golfer === 1 ? this.team2Golfer1Round : this.team2Golfer2Round;
+  }
+
+  /** The playing handicap the server gave this golfer, once the card is drawn. */
+  handicap(slot: GolferSlot): number | undefined {
+    return this.round(slot)?.golfer_playing_handicap;
+  }
+
+  // Score entry (#410)
+
+  /** Phone tabs: pick a match, enter it hole by hole, then review and post. */
+  protected readonly tabs: DashboardTab[] = [
+    { value: 'matches', label: 'Matches' },
+    { value: 'scores', label: 'Scores' },
+    { value: 'review', label: 'Review' },
+  ];
+  /** An entered score outside 1 to the hole's maximum. */
+  protected readonly OUT_OF_RANGE = 'ring-2 ring-red-500 dark:ring-red-400';
+
+  /** The hole shown on a phone, from 0. */
+  currentHole = 0;
+  /** The golfers, tees and handicaps dialog. */
+  showGolfers = false;
+
+  readonly isPosted = isPosted;
+  readonly formatPoints = formatPoints;
+
+  /** The week's matches that have been posted. */
+  get postedCount(): number {
+    return (this.selectedWeekMatches ?? []).filter(isPosted).length;
+  }
+
+  /** Picks a match from the list, and asks for its golfers. */
+  pickMatch(match: MatchSummary): void {
+    this.selectedMatch = match;
+    this.onMatchSelected();
+    this.currentHole = 0;
+    this.showGolfers = true;
+    // On a phone, go on to the scores (the tab is ignored on wider screens)
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: 'scores' },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  /** The card's holes, from the first golfer's round. */
+  get cardHoles(): HoleResultData[] {
+    return this.team1Golfer1Round?.holes ?? [];
+  }
+
+  /** The server's running score, once every golfer has a handicap (backend #488). */
+  get progress(): MatchProgress | null {
+    return this.cardReady ? (this.matchPreview.value()?.progress ?? null) : null;
+  }
+
+  /** Whether the server has scored the whole match. */
+  get isFinal(): boolean {
+    const preview = this.matchPreview.value();
+    return this.cardReady && preview?.home_score != null && preview.away_score != null;
+  }
+
+  /** The match points so far, "3 – 2", or the final score once every hole is in. */
+  get scoreSoFar(): string {
+    const preview = this.matchPreview.value();
+    if (this.isFinal && preview) {
+      return `${formatPoints(preview.home_score!)} – ${formatPoints(preview.away_score!)}`;
+    }
+    const progress = this.progress;
+    return progress
+      ? `${formatPoints(progress.home_hole_points)} – ${formatPoints(progress.away_hole_points)}`
+      : '–';
+  }
+
+  get thru(): string {
+    if (this.isFinal) return 'Final';
+    const progress = this.progress;
+    return progress ? thruLabel(progress.holes_complete, this.cardHoles[0]?.number ?? 1) : '';
+  }
+
+  get netLead(): string {
+    const progress = this.progress;
+    if (this.isFinal || !progress || !this.selectedTeam1 || !this.selectedTeam2) return '';
+    return netLeadText(progress, this.selectedTeam1.name, this.selectedTeam2.name);
+  }
+
+  /** The 2 net total points, once the match is final: the match points less the hole points. */
+  netTotalPoints(team: 1 | 2): number | null {
+    const preview = this.matchPreview.value();
+    const progress = this.progress;
+    if (!this.isFinal || !preview || !progress) return null;
+    return team === 1
+      ? preview.home_score! - progress.home_hole_points
+      : preview.away_score! - progress.away_hole_points;
+  }
+
+  /** Whether a hole is in: every golfer has a valid score on it. */
+  holeComplete(index: number): boolean {
+    const number = this.cardHoles[index]?.number;
+    const progress = this.progress;
+    if (progress) return progress.holes_complete.includes(number);
+    return [...GOLFER_SLOTS[1], ...GOLFER_SLOTS[2]].every((slot) => {
+      const hole = this.round(slot)?.holes[index];
+      return !!hole && holeScoreState(hole) === 'valid';
+    });
+  }
+
+  /** The winner's mark for a hole that's in. */
+  holeWinner(index: number): string {
+    return this.holeComplete(index) ? winnerMark(this.teamHoleResults?.[index]) : '';
+  }
+
+  /** "Par Breakers won hole 2", for screen readers. */
+  holeWinnerText(index: number): string {
+    const result = this.teamHoleResults?.[index];
+    if (!this.holeComplete(index) || !result) return '';
+    const hole = this.cardHoles[index]?.number;
+    if (result.winner === 'Tie') return `Hole ${hole} halved`;
+    const team = result.winner === 'Home' ? this.selectedTeam1 : this.selectedTeam2;
+    return `${team?.name} won hole ${hole}`;
+  }
+
+  /** "gets 4 strokes, on holes 1, 4, 6, 9" for the team with the higher handicap. */
+  teamStrokesText(team: 1 | 2): string {
+    const results = this.teamHoleResults;
+    if (!results) return '';
+    const { total, holes } = strokeHoles(
+      results,
+      this.cardHoles.map((h) => h.number),
+      team === 1,
+    );
+    if (total === 0) return '';
+    const noun = total === 1 ? 'stroke' : 'strokes';
+    return `gets ${total} ${noun}, on ${holes.length === 1 ? 'hole' : 'holes'} ${holes.join(', ')}`;
+  }
+
+  /** Team strokes on one hole, for the phone's hole view. */
+  teamStrokesOnHole(team: 1 | 2, index: number): number {
+    const result = this.teamHoleResults?.[index];
+    if (!result) return 0;
+    return team === 1 ? result.home_team_handicap_strokes : result.away_team_handicap_strokes;
+  }
+
+  /** A golfer's gross so far: the holes with a score. */
+  roundTotal(round: RoundData | null): number {
+    return round?.holes.reduce((sum, hole) => sum + (hole.gross_score || 0), 0) ?? 0;
+  }
+
+  /** How many hole scores are still to enter. */
+  get scoresLeft(): number {
+    return this.matchHoles()?.filter((hole) => !hole.gross_score).length ?? 0;
+  }
+
+  isOutOfRange(hole: HoleResultData): boolean {
+    return holeScoreState(hole) === 'out-of-range';
+  }
+
+  /** A score typed in; a cleared box is no score yet. */
+  setScore(hole: HoleResultData, value: number | string | null): void {
+    hole.gross_score = Number(value) || 0;
+    this.onScoresChanged();
+  }
+
+  /** Plus or minus on a phone: an empty hole starts at par. */
+  stepScore(hole: HoleResultData, delta: 1 | -1): void {
+    hole.gross_score = hole.gross_score ? Math.max(1, hole.gross_score + delta) : hole.par;
+    this.onScoresChanged();
+  }
 
   ngOnInit(): void {
     const paramsFlightId = this.route.snapshot.queryParamMap.get('flight_id');
@@ -594,7 +882,30 @@ export class FlightMatchCreateComponent implements OnInit {
     this.team2Golfer2Round = null;
   }
 
+  /** Copies the scores entered for a golfer onto their redrawn round, hole by hole. */
+  private keepScores(previous: (RoundData | null)[]): void {
+    for (const round of [
+      this.team1Golfer1Round,
+      this.team1Golfer2Round,
+      this.team2Golfer1Round,
+      this.team2Golfer2Round,
+    ]) {
+      const old = previous.find((p) => p?.golfer_id === round?.golfer_id);
+      if (!round || !old) continue;
+      for (const hole of round.holes) {
+        const before = old.holes.find((h) => h.number === hole.number);
+        if (before?.gross_score) hole.gross_score = before.gross_score;
+      }
+    }
+  }
+
   createMatchRounds(): void {
+    const previous = [
+      this.team1Golfer1Round,
+      this.team1Golfer2Round,
+      this.team2Golfer1Round,
+      this.team2Golfer2Round,
+    ];
     if (
       this.selectedCourse &&
       this.selectedTrack &&
@@ -637,6 +948,7 @@ export class FlightMatchCreateComponent implements OnInit {
         this.selectedTeam2,
         this.selectedTeam2Golfer2,
       );
+      this.keepScores(previous);
       this.teamHoleResults = undefined;
       this.matchesService.clearPreview();
       this.requestPreview();
@@ -974,7 +1286,7 @@ export class FlightMatchCreateComponent implements OnInit {
   }
 
   /** The four golfers' holes, or undefined until the scorecard is generated */
-  private matchHoles(): HoleResultData[] | undefined {
+  protected matchHoles(): HoleResultData[] | undefined {
     const rounds = [
       this.team1Golfer1Round,
       this.team1Golfer2Round,
