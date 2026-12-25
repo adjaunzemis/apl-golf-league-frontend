@@ -36,6 +36,28 @@
     @apply bg-gray-300 text-gray-500;
   }
 
+  /* A select button is one control: the ring goes around the group, and its
+     options are flat, with the chosen one raised inside it */
+  .p-selectbutton {
+    @apply rounded-md p-0.5 shadow-md ring-1;
+    @apply bg-gray-100 ring-gray-200;
+    @apply dark:bg-zinc-900 dark:ring-zinc-700;
+  }
+
+  .p-selectbutton .p-togglebutton,
+  .p-selectbutton .p-togglebutton:hover:not(:disabled) {
+    @apply mx-0 bg-transparent px-0.5 py-0.5 shadow-none ring-0 dark:bg-transparent;
+  }
+
+  /* As tall as the buttons beside it */
+  .p-selectbutton .p-togglebutton-content {
+    @apply px-3 py-1.5;
+  }
+
+  .p-selectbutton .p-togglebutton-checked {
+    @apply text-blue-600 dark:text-blue-400;
+  }
+
   .p-inputtext {
     @apply rounded-md px-2 py-1 ring-1;
     @apply bg-gray-50 ring-gray-200;
