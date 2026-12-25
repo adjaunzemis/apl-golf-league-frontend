@@ -89,11 +89,27 @@ export interface MatchPreviewRound {
  * What posting the rounds would give, without saving them. A gross score of 0 is a hole not yet
  * entered; points and the winner come only once every score is valid.
  */
+/**
+ * The match so far (backend #488), from the holes every golfer has a valid score on. The 2 net
+ * total points are decided only at the end, so they aren't in the hole points: the net totals show
+ * who leads it.
+ */
+export interface MatchProgress {
+  holes_complete: number[];
+  home_hole_points: number;
+  away_hole_points: number;
+  /** Over the complete holes, with team strokes */
+  home_net_total: number;
+  away_net_total: number;
+}
+
 export interface MatchPreview {
   match_id: number | null;
   rounds: MatchPreviewRound[];
   hole_results: MatchHoleResult[];
   is_valid: boolean;
+  /** Missing from servers before backend #488, and until every golfer has a playing handicap */
+  progress?: MatchProgress | null;
   home_score: number | null;
   away_score: number | null;
   winner: MatchWinner | null;
