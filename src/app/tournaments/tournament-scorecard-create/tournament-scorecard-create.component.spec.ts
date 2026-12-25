@@ -1,8 +1,12 @@
 import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
+import { provideRouter, Router } from '@angular/router';
 
-import { TournamentScorecardCreateComponent } from './tournament-scorecard-create.component';
+import {
+  PREVIEW_DELAY_MS,
+  TournamentScorecardCreateComponent,
+} from './tournament-scorecard-create.component';
 import { TournamentsService } from '../tournaments.service';
 import { SeasonsService } from '../../seasons/seasons.service';
 import { CoursesService } from '../../courses/courses.service';
@@ -21,6 +25,7 @@ import {
   FakeRequestState,
   fakeRequestState,
   fakeSeasonsService,
+  stubResizeObserver,
 } from 'src/app/testing/component-testing';
 
 describe('TournamentScorecardCreateComponent loading states', () => {
@@ -50,6 +55,7 @@ describe('TournamentScorecardCreateComponent loading states', () => {
   const course = { id: 21, name: 'Diamond Ridge', tracks: [] } as unknown as Course;
 
   beforeEach(() => {
+    stubResizeObserver();
     tournaments = fakeRequestState();
     tournament = fakeRequestState({ loading: false });
     courseDetails = fakeRequestState({ loading: false });
@@ -90,6 +96,7 @@ describe('TournamentScorecardCreateComponent loading states', () => {
           useValue: fakeSeasonsService([season]),
         },
         { provide: MessageService, useValue: { add: vi.fn() } },
+        provideRouter([]),
       ],
     });
     fixture = TestBed.createComponent(TournamentScorecardCreateComponent);
@@ -106,19 +113,19 @@ describe('TournamentScorecardCreateComponent loading states', () => {
   it('shows the form, not a page spinner, while the tournament list loads', () => {
     expect(tournamentsService['getList']).toHaveBeenCalledWith(2027);
     expect(component.loadingTournaments()).toBe(true);
-    expect(el.textContent).toContain('Post Tournament Scores');
+    expect(el.textContent).toContain('Post tournament scores');
     expect(el.querySelector('p-progress-spinner')).toBeNull();
 
     tournaments.respond([scramble]);
     expect(component.loadingTournaments()).toBe(false);
   });
 
-  it('keeps the form visible, with a skeleton team picker, while a chosen tournament loads', () => {
+  it('keeps the page, with skeleton team rows, while a chosen tournament loads', () => {
     tournaments.respond([scramble]);
     chooseTournament();
 
     expect(tournamentsService['getTournament']).toHaveBeenCalledWith(8);
-    expect(el.textContent).toContain('Post Tournament Scores');
+    expect(el.textContent).toContain('Post tournament scores');
     expect(el.querySelector('[aria-label="Loading teams"]')).not.toBeNull();
 
     tournament.respond(scrambleData);
@@ -477,6 +484,98 @@ describe('TournamentScorecardCreateComponent loading states', () => {
       fixture.detectChanges();
       const alert = el.querySelector('[role="alert"]')!;
       expect(alert.textContent).toContain("Couldn't load this team's scorecard");
+    });
+
+    it('lists the teams with whether each is posted, and opens one from the list (#411)', () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      tournaments.respond([bestBall]);
+      component.onTournamentChange({ value: bestBall } as never);
+      tournament.respond(bestBallData);
+      fixture.detectChanges();
+      courseDetails.respond(bestBallCourse);
+      fixture.detectChanges();
+      expect(el.textContent).toContain('Teams (0 of 1 posted)');
+
+      const row = [...el.querySelectorAll('button')].find((b) =>
+        b.textContent?.includes('Long Hitters'),
+      )!;
+      expect(row.textContent).toContain('Not posted');
+      row.click();
+      fixture.detectChanges();
+      expect(tournamentsService['getTeamScorecard']).toHaveBeenCalledWith(9, 51);
+      expect(navigate).toHaveBeenCalledWith(
+        [],
+        expect.objectContaining({ queryParams: { tab: 'scores' } }),
+      );
+      expect(row.textContent).toContain('Entering');
+    });
+
+    it("shows the team's running score from the preview, once the API gives it (#411)", () => {
+      vi.useFakeTimers();
+      pickTeam();
+      teamScorecard.respond(card);
+      fixture.detectChanges();
+      enter(component.rounds[0], [4, 0]);
+      enter(component.rounds[1], [5, 0]);
+      vi.advanceTimersByTime(PREVIEW_DELAY_MS);
+
+      // Before backend#488 the preview has no score so far
+      preview.respond(
+        previewFor([
+          [4, 0],
+          [5, 0],
+        ]),
+      );
+      fixture.detectChanges();
+      expect(component.soFar).toBeNull();
+
+      const withSoFar = previewFor([
+        [4, 0],
+        [5, 0],
+      ]);
+      withSoFar.team_rounds[0] = {
+        ...withSoFar.team_rounds[0],
+        holes_complete: [1],
+        par_so_far: 4,
+        gross_score_so_far: 4,
+        net_score_so_far: 3,
+      };
+      preview.respond(withSoFar);
+      fixture.detectChanges();
+      expect(component.soFar).toEqual({ holes: [1], par: 4, gross: 4, net: 3 });
+      expect(component.thru).toBe('Thru 1');
+      expect(component.toPar).toBe('E');
+      expect(component.soFarLabel).toBe('Team best ball');
+      expect(component.teamHole(41, 1)).toBe(4);
+      expect(component.scoresLeft).toBe(2);
+    });
+
+    it('steps hole by hole on a phone, and stops at the last hole (#411)', () => {
+      pickTeam();
+      teamScorecard.respond(card);
+      fixture.detectChanges();
+      expect(component.rows.map((r) => r.name)).toEqual(['Alex', 'Emery']);
+      expect(component.isFirstHole).toBe(true);
+      component.nextHole();
+      expect(component.hole?.number).toBe(2);
+      expect(component.isLastHole).toBe(true);
+      component.nextHole();
+      expect(component.hole?.number).toBe(2);
+      component.previousHole();
+      expect(component.hole?.number).toBe(1);
+    });
+
+    it("notes a handicap changed by hand, and a cleared one goes back to the server's (#411)", () => {
+      pickTeam();
+      teamScorecard.respond(card);
+      fixture.detectChanges();
+      const round = component.rounds[0];
+      component.setHandicap(round, 7);
+      expect(round.golfer_playing_handicap).toBe(7);
+      expect(component.handicapNote(round)).toBe('White tees, changed from 4');
+      component.setHandicap(round, '');
+      expect(round.golfer_playing_handicap).toBe(4);
+      expect(component.handicapNote(round)).toBe('White tees');
     });
   });
 });

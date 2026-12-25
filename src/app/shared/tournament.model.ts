@@ -211,6 +211,11 @@ export interface TournamentTeamRound {
   holes: TournamentTeamHole[];
   gross_score: number | null;
   net_score: number | null;
+  /** The holes with a team score so far, and their totals (backend#488; absent before it). */
+  holes_complete?: number[];
+  par_so_far?: number;
+  gross_score_so_far?: number;
+  net_score_so_far?: number;
 }
 
 /** What posting rounds would give, from `POST /tournaments/{id}/rounds/preview`. */

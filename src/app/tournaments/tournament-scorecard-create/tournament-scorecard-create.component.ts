@@ -8,11 +8,14 @@ import {
   linkedSignal,
   untracked,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SelectModule, SelectChangeEvent } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
+import { Dialog } from 'primeng/dialog';
+import { InputText } from 'primeng/inputtext';
+import { SelectButton } from 'primeng/selectbutton';
 import { TagModule } from 'primeng/tag';
 import { SkeletonModule } from 'primeng/skeleton';
 import { MessageService } from 'primeng/api';
@@ -34,12 +37,47 @@ import { Course } from '../../shared/course.model';
 import { Season } from '../../shared/season.model';
 
 import { TournamentInput, RoundInput } from '../../shared/match.model';
-import { ScorecardHoleLineComponent } from '../../shared/scorecard/scorecard-hole-line/scorecard-hole-line.component';
-import { ScorecardTeeInfoComponent } from '../../shared/scorecard/scorecard-tee-info/scorecard-tee-info.component';
-import { ScorecardScoreLineComponent } from '../../shared/scorecard/scorecard-score-line/scorecard-score-line.component';
-import { ScorecardTitleLineComponent } from '../../shared/scorecard/scorecard-title-line/scorecard-title-line.component';
 import { teamScoreRound } from '../team-round';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
+import { DashboardComponent, DashboardTab } from 'src/app/shared/dashboard/dashboard.component';
+import { DashboardColumnComponent } from 'src/app/shared/dashboard/dashboard-column.component';
+import { PageHeaderComponent } from 'src/app/shared/dashboard/page-header.component';
+import { PanelComponent } from 'src/app/shared/dashboard/panel.component';
+import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
+import { tournamentFormat } from 'src/app/shared/event-details/event-details';
+import { HoleResultData } from 'src/app/shared/hole-result.model';
+import { HoleStepperComponent } from 'src/app/shared/score-entry/hole-stepper.component';
+import { HoleStripComponent, StripHole } from 'src/app/shared/score-entry/hole-strip.component';
+import {
+  isOutOfRange,
+  OUT_OF_RANGE,
+  SCORE_BOX,
+  scoresLeftText,
+  typedScore,
+} from 'src/app/shared/score-entry/score-entry';
+import { thruLabel } from 'src/app/flights/flight-match-create/match-progress';
+
+/** One nine of the card, in the order it's played: its track and holes. */
+export interface CardNine {
+  trackId: number;
+  name: string;
+  holes: HoleResultData[];
+}
+
+/** A row of the card: a golfer (or, in a scramble, the team) and its round on each nine. */
+export interface CardRow {
+  golferId: number;
+  name: string;
+  rounds: (RoundData | undefined)[];
+}
+
+/** The team's score over the holes every round has a score for (backend#488). */
+export interface TeamSoFar {
+  holes: number[];
+  par: number;
+  gross: number;
+  net: number;
+}
 
 /** How long to wait after a score is typed before asking the server to score the card. */
 export const PREVIEW_DELAY_MS = 300;
@@ -47,22 +85,26 @@ export const PREVIEW_DELAY_MS = 300;
 @Component({
   selector: 'app-tournament-scorecard-create',
   templateUrl: './tournament-scorecard-create.component.html',
-  styleUrl: './tournament-scorecard-create.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DatePipe,
+    NgTemplateOutlet,
     FormsModule,
-    ReactiveFormsModule,
     SelectModule,
     ButtonModule,
-    CardModule,
+    Dialog,
+    InputText,
+    SelectButton,
     TagModule,
     SkeletonModule,
-    ScorecardHoleLineComponent,
-    ScorecardTeeInfoComponent,
-    ScorecardScoreLineComponent,
-    ScorecardTitleLineComponent,
     SectionErrorComponent,
+    DashboardComponent,
+    DashboardColumnComponent,
+    PageHeaderComponent,
+    PanelComponent,
+    TableSkeletonComponent,
+    HoleStepperComponent,
+    HoleStripComponent,
   ],
 })
 export class TournamentScorecardCreateComponent {
@@ -71,6 +113,24 @@ export class TournamentScorecardCreateComponent {
   private seasonsService = inject(SeasonsService);
   private coursesService = inject(CoursesService);
   private messageService = inject(MessageService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+
+  /** Phone tabs: pick a team, then enter its scores. */
+  protected readonly tabs: DashboardTab[] = [
+    { value: 'teams', label: 'Teams' },
+    { value: 'scores', label: 'Scores' },
+  ];
+  protected readonly OUT_OF_RANGE = OUT_OF_RANGE;
+  protected readonly SCORE_BOX = SCORE_BOX;
+  protected readonly isOutOfRange = isOutOfRange;
+  protected readonly tournamentFormat = tournamentFormat;
+  /** The team's rounds as the server scored them, for the running score. */
+  private teamProgress: TournamentTeamRound[] = [];
+  /** Phone entry: the nine and the hole on it being entered. */
+  currentNine = 0;
+  currentHole = 0;
+  showHandicaps = false;
 
   // One flag per request, so each part of the form waits only for its own data (#278)
   /** The season's tournaments and the chosen tournament's data, from TournamentsService. */
@@ -243,7 +303,24 @@ export class TournamentScorecardCreateComponent {
   }
 
   onTeamChange(event: SelectChangeEvent): void {
-    this.selectedTeam = event.value;
+    this.selectTeam(event.value);
+  }
+
+  /** A team picked from the list: its card, and on a phone the Scores tab. */
+  pickTeam(team: TournamentTeam): void {
+    this.selectTeam(team);
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: 'scores' },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  private selectTeam(team: TournamentTeam | null): void {
+    this.selectedTeam = team;
+    this.currentNine = 0;
+    this.currentHole = 0;
     if (this.selectedTeam) {
       this.initializeRounds();
     } else {
@@ -267,6 +344,7 @@ export class TournamentScorecardCreateComponent {
     clearTimeout(this.previewTimer);
     this.rounds = [];
     this.teamRounds.clear();
+    this.teamProgress = [];
     this.roundSources.clear();
     this.tournamentsService.clearPreview();
   }
@@ -439,6 +517,7 @@ export class TournamentScorecardCreateComponent {
 
   private setTeamRounds(teamRounds: TournamentTeamRound[]): void {
     this.teamRounds.clear();
+    this.teamProgress = teamRounds.filter((t) => t.team_id === this.selectedTeam?.team_id);
     for (const team of teamRounds) {
       const trackRound = this.rounds.find((r) => r.track_id === team.track_id);
       if (team.team_id === this.selectedTeam?.team_id && trackRound) {
@@ -524,5 +603,259 @@ export class TournamentScorecardCreateComponent {
     this.rounds = [...this.rounds];
     clearTimeout(this.previewTimer);
     this.previewTimer = setTimeout(() => this.requestPreview(), PREVIEW_DELAY_MS);
+  }
+
+  // The card on screen (#411)
+
+  isPosted(team: TournamentTeam): boolean {
+    return (team.rounds?.length ?? 0) > 0;
+  }
+
+  get postedCount(): number {
+    return this.teams.filter((t) => this.isPosted(t)).length;
+  }
+
+  /** The card's nines in order of play. */
+  get nines(): CardNine[] {
+    return this.uniqueTrackIds.map((trackId) => {
+      const round = this.rounds.find((r) => r.track_id === trackId)!;
+      return { trackId, name: round.track_name, holes: round.holes };
+    });
+  }
+
+  /** One row per golfer (one for a scramble), with its round on each nine. */
+  get rows(): CardRow[] {
+    const nines = this.uniqueTrackIds;
+    const golferIds = [...new Set(this.rounds.map((r) => r.golfer_id))];
+    return golferIds.map((golferId) => {
+      const rounds = nines.map((trackId) =>
+        this.rounds.find((r) => r.golfer_id === golferId && r.track_id === trackId),
+      );
+      return { golferId, name: rounds.find((r) => r)!.golfer_name, rounds };
+    });
+  }
+
+  /** The team line's name: "Best ball", "2 best balls", or "Team" for a sum; none in a scramble. */
+  get teamLabel(): string {
+    const data = this.selectedTournamentData;
+    if (!data || data.scramble) {
+      return '';
+    }
+    return data.bestball > 1
+      ? `${data.bestball} best balls`
+      : data.bestball === 1
+        ? 'Best ball'
+        : 'Team';
+  }
+
+  /** "Out" and "In" on two nines; one nine has only the total. */
+  nineTotalLabel(index: number): string {
+    return index === 0 ? 'Out' : 'In';
+  }
+
+  ninePar(nine: CardNine): number {
+    return nine.holes.reduce((sum, h) => sum + h.par, 0);
+  }
+
+  /** A posted team's total over every nine. */
+  get teamTotal(): number | null {
+    const totals = this.teamProgress.map((t) => t.gross_score);
+    return totals.length && totals.every((t) => t !== null)
+      ? totals.reduce((sum, t) => sum! + t!, 0)
+      : null;
+  }
+
+  get totalPar(): number {
+    return this.nines.reduce((sum, n) => sum + this.ninePar(n), 0);
+  }
+
+  /** The strokes entered so far on a round. */
+  roundTotal(round: RoundData | undefined): number {
+    return round?.holes.reduce((sum, h) => sum + (h.gross_score || 0), 0) ?? 0;
+  }
+
+  rowTotal(row: CardRow): number {
+    return row.rounds.reduce((sum, r) => sum + this.roundTotal(r), 0);
+  }
+
+  /** The team's score on a hole, once every round on it has one. */
+  teamHole(trackId: number, number: number): number | null {
+    const hole = this.teamProgress
+      .find((t) => t.track_id === trackId)
+      ?.holes.find((h) => h.number === number);
+    return hole?.gross_score ?? null;
+  }
+
+  /** The team's score on a nine: its total once complete, else so far (backend#488). */
+  teamNineTotal(trackId: number): number | null {
+    const team = this.teamProgress.find((t) => t.track_id === trackId);
+    return team?.gross_score ?? (team?.holes_complete?.length ? team.gross_score_so_far! : null);
+  }
+
+  /** The team's score over all nines so far; null if the API doesn't say (before backend#488). */
+  get soFar(): TeamSoFar | null {
+    if (
+      this.teamProgress.length === 0 ||
+      this.teamProgress.some((t) => t.holes_complete === undefined)
+    ) {
+      return null;
+    }
+    return this.teamProgress.reduce<TeamSoFar>(
+      (sum, t) => ({
+        holes: [...sum.holes, ...t.holes_complete!],
+        par: sum.par + t.par_so_far!,
+        gross: sum.gross + t.gross_score_so_far!,
+        net: sum.net + t.net_score_so_far!,
+      }),
+      { holes: [], par: 0, gross: 0, net: 0 },
+    );
+  }
+
+  /** "Team best ball", "Team scramble": what the running score is. */
+  get soFarLabel(): string {
+    return this.selectedTournamentData?.scramble
+      ? 'Team scramble'
+      : `Team ${this.teamLabel.toLowerCase()}`;
+  }
+
+  /** "Thru 5", "All 18 holes in", or "No holes yet". */
+  get thru(): string {
+    const soFar = this.soFar;
+    if (!soFar) {
+      return '';
+    }
+    const holes = this.nines.reduce((sum, n) => sum + n.holes.length, 0);
+    if (soFar.holes.length === holes) {
+      return `All ${holes} holes in`;
+    }
+    return thruLabel(soFar.holes, this.nines[0]?.holes[0]?.number ?? 1);
+  }
+
+  /** "E", "+3" or "−2": the team's gross score so far against par. */
+  get toPar(): string {
+    const soFar = this.soFar;
+    if (!soFar || soFar.holes.length === 0) {
+      return '';
+    }
+    const diff = soFar.gross - soFar.par;
+    return diff === 0 ? 'E' : diff > 0 ? `+${diff}` : `−${-diff}`;
+  }
+
+  get scoresTotal(): number {
+    return this.rounds.reduce((sum, r) => sum + r.holes.length, 0);
+  }
+
+  get scoresLeft(): number {
+    return this.rounds.reduce((sum, r) => sum + r.holes.filter((h) => !h.gross_score).length, 0);
+  }
+
+  get scoresLeftText(): string {
+    return scoresLeftText(this.scoresLeft);
+  }
+
+  get hasOutOfRange(): boolean {
+    return this.rounds.some((r) => r.holes.some((h) => isOutOfRange(h)));
+  }
+
+  /** A score typed in the laptop grid; a cleared box is no score yet. */
+  setScore(hole: HoleResultData, value: number | string | null): void {
+    hole.gross_score = typedScore(value);
+    this.onRoundChange();
+  }
+
+  /** A playing handicap changed by hand; a cleared box goes back to the server's. */
+  setHandicap(round: RoundData, value: number | string | null): void {
+    round.golfer_playing_handicap =
+      value === null || value === '' ? this.roundSources.get(round)?.computed : Number(value);
+    this.onRoundChange();
+  }
+
+  /** The handicap the server computed, when it was changed by hand. */
+  changedFrom(round: RoundData): number | null {
+    const computed = this.roundSources.get(round)?.computed;
+    return computed !== undefined && round.golfer_playing_handicap !== computed ? computed : null;
+  }
+
+  /** "Front, White tees, changed from 12": which round a handicap is for, and if it was changed. */
+  handicapNote(round: RoundData): string {
+    const parts = [`${round.tee_name} tees`];
+    if (this.nines.length > 1) {
+      parts.unshift(round.track_name);
+    }
+    const computed = this.changedFrom(round);
+    if (computed !== null) {
+      parts.push(`changed from ${computed}`);
+    }
+    return parts.join(', ');
+  }
+
+  /** Phone: the nines to switch between. */
+  get nineOptions(): { label: string; value: number }[] {
+    return this.nines.map((nine, i) => ({ label: nine.name, value: i }));
+  }
+
+  /** Phone: the current nine's holes, each with the team's score under it. */
+  get stripHoles(): StripHole[] {
+    const nine = this.nines[this.currentNine];
+    return (nine?.holes ?? []).map((hole) => {
+      const team = this.teamHole(nine.trackId, hole.number);
+      return {
+        number: hole.number,
+        mark: team === null ? '' : String(team),
+        label: team === null ? '' : `team score ${team}`,
+      };
+    });
+  }
+
+  /** Phone: the hole being entered. */
+  get hole(): HoleResultData | undefined {
+    return this.nines[this.currentNine]?.holes[this.currentHole];
+  }
+
+  /** Phone: a row's result on the hole being entered. */
+  rowHole(row: CardRow): HoleResultData | undefined {
+    return row.rounds[this.currentNine]?.holes[this.currentHole];
+  }
+
+  /** Phone: "54 so far, 10 handicap". */
+  rowDetail(row: CardRow): string {
+    const handicap = row.rounds[this.currentNine]?.golfer_playing_handicap;
+    const total = `${this.rowTotal(row)} so far`;
+    return handicap == null ? total : `${total}, ${handicap} handicap`;
+  }
+
+  get isLastHole(): boolean {
+    const nines = this.nines;
+    return (
+      this.currentNine >= nines.length - 1 &&
+      this.currentHole >= (nines[this.currentNine]?.holes.length ?? 1) - 1
+    );
+  }
+
+  get isFirstHole(): boolean {
+    return this.currentNine === 0 && this.currentHole === 0;
+  }
+
+  nextHole(): void {
+    if (this.currentHole < (this.nines[this.currentNine]?.holes.length ?? 0) - 1) {
+      this.currentHole++;
+    } else if (this.currentNine < this.nines.length - 1) {
+      this.currentNine++;
+      this.currentHole = 0;
+    }
+  }
+
+  previousHole(): void {
+    if (this.currentHole > 0) {
+      this.currentHole--;
+    } else if (this.currentNine > 0) {
+      this.currentNine--;
+      this.currentHole = (this.nines[this.currentNine]?.holes.length ?? 1) - 1;
+    }
+  }
+
+  selectNine(index: number): void {
+    this.currentNine = index;
+    this.currentHole = 0;
   }
 }

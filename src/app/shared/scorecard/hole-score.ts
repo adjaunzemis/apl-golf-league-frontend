@@ -1,6 +1,6 @@
 import { HoleResultData } from '../hole-result.model';
 
-type HoleScore = Pick<HoleResultData, 'gross_score' | 'max_gross_score'>;
+export type HoleScore = Pick<HoleResultData, 'gross_score' | 'max_gross_score'>;
 
 /** `empty` until a score is entered (a new scorecard starts each hole at 0; a cleared input is null) */
 export type HoleScoreState = 'empty' | 'valid' | 'out-of-range';
