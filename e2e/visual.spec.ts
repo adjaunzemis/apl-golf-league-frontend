@@ -322,7 +322,8 @@ test.describe('header', () => {
     ['Pay tournament entry fees', 'Pay tournament entry fees', 'pay-entry-fees-dialog'],
   ]) {
     test(`${name.toLowerCase()} dialog`, async ({ page, isMobile }) => {
-      // PayPal's SDK is blocked here: stand in a box where its buttons render
+      // PayPal's SDK is blocked here: stand in a box where its buttons render.
+      // PayPalSdkService uses a `paypal` that is already there, so it loads no config
       await page.addInitScript(() => {
         (window as unknown as { paypal: unknown }).paypal = {
           Buttons: () => ({

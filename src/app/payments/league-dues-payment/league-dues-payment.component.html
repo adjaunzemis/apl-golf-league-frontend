@@ -147,6 +147,9 @@
       </p>
     }
 
+    @if (paypalUnavailable()) {
+      <app-section-error message="PayPal couldn't load" (retry)="renderPayPalButtons()" />
+    }
     <div #paypal></div>
   </div>
 

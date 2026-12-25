@@ -8,6 +8,7 @@ import {
   ElementRef,
   OnInit,
   inject,
+  DestroyRef,
   ChangeDetectionStrategy,
   viewChild,
   ChangeDetectorRef,
@@ -39,14 +40,12 @@ import {
 } from '../../shared/payment.model';
 import { GolfersService } from '../../golfers/golfers.service';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
-import { PayPalNamespace } from '../paypal.model';
+import { PayPalSdkService } from '../paypal-sdk.service';
 import { isDuplicateGolferRow, uniqueGolfersValidator } from '../payment-validation';
 import { TournamentsService } from 'src/app/tournaments/tournaments.service';
 import { TournamentInfo } from 'src/app/shared/tournament.model';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 import { formDialogActions, formDialogBody } from 'src/app/shared/form-dialog/form-dialog';
-
-declare let paypal: PayPalNamespace;
 
 type GolferPaymentForm = FormGroup<{
   golfer: FormControl<string>;
@@ -133,7 +132,13 @@ export class TournamentEntryFeePaymentComponent implements OnInit {
   /** True while an approved PayPal payment is being saved to our database. */
   readonly recordingPayment = signal(false);
 
+  /** PayPal's SDK couldn't load (no PayPal config on the API, or the script was blocked). */
+  readonly paypalUnavailable = signal(false);
+  private paypalSdk = inject(PayPalSdkService);
+  private destroyed = false;
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
     // Entry fees are for the active season's tournaments: list them once the season list is in.
     effect(() => {
       const season = this.seasonsService.activeSeason();
@@ -161,144 +166,161 @@ export class TournamentEntryFeePaymentComponent implements OnInit {
 
     this.addNewGolferPaymentForm();
 
-    // Configure PayPal buttons
-    paypal
-      .Buttons({
-        onClick: (_data, actions) => {
-          // The tournament's payment records are needed to record the payment against them
-          if (this.selectedTournament && this.paymentInfo.error()) {
-            this.notificationService.showError(
-              'Payment Error',
-              "Couldn't load payment details. Please retry loading them, then try again.",
-              5000,
-            );
-            return actions.reject();
-          }
-          if (this.isLoadingTournaments || this.isLoadingPaymentInfoList) {
-            this.notificationService.showError(
-              'Payment Error',
-              'Still loading payment details, please try again in a moment.',
-              5000,
-            );
-            return actions.reject();
-          }
-          if (!this.tournamentPaymentForm.valid) {
-            this.notificationService.showError(
-              'Payment Error',
-              'Must complete form before submitting payment!',
-              5000,
-            );
-            return actions.reject();
-          }
-          return actions.resolve();
-        },
-        createOrder: (_data, actions) => {
-          return actions.order.create({
-            purchase_units: [
-              {
-                description: this.getPaymentDescription(),
-                amount: {
-                  currency_code: 'USD',
-                  value: this.getPaymentTotalAmount(),
-                },
-              },
-            ],
-          });
-        },
-        onApprove: async (_data, actions) => {
-          const order = await actions.order.capture();
+    this.renderPayPalButtons();
+  }
 
-          if (order.status !== 'COMPLETED') {
-            this.notificationService.showError(
-              'Payment Error',
-              "ERROR: Payment was not 'COMPLETED' - please contact treasurer or webmaster!",
-              10000,
-            );
-            return;
-          }
-
-          try {
-            const transactionItems: LeagueDuesPaypalTransactionItem[] = [];
-            for (const golferPaymentForm of this.getGolferPaymentsArray().controls) {
-              const { golfer: golferName, type } = golferPaymentForm.getRawValue();
-
-              let matched = false;
-              for (const info of this.tournamentEntryFeePaymentInfoList) {
-                if (
-                  info.golfer_name.toLowerCase() === golferName.toLowerCase() &&
-                  info.type.toLowerCase() === type.toLowerCase()
-                ) {
-                  matched = true;
-                  transactionItems.push({
-                    id: info.id,
-                    golfer_id: info.golfer_id,
-                    type: info.type,
-                  });
-                  break;
-                }
-              }
-
-              if (!matched) {
-                const golfer = this.golferOptions().find(
-                  (g) => g.name.toLowerCase() === golferName.toLowerCase(),
+  /**
+   * Loads PayPal's SDK, once per page, with the API's client id (backend #505) and renders its
+   * buttons. If it can't load, the dialog says so and offers Retry.
+   */
+  renderPayPalButtons(): void {
+    this.paypalUnavailable.set(false);
+    this.paypalSdk
+      .load()
+      .then((paypal) => {
+        if (this.destroyed) return; // the dialog closed while the SDK loaded
+        return paypal
+          .Buttons({
+            onClick: (_data, actions) => {
+              // The tournament's payment records are needed to record the payment against them
+              if (this.selectedTournament && this.paymentInfo.error()) {
+                this.notificationService.showError(
+                  'Payment Error',
+                  "Couldn't load payment details. Please retry loading them, then try again.",
+                  5000,
                 );
-                if (golfer) {
-                  transactionItems.push({
-                    golfer_id: golfer.id,
-                    type: type,
-                  });
-                }
+                return actions.reject();
               }
-            }
-
-            const payerGivenName = order.payer?.name?.given_name || '';
-            const payerSurname = order.payer?.name?.surname || '';
-            const payerEmail = order.payer?.email_address || '';
-
-            const transaction: TournamentEntryFeePaypalTransaction = {
-              year: this.year,
-              tournament_id: this.selectedTournament?.id || 0,
-              amount: Number(order.purchase_units[0].amount.value),
-              description: order.purchase_units[0].description ?? this.getPaymentDescription(),
-              items: transactionItems,
-              resource_id: order.id,
-              update_time: order.update_time,
-              payer_name: `${payerGivenName} ${payerSurname}`,
-              payer_email: payerEmail,
-            };
-
-            this.recordingPayment.set(true);
-            this.paymentsService
-              .postTournamentEntryFeePaypalTransaction(transaction)
-              .pipe(finalize(() => this.recordingPayment.set(false)))
-              .subscribe({
-                next: () => {
-                  this.notificationService.showSuccess(
-                    'Payment Success',
-                    'Payment was successful!',
-                    5000,
-                  );
-                  this.ref.close(true);
-                },
-                error: (err: unknown) => this.reportUnrecordedPayment(order.id, err),
+              if (this.isLoadingTournaments || this.isLoadingPaymentInfoList) {
+                this.notificationService.showError(
+                  'Payment Error',
+                  'Still loading payment details, please try again in a moment.',
+                  5000,
+                );
+                return actions.reject();
+              }
+              if (!this.tournamentPaymentForm.valid) {
+                this.notificationService.showError(
+                  'Payment Error',
+                  'Must complete form before submitting payment!',
+                  5000,
+                );
+                return actions.reject();
+              }
+              return actions.resolve();
+            },
+            createOrder: (_data, actions) => {
+              return actions.order.create({
+                purchase_units: [
+                  {
+                    description: this.getPaymentDescription(),
+                    amount: {
+                      currency_code: 'USD',
+                      value: this.getPaymentTotalAmount(),
+                    },
+                  },
+                ],
               });
-          } catch (err) {
-            this.reportUnrecordedPayment(order.id, err);
-          }
-        },
-        onCancel: () => {
-          this.notificationService.showWarning('Payment Cancelled', 'Payment cancelled!', 5000);
-        },
-        onError: (err) => {
-          this.notificationService.showError(
-            'Payment Error',
-            'Error processing PayPal payment - please contact treasurer or webmaster!',
-            10000,
-          );
-          this.log.error('PayPal payment failed', err);
-        },
+            },
+            onApprove: async (_data, actions) => {
+              const order = await actions.order.capture();
+
+              if (order.status !== 'COMPLETED') {
+                this.notificationService.showError(
+                  'Payment Error',
+                  "ERROR: Payment was not 'COMPLETED' - please contact treasurer or webmaster!",
+                  10000,
+                );
+                return;
+              }
+
+              try {
+                const transactionItems: LeagueDuesPaypalTransactionItem[] = [];
+                for (const golferPaymentForm of this.getGolferPaymentsArray().controls) {
+                  const { golfer: golferName, type } = golferPaymentForm.getRawValue();
+
+                  let matched = false;
+                  for (const info of this.tournamentEntryFeePaymentInfoList) {
+                    if (
+                      info.golfer_name.toLowerCase() === golferName.toLowerCase() &&
+                      info.type.toLowerCase() === type.toLowerCase()
+                    ) {
+                      matched = true;
+                      transactionItems.push({
+                        id: info.id,
+                        golfer_id: info.golfer_id,
+                        type: info.type,
+                      });
+                      break;
+                    }
+                  }
+
+                  if (!matched) {
+                    const golfer = this.golferOptions().find(
+                      (g) => g.name.toLowerCase() === golferName.toLowerCase(),
+                    );
+                    if (golfer) {
+                      transactionItems.push({
+                        golfer_id: golfer.id,
+                        type: type,
+                      });
+                    }
+                  }
+                }
+
+                const payerGivenName = order.payer?.name?.given_name || '';
+                const payerSurname = order.payer?.name?.surname || '';
+                const payerEmail = order.payer?.email_address || '';
+
+                const transaction: TournamentEntryFeePaypalTransaction = {
+                  year: this.year,
+                  tournament_id: this.selectedTournament?.id || 0,
+                  amount: Number(order.purchase_units[0].amount.value),
+                  description: order.purchase_units[0].description ?? this.getPaymentDescription(),
+                  items: transactionItems,
+                  resource_id: order.id,
+                  update_time: order.update_time,
+                  payer_name: `${payerGivenName} ${payerSurname}`,
+                  payer_email: payerEmail,
+                };
+
+                this.recordingPayment.set(true);
+                this.paymentsService
+                  .postTournamentEntryFeePaypalTransaction(transaction)
+                  .pipe(finalize(() => this.recordingPayment.set(false)))
+                  .subscribe({
+                    next: () => {
+                      this.notificationService.showSuccess(
+                        'Payment Success',
+                        'Payment was successful!',
+                        5000,
+                      );
+                      this.ref.close(true);
+                    },
+                    error: (err: unknown) => this.reportUnrecordedPayment(order.id, err),
+                  });
+              } catch (err) {
+                this.reportUnrecordedPayment(order.id, err);
+              }
+            },
+            onCancel: () => {
+              this.notificationService.showWarning('Payment Cancelled', 'Payment cancelled!', 5000);
+            },
+            onError: (err) => {
+              this.notificationService.showError(
+                'Payment Error',
+                'Error processing PayPal payment - please contact treasurer or webmaster!',
+                10000,
+              );
+              this.log.error('PayPal payment failed', err);
+            },
+          })
+          .render(this.paypalElement().nativeElement);
       })
-      .render(this.paypalElement().nativeElement);
+      .catch((err: unknown) => {
+        this.log.error("PayPal's SDK couldn't load", err);
+        this.paypalUnavailable.set(true);
+      });
   }
 
   /**

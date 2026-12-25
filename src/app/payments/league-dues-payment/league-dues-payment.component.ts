@@ -9,6 +9,7 @@ import {
   ElementRef,
   OnInit,
   inject,
+  DestroyRef,
   ChangeDetectionStrategy,
   viewChild,
   signal,
@@ -40,12 +41,10 @@ import {
 import { GolfersService } from '../../golfers/golfers.service';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { retryFailed } from 'src/app/shared/request-state';
-import { PayPalNamespace } from '../paypal.model';
+import { PayPalSdkService } from '../paypal-sdk.service';
 import { isDuplicateGolferRow, uniqueGolfersValidator } from '../payment-validation';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 import { formDialogActions, formDialogBody } from 'src/app/shared/form-dialog/form-dialog';
-
-declare let paypal: PayPalNamespace;
 
 type GolferPaymentForm = FormGroup<{
   golfer: FormControl<string>;
@@ -137,7 +136,13 @@ export class LeagueDuesPaymentComponent implements OnInit {
   /** True while an approved PayPal payment is being saved to our database. */
   readonly recordingPayment = signal(false);
 
+  /** PayPal's SDK couldn't load (no PayPal config on the API, or the script was blocked). */
+  readonly paypalUnavailable = signal(false);
+  private paypalSdk = inject(PayPalSdkService);
+  private destroyed = false;
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
     // Dues are for the active season: load its lists once the season list is in.
     effect(() => {
       const season = this.seasonsService.activeSeason();
@@ -158,155 +163,174 @@ export class LeagueDuesPaymentComponent implements OnInit {
 
     this.addNewGolferPaymentForm();
 
-    // Configure PayPal buttons
-    paypal
-      .Buttons({
-        onClick: (_data, actions) => {
-          // The dues and payment records are needed to price and record the payment
-          if (this.loadError()) {
-            this.notificationService.showError(
-              'Payment Error',
-              "Couldn't load dues details. Please retry loading them, then try again.",
-              5000,
-            );
-            return actions.reject();
-          }
-          if (this.isLoading()) {
-            this.notificationService.showError(
-              'Payment Error',
-              'Still loading dues details, please try again in a moment.',
-              5000,
-            );
-            return actions.reject();
-          }
-          if (!this.golferPaymentsForm.valid) {
-            this.notificationService.showError(
-              'Payment Error',
-              'Must complete form before submitting payment!',
-              5000,
-            );
-            return actions.reject();
-          }
-          return actions.resolve();
-        },
-        createOrder: (_data, actions) => {
-          return actions.order.create({
-            purchase_units: [
-              {
-                description: this.getPaymentDescription(),
-                amount: {
-                  currency_code: 'USD',
-                  value: this.getPaymentTotalAmount(),
-                },
-              },
-            ],
-          });
-        },
-        onApprove: async (_data, actions) => {
-          const order = await actions.order.capture();
+    this.renderPayPalButtons();
+  }
 
-          // Check for completed status
-          if (order.status !== 'COMPLETED') {
-            this.notificationService.showError(
-              'Payment Error',
-              "ERROR: Payment was not 'COMPLETED' - please contact treasurer or webmaster!",
-              10000,
-            );
-            return; // leave dialog box open
-          }
+  /**
+   * Loads PayPal's SDK, once per page, with the API's client id (backend #505) and renders its
+   * buttons. If it can't load, the dialog says so and offers Retry.
+   */
+  renderPayPalButtons(): void {
+    this.paypalUnavailable.set(false);
+    this.paypalSdk
+      .load()
+      .then((paypal) => {
+        if (this.destroyed) return; // the dialog closed while the SDK loaded
+        return paypal
+          .Buttons({
+            onClick: (_data, actions) => {
+              // The dues and payment records are needed to price and record the payment
+              if (this.loadError()) {
+                this.notificationService.showError(
+                  'Payment Error',
+                  "Couldn't load dues details. Please retry loading them, then try again.",
+                  5000,
+                );
+                return actions.reject();
+              }
+              if (this.isLoading()) {
+                this.notificationService.showError(
+                  'Payment Error',
+                  'Still loading dues details, please try again in a moment.',
+                  5000,
+                );
+                return actions.reject();
+              }
+              if (!this.golferPaymentsForm.valid) {
+                this.notificationService.showError(
+                  'Payment Error',
+                  'Must complete form before submitting payment!',
+                  5000,
+                );
+                return actions.reject();
+              }
+              return actions.resolve();
+            },
+            createOrder: (_data, actions) => {
+              return actions.order.create({
+                purchase_units: [
+                  {
+                    description: this.getPaymentDescription(),
+                    amount: {
+                      currency_code: 'USD',
+                      value: this.getPaymentTotalAmount(),
+                    },
+                  },
+                ],
+              });
+            },
+            onApprove: async (_data, actions) => {
+              const order = await actions.order.capture();
 
-          // Capture payment details in backend
-          try {
-            const transactionItems: LeagueDuesPaypalTransactionItem[] = [];
-            for (const golferPaymentForm of this.getGolferPaymentsArray().controls) {
-              const { golfer: golferName, type: typeName } = golferPaymentForm.getRawValue();
-
-              let golferPaymentInfoMatched = false;
-              for (const paymentInfo of this.leagueDuesPaymentInfoList) {
-                if (
-                  paymentInfo.golfer_name.toLowerCase() === golferName.toLowerCase() &&
-                  paymentInfo.type.toLowerCase() === typeName.toLowerCase()
-                ) {
-                  golferPaymentInfoMatched = true;
-
-                  transactionItems.push({
-                    id: paymentInfo.id,
-                    golfer_id: paymentInfo.golfer_id,
-                    type: paymentInfo.type,
-                  });
-
-                  break;
-                }
+              // Check for completed status
+              if (order.status !== 'COMPLETED') {
+                this.notificationService.showError(
+                  'Payment Error',
+                  "ERROR: Payment was not 'COMPLETED' - please contact treasurer or webmaster!",
+                  10000,
+                );
+                return; // leave dialog box open
               }
 
-              if (!golferPaymentInfoMatched) {
-                // Create new payment item (omit payment id)
-                let paymentGolferId = -1;
-                for (const golfer of this.golferOptions()) {
-                  if (golfer.name.toLowerCase() === golferName.toLowerCase()) {
-                    paymentGolferId = golfer.id;
+              // Capture payment details in backend
+              try {
+                const transactionItems: LeagueDuesPaypalTransactionItem[] = [];
+                for (const golferPaymentForm of this.getGolferPaymentsArray().controls) {
+                  const { golfer: golferName, type: typeName } = golferPaymentForm.getRawValue();
+
+                  let golferPaymentInfoMatched = false;
+                  for (const paymentInfo of this.leagueDuesPaymentInfoList) {
+                    if (
+                      paymentInfo.golfer_name.toLowerCase() === golferName.toLowerCase() &&
+                      paymentInfo.type.toLowerCase() === typeName.toLowerCase()
+                    ) {
+                      golferPaymentInfoMatched = true;
+
+                      transactionItems.push({
+                        id: paymentInfo.id,
+                        golfer_id: paymentInfo.golfer_id,
+                        type: paymentInfo.type,
+                      });
+
+                      break;
+                    }
+                  }
+
+                  if (!golferPaymentInfoMatched) {
+                    // Create new payment item (omit payment id)
+                    let paymentGolferId = -1;
+                    for (const golfer of this.golferOptions()) {
+                      if (golfer.name.toLowerCase() === golferName.toLowerCase()) {
+                        paymentGolferId = golfer.id;
+                      }
+                    }
+                    if (paymentGolferId === -1) {
+                      this.log.error(
+                        `Unable to match golfer option for '${golferName}' - omitting from transaction!`,
+                      );
+                    } else {
+                      transactionItems.push({
+                        golfer_id: paymentGolferId,
+                        type: typeName,
+                      });
+                    }
                   }
                 }
-                if (paymentGolferId === -1) {
-                  this.log.error(
-                    `Unable to match golfer option for '${golferName}' - omitting from transaction!`,
-                  );
-                } else {
-                  transactionItems.push({
-                    golfer_id: paymentGolferId,
-                    type: typeName,
+
+                const payerGivenName = order.payer?.name?.given_name
+                  ? order.payer.name.given_name
+                  : '';
+                const payerSurname = order.payer?.name?.surname ? order.payer.name.surname : '';
+                const payerEmail = order.payer?.email_address ? order.payer.email_address : '';
+
+                const transaction: LeagueDuesPaypalTransaction = {
+                  year: this.year,
+                  amount: Number(order.purchase_units[0].amount.value),
+                  description: order.purchase_units[0].description ?? this.getPaymentDescription(),
+                  items: transactionItems,
+                  resource_id: order.id,
+                  update_time: order.update_time,
+                  payer_name: `${payerGivenName} ${payerSurname}`,
+                  payer_email: payerEmail,
+                };
+
+                this.recordingPayment.set(true);
+                this.paymentsService
+                  .postLeagueDuesPaypalTransaction(transaction)
+                  .pipe(finalize(() => this.recordingPayment.set(false)))
+                  .subscribe({
+                    next: () => {
+                      this.notificationService.showSuccess(
+                        'Payment Success',
+                        'Payment was successful!',
+                        5000,
+                      );
+                      this.ref.close(true); // true to indicate payment was successful
+                    },
+                    error: (err: unknown) => this.reportUnrecordedPayment(order.id, err),
                   });
-                }
+              } catch (err) {
+                this.reportUnrecordedPayment(order.id, err);
               }
-            }
-
-            const payerGivenName = order.payer?.name?.given_name ? order.payer.name.given_name : '';
-            const payerSurname = order.payer?.name?.surname ? order.payer.name.surname : '';
-            const payerEmail = order.payer?.email_address ? order.payer.email_address : '';
-
-            const transaction: LeagueDuesPaypalTransaction = {
-              year: this.year,
-              amount: Number(order.purchase_units[0].amount.value),
-              description: order.purchase_units[0].description ?? this.getPaymentDescription(),
-              items: transactionItems,
-              resource_id: order.id,
-              update_time: order.update_time,
-              payer_name: `${payerGivenName} ${payerSurname}`,
-              payer_email: payerEmail,
-            };
-
-            this.recordingPayment.set(true);
-            this.paymentsService
-              .postLeagueDuesPaypalTransaction(transaction)
-              .pipe(finalize(() => this.recordingPayment.set(false)))
-              .subscribe({
-                next: () => {
-                  this.notificationService.showSuccess(
-                    'Payment Success',
-                    'Payment was successful!',
-                    5000,
-                  );
-                  this.ref.close(true); // true to indicate payment was successful
-                },
-                error: (err: unknown) => this.reportUnrecordedPayment(order.id, err),
-              });
-          } catch (err) {
-            this.reportUnrecordedPayment(order.id, err);
-          }
-        },
-        onCancel: () => {
-          this.notificationService.showWarning('Payment Cancelled', 'Payment cancelled!', 5000);
-        },
-        onError: (err) => {
-          this.notificationService.showError(
-            'Payment Error',
-            'Error processing PayPal payment - please contact treasurer or webmaster!',
-            10000,
-          );
-          this.log.error('PayPal payment failed', err);
-        },
+            },
+            onCancel: () => {
+              this.notificationService.showWarning('Payment Cancelled', 'Payment cancelled!', 5000);
+            },
+            onError: (err) => {
+              this.notificationService.showError(
+                'Payment Error',
+                'Error processing PayPal payment - please contact treasurer or webmaster!',
+                10000,
+              );
+              this.log.error('PayPal payment failed', err);
+            },
+          })
+          .render(this.paypalElement().nativeElement);
       })
-      .render(this.paypalElement().nativeElement);
+      .catch((err: unknown) => {
+        this.log.error("PayPal's SDK couldn't load", err);
+        this.paypalUnavailable.set(true);
+      });
   }
 
   /**

@@ -135,7 +135,7 @@ Defines architecture, UI patterns, and expectations for the Angular frontend.
 - Use the shared helpers in `src/app/testing/`:
   - `service-testing.ts`: `setupServiceTest`, `expectLoadEmits`
   - `component-testing.ts`: `mockNotificationService`, `apiError`, `stubResizeObserver` (needed for PrimeNG Tabs in jsdom)
-  - `paypal-testing.ts`: fake global `paypal` that captures button callbacks
+  - `paypal-testing.ts`: fake global `paypal` that captures button callbacks, and `sdkProvider` standing in for `PayPalSdkService` (the dialogs render their buttons once it resolves: await `rendered()`)
 - `fakeAsync` isn't supported; use `vi.useFakeTimers()`
 - Set signal inputs with `fixture.componentRef.setInput`
 

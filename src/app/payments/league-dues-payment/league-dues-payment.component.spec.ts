@@ -43,7 +43,7 @@ describe('LeagueDuesPaymentComponent', () => {
 
   let seasonsService: ReturnType<typeof fakeSeasonsService>;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     seasonsService = fakeSeasonsService([{ year: 2027, is_active: true }]);
     paypal = installFakePayPal();
     golfers = fakeRequestState();
@@ -76,6 +76,7 @@ describe('LeagueDuesPaymentComponent', () => {
         { provide: NotificationService, useValue: notifications },
         { provide: DynamicDialogRef, useValue: dialogRef },
         { provide: DynamicDialogConfig, useValue: {} },
+        paypal.sdkProvider,
       ],
     });
     fixture = TestBed.createComponent(LeagueDuesPaymentComponent);
@@ -99,9 +100,44 @@ describe('LeagueDuesPaymentComponent', () => {
         is_paid: false,
       },
     ]);
+    await paypal.rendered();
   });
 
   afterEach(() => paypal.uninstall());
+
+  describe('PayPal SDK', () => {
+    it("says PayPal couldn't load, and Retry renders the buttons", async () => {
+      paypal.sdkProvider.useValue.load.mockRejectedValueOnce(new Error('blocked'));
+      paypal.render.mockClear();
+
+      component.renderPayPalButtons();
+      await vi.waitFor(() => expect(component.paypalUnavailable()).toBe(true));
+      fixture.detectChanges();
+
+      const error = fixture.nativeElement.querySelector('app-section-error');
+      expect(error.textContent).toContain("PayPal couldn't load");
+      expect(paypal.render).not.toHaveBeenCalled();
+
+      error.querySelector('button').click();
+      await paypal.rendered();
+      fixture.detectChanges();
+      expect(component.paypalUnavailable()).toBe(false);
+      expect(fixture.nativeElement.querySelector('app-section-error')).toBeNull();
+    });
+
+    it("doesn't render the buttons once the dialog has closed", async () => {
+      let resolve!: (value: unknown) => void;
+      paypal.sdkProvider.useValue.load.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+      paypal.render.mockClear();
+
+      component.renderPayPalButtons();
+      fixture.destroy();
+      resolve((globalThis as { paypal?: unknown }).paypal);
+      await new Promise((r) => setTimeout(r));
+
+      expect(paypal.render).not.toHaveBeenCalled();
+    });
+  });
 
   const row = (i: number) => component.getGolferPaymentsArray().at(i);
   const fillRow = (i: number, golferName: string, type: string) =>

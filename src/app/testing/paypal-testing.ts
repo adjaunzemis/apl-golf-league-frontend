@@ -3,15 +3,21 @@ import {
   PayPalCapturedOrder,
   PayPalNamespace,
 } from 'src/app/payments/paypal.model';
+import { PayPalSdkService } from 'src/app/payments/paypal-sdk.service';
 
 /**
  * Installs a fake global `paypal` SDK whose `Buttons()` records its config, so a test can call the
  * button callbacks (onClick, createOrder, onApprove, ...) directly. Call `uninstall()` in afterEach.
+ *
+ * Add `sdkProvider` to the TestBed providers: it stands in for `PayPalSdkService` and resolves
+ * with the fake. The dialogs render their buttons once it resolves, so await `rendered()` first.
  */
 export function installFakePayPal(): {
   config: () => PayPalButtonsConfig;
   render: ReturnType<typeof vi.fn>;
   uninstall: () => void;
+  sdkProvider: { provide: typeof PayPalSdkService; useValue: { load: ReturnType<typeof vi.fn> } };
+  rendered: () => Promise<void>;
 } {
   let config: PayPalButtonsConfig | undefined;
   const render = vi.fn(() => Promise.resolve());
@@ -22,6 +28,7 @@ export function installFakePayPal(): {
     },
   };
   (globalThis as { paypal?: PayPalNamespace }).paypal = fake;
+  const load = vi.fn(() => Promise.resolve(fake));
   return {
     config: () => {
       if (!config) throw new Error('paypal.Buttons() was not called');
@@ -29,6 +36,8 @@ export function installFakePayPal(): {
     },
     render,
     uninstall: () => delete (globalThis as { paypal?: PayPalNamespace }).paypal,
+    sdkProvider: { provide: PayPalSdkService, useValue: { load } },
+    rendered: () => vi.waitFor(() => expect(render).toHaveBeenCalled()),
   };
 }
 
