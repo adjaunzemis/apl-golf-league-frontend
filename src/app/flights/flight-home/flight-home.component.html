@@ -118,6 +118,14 @@
       </app-panel>
     }
 
+    <app-highlights-panel
+      context="flight"
+      [section]="isPlayoff() ? 'bracket' : 'standings'"
+      [query]="highlightsQuery()"
+      [scope]="highlightsScope()"
+      [canEdit]="canEdit()"
+    />
+
     <app-panel class="lg:hidden" title="Flight info" section="info">
       <app-event-details
         [details]="details()"
