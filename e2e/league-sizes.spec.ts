@@ -17,10 +17,14 @@ test.describe('league-sized data', () => {
     });
   }
 
-  test('tournament with 15 teams', async ({ page }) => {
+  test('tournament with 15 teams and 60 golfers', async ({ page }) => {
     await page.goto(`/tournament?id=${LARGE_TOURNAMENT_ID}`);
     await settle(page);
-    await expect(page.locator('app-tournament-standings')).toContainText('The Long Hitters');
+    const leaderboard = page.locator('app-tournament-leaderboard');
+    await expect(leaderboard.locator('tbody tr')).toHaveCount(15);
+    await leaderboard.getByText('Golfers', { exact: true }).click();
+    await expect(leaderboard.locator('tbody tr')).toHaveCount(60);
+    await expect(page.locator('app-tournament-golfer-stats tbody tr')).toHaveCount(60);
   });
 
   test('team with 11 golfers', async ({ page }) => {

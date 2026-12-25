@@ -57,14 +57,7 @@
           <td class="text-right tabular-nums">{{ round.golfer_playing_handicap }}</td>
           @for (hole of holes; track hole) {
             <td class="px-0.5 text-center tabular-nums">
-              <span
-                class="score"
-                [class.circle]="holeToPar(round, hole) < 0"
-                [class.box]="holeToPar(round, hole) > 0"
-                [class.eagle]="holeToPar(round, hole) <= -2"
-                [class.crosshatch]="holeToPar(round, hole) >= 2"
-                >{{ holeScore(round, hole) }}</span
-              >
+              <app-hole-score [score]="holeScore(round, hole)" [par]="round.holes[hole - 1].par" />
             </td>
           }
           <td class="text-right font-semibold tabular-nums">{{ roundScore(round) }}</td>

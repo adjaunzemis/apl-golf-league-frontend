@@ -8,6 +8,7 @@ import { TableModule } from 'primeng/table';
 import { Tooltip } from 'primeng/tooltip';
 
 import { RoundData } from 'src/app/shared/round.model';
+import { HoleScoreComponent } from 'src/app/shared/hole-score/hole-score.component';
 import { compactTable } from 'src/app/shared/compact-table/compact-table';
 import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
@@ -27,6 +28,7 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex min-h-0 flex-col' },
   imports: [
+    HoleScoreComponent,
     DatePipe,
     FormsModule,
     RouterLink,
@@ -84,11 +86,6 @@ export class TeamRoundsComponent {
   holeScore(round: RoundData, hole: number): number {
     const result = round.holes[hole - 1];
     return this.scoringMode() === 'net' ? result.net_score : result.gross_score;
-  }
-
-  /** Strokes from par on a hole: negative under, positive over. */
-  holeToPar(round: RoundData, hole: number): number {
-    return this.holeScore(round, hole) - round.holes[hole - 1].par;
   }
 
   roundScore(round: RoundData): number {

@@ -1,42 +1,8 @@
 @reference '../../../../styles.css';
 
 @layer components {
-  /* A hole's score, in a square that a circle or box can outline */
-  .score {
-    @apply inline-flex size-6 items-center justify-center;
-  }
-
-  .crosshatch {
-    --hatch: rgba(0, 0, 0, 0.2);
-    @apply dark:[--hatch:rgba(255,255,255,0.25)];
-    background-image: linear-gradient(
-      -45deg,
-      var(--hatch) 25%,
-      transparent 25%,
-      transparent 50%,
-      var(--hatch) 50%,
-      var(--hatch) 75%,
-      transparent 75%,
-      transparent
-    );
-    background-size: 5px 5px;
-  }
-
-  .box {
-    @apply rounded-none ring-1 ring-blue-500/50 dark:ring-surface-400;
-  }
-
-  .circle {
-    @apply rounded-full text-blue-700 ring-1 ring-blue-500/50 dark:text-blue-400 dark:ring-blue-400;
-  }
-
   /* Under par */
   .below-par {
     @apply text-blue-700 dark:text-blue-400;
-  }
-
-  /* Two or more under par */
-  .eagle {
-    @apply bg-blue-100 dark:bg-blue-950;
   }
 }

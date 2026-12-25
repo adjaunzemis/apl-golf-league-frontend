@@ -37,7 +37,7 @@ export interface DivisionTee {
 }
 
 /** The league's dates are Eastern, as elsewhere in the app. */
-const TIMEZONE = 'ET';
+export const TIMEZONE = 'ET';
 
 const day = (date: Date, locale: string) => formatDate(date, 'MMM d', locale, TIMEZONE);
 

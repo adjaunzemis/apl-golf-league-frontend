@@ -6,6 +6,8 @@ import {
   SMALL_FLIGHT_ID,
   PLAYOFF_FLIGHT_ID,
   SMALL_PLAYOFF_FLIGHT_ID,
+  LARGE_TOURNAMENT_ID,
+  UPCOMING_TOURNAMENT_ID,
 } from './fixtures/large-league';
 
 /**
@@ -163,12 +165,33 @@ test.describe('public pages', () => {
   test('tournament team scorecard', async ({ page }) => {
     await page.goto('/tournament?id=1');
     await settle(page);
-    await page
-      .getByRole('row', { name: /The Long Hitters/ })
-      .first()
-      .click();
+    // The leader's scorecard shows first; a row opens another team's
+    await page.getByRole('link', { name: /^Short Game Society, position/ }).click();
+    await expect(page).toHaveURL(/[?&]team=\d+/);
+    await expect(page.getByRole('heading', { name: 'Short Game Society' })).toBeVisible();
     await settle(page);
     await expect(page).toHaveScreenshot('tournament-team-scorecard.png', { fullPage: true });
+  });
+
+  test('tournament with 15 teams', async ({ page }) => {
+    await expectPage(page, `/tournament?id=${LARGE_TOURNAMENT_ID}`, 'tournament-15-teams');
+  });
+
+  test('tournament before it is played', async ({ page }) => {
+    await expectPage(page, `/tournament?id=${UPCOMING_TOURNAMENT_ID}`, 'tournament-upcoming');
+  });
+
+  test('tournaments fit a laptop window without page scrolling', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'phones scroll');
+    await page.setViewportSize({ width: 1440, height: 800 });
+    for (const id of [1, LARGE_TOURNAMENT_ID, UPCOMING_TOURNAMENT_ID]) {
+      await page.goto(`/tournament?id=${id}`);
+      await settle(page);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+      );
+      expect(overflow, `tournament ${id} scrolls the page`).toBeLessThanOrEqual(0);
+    }
   });
 
   test('sign-ups list', async ({ page }) => {
