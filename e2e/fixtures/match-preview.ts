@@ -11,6 +11,11 @@ import type {
   MatchPreviewInput,
   MatchWinner,
 } from '../../src/app/shared/match.model';
+import type {
+  ScorecardPreview,
+  ScorecardPreviewGolfer,
+  ScorecardPreviewInput,
+} from '../../src/app/shared/handicap.model';
 import type { Tee } from '../../src/app/shared/tee.model';
 import * as league from './league';
 
@@ -141,5 +146,53 @@ export function matchPreview(input: MatchPreviewInput): MatchPreview {
         : matchWinner === 'Away'
           ? input.away_team_id
           : null,
+  };
+}
+
+/** A stand-in for `POST handicaps/scorecard-preview` (backend #489), by the same rules. */
+export function scorecardPreview(input: ScorecardPreviewInput): ScorecardPreview {
+  const golfers = input.golfers.map((entry): ScorecardPreviewGolfer => {
+    const tee = tees.find((t) => t.id === entry.tee_id)!;
+    const golfer = league.golfers.find((g) => g.id === entry.golfer_id)!;
+    const calculated = playingHandicap(golfer.handicap_index, tee);
+    const used = entry.playing_handicap ?? calculated;
+    return {
+      golfer_id: golfer.id,
+      golfer_name: golfer.name,
+      handicap_index: golfer.handicap_index ?? null,
+      playing_handicap: used,
+      calculated_playing_handicap: calculated,
+      tee_id: tee.id,
+      tee_name: tee.name,
+      side: entry.side ?? null,
+      holes: tee.holes.map((hole) => {
+        const handicapStrokes = used === null ? 0 : strokes(hole.stroke_index, used);
+        return {
+          hole_id: hole.id,
+          number: hole.number,
+          par: hole.par,
+          stroke_index: hole.stroke_index,
+          handicap_strokes: handicapStrokes,
+          max_strokes: 2 * hole.par + handicapStrokes,
+        };
+      }),
+    };
+  });
+  const side = (s: string) => golfers.filter((g) => g.side === s);
+  const total = (team: ScorecardPreviewGolfer[]) =>
+    team.reduce((sum, g) => sum + (g.playing_handicap ?? 0), 0);
+  const a = side('A');
+  const difference = total(a) - total(side('B'));
+  return {
+    date_played: String(input.date_played),
+    track_id: tees.find((t) => t.id === input.golfers[0].tee_id)!.track_id,
+    golfers,
+    side_holes: a.length
+      ? a[0].holes.map((hole) => ({
+          number: hole.number,
+          side_a_strokes: strokes(hole.stroke_index, Math.max(difference, 0)),
+          side_b_strokes: strokes(hole.stroke_index, Math.max(-difference, 0)),
+        }))
+      : [],
   };
 }

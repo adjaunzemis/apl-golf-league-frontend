@@ -18,11 +18,12 @@ import { DashboardComponent, DashboardTab } from 'src/app/shared/dashboard/dashb
 import { DashboardColumnComponent } from 'src/app/shared/dashboard/dashboard-column.component';
 import { PageHeaderComponent } from 'src/app/shared/dashboard/page-header.component';
 import { PanelComponent } from 'src/app/shared/dashboard/panel.component';
+import { ScorecardModeComponent } from 'src/app/scorecards/scorecard-mode.component';
 
 /**
  * Print a match scorecard (#409): pick the match, golfers and tees, and the card fills in beside
  * them, with each golfer's handicap and strokes from the server's match preview. The printed card
- * is the same as the score entry page's.
+ * is the same as the score entry page's. "Any golfers" switches to `AnyGolferScorecardComponent`.
  */
 @Component({
   selector: 'app-flight-match-scorecard',
@@ -46,6 +47,7 @@ import { PanelComponent } from 'src/app/shared/dashboard/panel.component';
     DashboardColumnComponent,
     PageHeaderComponent,
     PanelComponent,
+    ScorecardModeComponent,
   ],
 })
 export class FlightMatchScorecardComponent extends FlightMatchCreateComponent {

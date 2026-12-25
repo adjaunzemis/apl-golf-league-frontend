@@ -183,6 +183,22 @@ test.describe('public pages', () => {
     await expectPage(page, '/flight-scorecard?flight_id=1', 'flight-scorecard');
   });
 
+  test('print a scorecard for any golfers', async ({ page, isMobile }) => {
+    await fillAnyGolferScorecard(page, ['Alex Carter', 'Harper Kim', 'Avery Stone']);
+    // A handicap changed for the card: highlighted, with the calculated one and a reset
+    const handicap = page.getByRole('spinbutton', { name: 'Handicap for golfer 3' });
+    await handicap.fill('12');
+    await handicap.blur();
+    await expect(page.getByText(/calculated handicap is/)).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot('any-golfer-scorecard-page.png', { fullPage: true });
+    if (isMobile) {
+      await page.getByRole('tab', { name: 'Card' }).click();
+      await settle(page);
+      await expect(page).toHaveScreenshot('any-golfer-scorecard-card.png', { fullPage: true });
+    }
+  });
+
   test('tournament home', async ({ page }) => {
     await expectPage(page, '/tournament?id=1', 'tournament-home');
   });
@@ -408,6 +424,28 @@ async function fillPrintScorecard(page: Page): Promise<void> {
     await pickOption(page, name, name.endsWith('1') ? 0 : 1);
   }
   await expect(page.getByText('Handicap', { exact: false }).first()).toBeAttached();
+  await settle(page);
+  await page.mouse.move(0, 0);
+}
+
+/**
+ * Opens the any-golfers card (#409) and picks `names`, each on the white tees but Harper Kim on
+ * the red: the card fills in.
+ */
+async function fillAnyGolferScorecard(page: Page, names: string[]): Promise<void> {
+  await page.goto('/scorecard');
+  await settle(page);
+  await pickOption(page, 'Course', 0);
+  for (const [i, name] of names.entries()) {
+    if (i > 0) {
+      await page.getByRole('button', { name: 'Add golfer' }).click();
+    }
+    await pickOption(page, `Golfer ${i + 1}`, new RegExp(`^${name}$`));
+    if (name === 'Harper Kim') {
+      await pickOption(page, `Tees for golfer ${i + 1}`, /^Red$/);
+    }
+  }
+  await expect(page.getByText('Updates as you choose')).toBeAttached();
   await settle(page);
   await page.mouse.move(0, 0);
 }
@@ -786,6 +824,20 @@ test.describe('print', () => {
     await page.emulateMedia({ media: 'print' });
     await settle(page);
     await expect(page).toHaveScreenshot('flight-scorecard-print.png', { fullPage: true });
+  });
+
+  test('printed scorecard for two teams of any golfers', async ({ page }) => {
+    await fillAnyGolferScorecard(page, [
+      'Alex Carter',
+      'Harper Kim',
+      'Avery Stone',
+      'Jordan Ellis',
+    ]);
+    await page.getByRole('switch', { name: 'Play as two teams' }).click();
+    await expect(page.getByText('Team 1', { exact: true }).first()).toBeAttached();
+    await page.emulateMedia({ media: 'print' });
+    await settle(page);
+    await expect(page).toHaveScreenshot('any-golfer-scorecard-print.png', { fullPage: true });
   });
 
   test('generated scorecard', async ({ page }) => {
