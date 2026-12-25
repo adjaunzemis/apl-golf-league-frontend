@@ -46,13 +46,17 @@ function toPar(score: number, par: number): string {
   return diff === 0 ? 'even' : diff > 0 ? `+${diff}` : `${diff}`;
 }
 
-/** Where it happened, unless the page is that flight or tournament: "in week 6 of Monday". */
+/** Whether the page already names the flight or tournament: its own page, or a team's. */
+function eventShown(context: HighlightContext): boolean {
+  return context === 'flight' || context === 'tournament' || context === 'team';
+}
+
+/** Where it happened, unless the page says so already: "in week 6 of Monday Flight". */
 function where(highlight: Highlight, context: HighlightContext): string {
   const week = highlight.week ? `week ${highlight.week}` : '';
-  const event =
-    context === 'flight' || context === 'tournament'
-      ? ''
-      : (highlight.flight_name ?? highlight.tournament_name ?? '');
+  const event = eventShown(context)
+    ? ''
+    : (highlight.flight_name ?? highlight.tournament_name ?? '');
   if (week && event) {
     return ` in ${week} of ${event}`;
   }
@@ -89,7 +93,7 @@ export function highlightText(highlight: Highlight, context: HighlightContext): 
     }
     case 'Win Streak': {
       const event =
-        context === 'flight' ? '' : highlight.flight_name ? ` in ${highlight.flight_name}` : '';
+        !eventShown(context) && highlight.flight_name ? ` in ${highlight.flight_name}` : '';
       return `${who} won ${count(d.wins ?? 0)} straight, weeks ${d.first_week} to ${d.last_week}${event}`;
     }
     default:
