@@ -21,6 +21,12 @@ describe('GolfersService', () => {
       expect(service.allGolfers.loading()).toBe(false);
     });
 
+    it("asks for a season's active status", () => {
+      service.getAllGolfers(2024);
+      http.expectOne(api('golfers/info?year=2024')).flush([]);
+      expect(service.allGolfers.value()).toEqual([]);
+    });
+
     it('keeps the current list while refreshing', () => {
       service.getAllGolfers();
       http.expectOne(api('golfers/info')).flush([{ id: 1 }]);

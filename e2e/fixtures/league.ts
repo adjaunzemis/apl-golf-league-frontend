@@ -148,6 +148,9 @@ const golferSeeds: GolferSeed[] = [
   },
   { id: 9, name: 'Indigo Shaw', affiliation: GolferAffiliation.APL_RETIREE, handicap: 12.5 },
   { id: 10, name: 'Jordan Ellis', affiliation: GolferAffiliation.APL_EMPLOYEE, handicap: 4.6 },
+  // Past golfers, on no team this season: the golfer list's inactive ones (#407)
+  { id: 11, name: 'Avery Stone', affiliation: GolferAffiliation.APL_FAMILY, handicap: 16.0 },
+  { id: 12, name: 'Frankie Dale', affiliation: GolferAffiliation.NON_APL_EMPLOYEE, handicap: 18.7 },
 ];
 
 const email = (name: string) => `${name.toLowerCase().replace(/ /g, '.')}@example.com`;
@@ -166,6 +169,12 @@ export const golfers: Golfer[] = golferSeeds.map((g) => ({
 }));
 
 const seed = (id: number) => golferSeeds.find((g) => g.id === id)!;
+
+/** The golfer list for a season (backend #485): this season's golfers are on teams. */
+export function golferList(year: string | null): Golfer[] {
+  const thisSeason = !year || +year === 2026;
+  return golfers.map((golfer) => ({ ...golfer, active: thisSeason && golfer.id <= 10 }));
+}
 
 // ── Divisions ───────────────────────────────────────────────────────────────
 

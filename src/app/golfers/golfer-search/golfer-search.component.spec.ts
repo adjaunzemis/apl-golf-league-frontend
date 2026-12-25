@@ -8,9 +8,17 @@ import { Golfer, GolferAffiliation } from '../../shared/golfer.model';
 import {
   FakeRequestState,
   fakeRequestState,
+  fakeSeasonsService,
   mockNotificationService,
 } from 'src/app/testing/component-testing';
 import { NotificationService } from 'src/app/notifications/notification.service';
+import { SeasonsService } from 'src/app/seasons/seasons.service';
+import { Season } from 'src/app/shared/season.model';
+
+const SEASONS: Season[] = [
+  { year: 2025, is_active: true },
+  { year: 2024, is_active: false },
+];
 
 /**
  * The golfer list (#407) shows skeleton rows under its real headers while it first loads (#283),
@@ -21,10 +29,12 @@ describe('GolferSearchComponent', () => {
   let el: HTMLElement;
   let golfers: FakeRequestState<Golfer[]>;
   let params$: BehaviorSubject<Record<string, string>>;
+  let getAllGolfers: ReturnType<typeof vi.fn>;
 
   function setup(params: Record<string, string> = {}) {
     params$ = new BehaviorSubject(params);
     golfers = fakeRequestState();
+    getAllGolfers = vi.fn();
     TestBed.configureTestingModule({
       imports: [GolferSearchComponent],
       providers: [
@@ -40,8 +50,9 @@ describe('GolferSearchComponent', () => {
         { provide: NotificationService, useValue: mockNotificationService() },
         {
           provide: GolfersService,
-          useValue: { getAllGolfers: vi.fn(), allGolfers: golfers.state },
+          useValue: { getAllGolfers, allGolfers: golfers.state },
         },
+        { provide: SeasonsService, useValue: fakeSeasonsService(SEASONS) },
       ],
     });
     fixture = TestBed.createComponent(GolferSearchComponent);
@@ -150,6 +161,70 @@ describe('GolferSearchComponent', () => {
       fixture.componentInstance.setSearch('zed');
       fixture.detectChanges();
       expect(el.textContent).toContain('No golfers match the search');
+    });
+  });
+
+  describe('season status (#407)', () => {
+    const list: Golfer[] = [
+      { id: 1, name: 'Alice', affiliation: GolferAffiliation.APL_EMPLOYEE, active: true },
+      { id: 2, name: 'Bob', affiliation: GolferAffiliation.APL_RETIREE, active: false },
+      { id: 3, name: 'Carla', affiliation: GolferAffiliation.APL_RETIREE, active: true },
+    ];
+    const names = () =>
+      [...el.querySelectorAll('tbody a[data-row-link]')].map((a) => a.textContent?.trim());
+
+    it('loads the active season straight away, and a past season from the URL', () => {
+      expect(getAllGolfers).toHaveBeenCalledWith(undefined);
+      TestBed.resetTestingModule();
+      setup({ year: '2024' });
+      expect(getAllGolfers).toHaveBeenCalledWith(2024);
+    });
+
+    it('shows each status and counts the active golfers', () => {
+      golfers.respond(list);
+      fixture.detectChanges();
+      expect(el.querySelector('thead')?.textContent).toContain('2025 status');
+      const tags = [...el.querySelectorAll('tbody td:nth-child(2) .p-tag')];
+      expect(tags.map((tag) => tag.textContent?.trim())).toEqual(['Active', 'Inactive', 'Active']);
+      expect(el.textContent).toContain('3 golfers, 2 active in 2025');
+    });
+
+    it('tags only inactive golfers on a phone', () => {
+      golfers.respond(list);
+      fixture.detectChanges();
+      const phoneTags = el.querySelectorAll('tbody td.text-right .p-tag');
+      expect([...phoneTags].map((tag) => tag.textContent?.trim())).toEqual(['Inactive']);
+    });
+
+    it('filters by status from the URL', () => {
+      TestBed.resetTestingModule();
+      setup({ status: 'inactive' });
+      golfers.respond(list);
+      fixture.detectChanges();
+      expect(names()).toEqual(['Bob']);
+      expect(el.textContent).toContain('1 of 3 golfers');
+    });
+
+    it('puts a past season in the URL, and drops it for the active one', () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      fixture.componentInstance.selectSeason(SEASONS[1]);
+      expect(navigate).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({ queryParams: { year: '2024' } }),
+      );
+      fixture.componentInstance.selectSeason(SEASONS[0]);
+      expect(navigate).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({ queryParams: { year: null } }),
+      );
+    });
+
+    it("shows no status until the API says who's active", () => {
+      golfers.respond([{ id: 1, name: 'Alice', affiliation: GolferAffiliation.APL_EMPLOYEE }]);
+      fixture.detectChanges();
+      expect(el.querySelector('thead')?.textContent).not.toContain('status');
+      expect(el.querySelector('[aria-label="Status"]')).toBeNull();
+      expect(el.textContent).not.toContain('active in');
     });
   });
 });
