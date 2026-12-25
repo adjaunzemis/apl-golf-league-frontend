@@ -51,10 +51,13 @@
     </ng-container>
   </app-page-header>
 
-  <app-dashboard-column [weight]="7">
+  <!-- A playoff bracket needs the wider column -->
+  <app-dashboard-column [weight]="isPlayoff() ? 5 : 7">
     <app-panel title="Matches" section="matches" [fill]="season()">
       <app-flight-matches
         [(view)]="matchesView"
+        [weekNames]="roundNames()"
+        [showByes]="!isPlayoff()"
         [info]="info.value()"
         [matches]="matches.value()"
         [error]="matchesError()"
@@ -69,6 +72,7 @@
       <app-flight-statistics
         [statistics]="statistics.value()"
         [teams]="teamNames()"
+        [matchCountLimit]="isPlayoff() ? 0 : 3"
         [pagination]="false"
         [error]="statistics.error()"
         (retry)="statistics.retry()"
@@ -76,18 +80,35 @@
     </app-panel>
   </app-dashboard-column>
 
-  <app-dashboard-column [weight]="5" [class]="season() ? 'lg:hidden!' : ''">
-    @if (!isPlayoff()) {
+  <app-dashboard-column [weight]="isPlayoff() ? 7 : 5" [class]="season() ? 'lg:hidden!' : ''">
+    <ng-template #flightActions>
+      @if (flightEmail(); as email) {
+        <a pButton class="m-0" [href]="'mailto:' + email">
+          <span pButtonLabel>Email flight</span>
+        </a>
+      }
+      <button pButton type="button" class="m-0" (click)="substitutesOpen.set(true)">
+        <span pButtonLabel>Substitutes</span>
+      </button>
+    </ng-template>
+    @if (isPlayoff()) {
+      <app-panel title="Bracket" section="bracket" [fill]="true">
+        <ng-container panelActions>
+          <ng-container *ngTemplateOutlet="flightActions" />
+        </ng-container>
+        <app-playoff-bracket
+          [info]="info.value()"
+          [matches]="matches.value()"
+          [openMatchId]="openMatchId()"
+          [today]="today"
+          [error]="matchesError()"
+          (retry)="retryMatches()"
+        />
+      </app-panel>
+    } @else {
       <app-panel title="Standings" section="standings" [fill]="true">
         <ng-container panelActions>
-          @if (flightEmail(); as email) {
-            <a pButton class="m-0" [href]="'mailto:' + email">
-              <span pButtonLabel>Email flight</span>
-            </a>
-          }
-          <button pButton type="button" class="m-0" (click)="substitutesOpen.set(true)">
-            <span pButtonLabel>Substitutes</span>
-          </button>
+          <ng-container *ngTemplateOutlet="flightActions" />
         </ng-container>
         <app-flight-standings
           [standings]="standings.value()"

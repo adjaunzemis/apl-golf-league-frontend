@@ -42,6 +42,8 @@ import {
 
 export const LARGE_FLIGHT_ID = 101;
 export const SMALL_FLIGHT_ID = 102;
+export const PLAYOFF_FLIGHT_ID = 103;
+export const SMALL_PLAYOFF_FLIGHT_ID = 104;
 export const LARGE_TOURNAMENT_ID = 101;
 
 const DAY = 86400000;
@@ -212,20 +214,36 @@ interface LargeFlight {
   teamsData: TeamData[];
 }
 
+/** A schedule given match by match (playoffs): the home team's points, or null if unplayed. */
+interface FixedSchedule {
+  weeks: number;
+  games: (week: number) => [Team, Team, number | null][];
+}
+
 function flight(
   id: number,
   name: string,
   playedWeeks: number,
   teams: Team[],
   extra: Partial<FlightInfo>,
+  schedule?: FixedSchedule,
 ): LargeFlight {
   const summaries: MatchSummary[] = [];
   const matches: MatchData[] = [];
-  for (let week = 1; week <= WEEKS; week++) {
-    for (const [home, away] of pairings(teams, week)) {
+  const weeks = schedule?.weeks ?? WEEKS;
+  const start = extra.start_date ?? FLIGHT_START;
+  for (let week = 1; week <= weeks; week++) {
+    const games: [Team, Team, number | null | undefined][] =
+      schedule?.games(week) ?? pairings(teams, week).map(([h, a]) => [h, a, undefined]);
+    for (const [home, away, fixed] of games) {
       const matchId = id * 1000 + summaries.length + 1;
       const played = week <= playedWeeks;
-      const homeScore = played ? [7, 5.5, 4, 8.5, 3, 6.5, 2][(matchId + week) % 7] : null;
+      const homeScore =
+        fixed !== undefined
+          ? fixed
+          : played
+            ? [7, 5.5, 4, 8.5, 3, 6.5, 2][(matchId + week) % 7]
+            : null;
       const summary: MatchSummary = {
         match_id: matchId,
         home_team_id: home.id,
@@ -239,7 +257,7 @@ function flight(
       };
       summaries.push(summary);
       if (homeScore !== null) {
-        const date = new Date(FLIGHT_START.getTime() + (week - 1) * 7 * DAY);
+        const date = new Date(new Date(start).getTime() + (week - 1) * 7 * DAY);
         matches.push({
           ...summary,
           home_score: homeScore,
@@ -279,7 +297,7 @@ function flight(
   });
 
   return {
-    info: { ...flightInfo, id, name, num_teams: teams.length, weeks: WEEKS, ...extra },
+    info: { ...flightInfo, id, name, num_teams: teams.length, weeks, ...extra },
     divisions: flightDivisions.map((d) => ({ ...d, flight_id: id })),
     teams: teams.map((t) => ({
       flight_id: id,
@@ -299,7 +317,7 @@ function flight(
             team_name: t.name,
             points_won: points,
             matches_played: played.length,
-            avg_points: Math.round((points / played.length) * 100) / 100,
+            avg_points: played.length ? Math.round((points / played.length) * 100) / 100 : 0,
           };
         })
         .sort((a, b) => b.avg_points - a.avg_points)
@@ -406,7 +424,80 @@ const smallFlight = flight(
   { course: 'Oakmont Green Golf Course', logo_url: 'courses/OakmontGreen/logo.png' },
 );
 
-const largeFlights = [largeFlight, smallFlight];
+// Playoffs: each week is a round, and the home team is the higher seed
+const PLAYOFF_START = new Date('2026-06-08T00:00:00-04:00'); // week 2 is the clock's week
+const playoffTeams = teamsOf(
+  241,
+  0,
+  largeFlight.teams.slice(0, 8).map((t) => t.name),
+  [2],
+);
+const smallPlayoffTeams = teamsOf(
+  251,
+  60,
+  ['Tee Party', 'Putt Pirates', 'Links Legends', 'Bunker Buddies'],
+  [2],
+);
+
+/** 8 teams: the quarterfinals played, one semifinal played, the final not yet drawn. */
+const playoffFlight = flight(
+  PLAYOFF_FLIGHT_ID,
+  'Tuesday Flight Playoffs',
+  0,
+  playoffTeams,
+  {
+    course: 'Fairway Hills Golf Club',
+    logo_url: 'courses/FairwayHills/logo.PNG',
+    start_date: PLAYOFF_START,
+  },
+  {
+    weeks: 3,
+    games: (week) => {
+      const [t1, t2, t3, t4, t5, t6, t7, t8] = playoffTeams;
+      if (week === 1) {
+        return [
+          [t1, t8, 8],
+          [t4, t5, 4.5],
+          [t3, t6, 7],
+          [t2, t7, 5],
+        ];
+      }
+      return week === 2
+        ? [
+            [t1, t5, 6],
+            [t3, t7, null],
+          ]
+        : [];
+    },
+  },
+);
+
+/** 4 teams: the semifinals played and the final drawn, not yet played. */
+const smallPlayoffFlight = flight(
+  SMALL_PLAYOFF_FLIGHT_ID,
+  'Wednesday Flight Playoffs',
+  0,
+  smallPlayoffTeams,
+  {
+    course: 'Oakmont Green Golf Course',
+    logo_url: 'courses/OakmontGreen/logo.png',
+    start_date: PLAYOFF_START,
+  },
+  {
+    weeks: 2,
+    games: (week) => {
+      const [t1, t2, t3, t4] = smallPlayoffTeams;
+      return week === 1
+        ? [
+            [t1, t4, 6.5],
+            [t2, t3, 4],
+          ]
+        : [[t1, t3, null]];
+    },
+  },
+);
+
+const largeFlights = [largeFlight, smallFlight, playoffFlight, smallPlayoffFlight];
 
 // ── Tournament ──────────────────────────────────────────────────────────────
 
@@ -542,17 +633,17 @@ const flightById = (id: string) => largeFlights.find((f) => f.info.id === +id)!;
 
 /** Put before league.ts's routes, whose patterns match any id. */
 export const largeLeagueRoutes: ApiRoute[] = [
-  get(/^flights\/info\/(10[12])$/, (m) => flightById(m[1]).info),
-  get(/^flights\/divisions\/(10[12])$/, (m) => flightById(m[1]).divisions),
-  get(/^flights\/teams\/(10[12])$/, (m) => flightById(m[1]).teams),
-  get(/^flights\/substitutes\/(10[12])$/, (m) => flightById(m[1]).substitutes),
-  get(/^flights\/standings\/(10[12])$/, (m) => flightById(m[1]).standings),
-  get(/^flights\/statistics\/(10[12])$/, (m) => flightById(m[1]).statistics),
-  get(/^flights\/matches\/(10[12])$/, (m) => flightById(m[1]).summaries),
-  get(/^teams\/(2[0-3]\d)$/, (m) =>
+  get(/^flights\/info\/(10[1-4])$/, (m) => flightById(m[1]).info),
+  get(/^flights\/divisions\/(10[1-4])$/, (m) => flightById(m[1]).divisions),
+  get(/^flights\/teams\/(10[1-4])$/, (m) => flightById(m[1]).teams),
+  get(/^flights\/substitutes\/(10[1-4])$/, (m) => flightById(m[1]).substitutes),
+  get(/^flights\/standings\/(10[1-4])$/, (m) => flightById(m[1]).standings),
+  get(/^flights\/statistics\/(10[1-4])$/, (m) => flightById(m[1]).statistics),
+  get(/^flights\/matches\/(10[1-4])$/, (m) => flightById(m[1]).summaries),
+  get(/^teams\/(2[0-5]\d)$/, (m) =>
     largeFlights.flatMap((f) => f.teamsData).find((t) => t.id === +m[1]),
   ),
-  get(/^matches\/(10[12]\d{3})$/, (m) =>
+  get(/^matches\/(10[1-4]\d{3})$/, (m) =>
     largeFlights.flatMap((f) => f.matches).find((x) => x.match_id === +m[1]),
   ),
 

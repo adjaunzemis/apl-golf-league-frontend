@@ -271,6 +271,10 @@ export class FlightMatchesComponent {
   /** The match whose scorecard is open, highlighted. */
   readonly openMatchId = input<number>();
   readonly today = input(new Date());
+  /** Names for the weeks, e.g. a playoff's rounds, in place of "Week 2". */
+  readonly weekNames = input<string[]>([]);
+  /** List the teams that sit a week out; off for playoffs, where they're out. */
+  readonly showByes = input(true);
 
   protected readonly viewLabelId = `matches-view-label-${nextId++}`;
   protected readonly compactTable = compactTable;
@@ -307,7 +311,7 @@ export class FlightMatchesComponent {
     }
     return Array.from({ length: info.weeks }, (_, i) => ({
       value: i + 1,
-      label: `Week ${i + 1}, ${weekRange(info, i + 1, this.locale)}`,
+      label: `${this.weekNames()[i] ?? `Week ${i + 1}`}, ${weekRange(info, i + 1, this.locale)}`,
     }));
   });
 
@@ -315,7 +319,10 @@ export class FlightMatchesComponent {
 
   readonly weekRows = computed<WeekRow[]>(() => {
     const { matches, byes } = matchWeek(this.matches() ?? [], this.teams(), this.week());
-    return [...matches.map((match) => ({ match })), ...byes.map((bye) => ({ bye }))];
+    return [
+      ...matches.map((match) => ({ match })),
+      ...(this.showByes() ? byes.map((bye) => ({ bye })) : []),
+    ];
   });
 
   /** The team whose season shows on a narrow panel: the first, until one is picked. */

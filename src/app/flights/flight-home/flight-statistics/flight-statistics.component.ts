@@ -144,7 +144,7 @@ export class FlightStatisticsComponent {
     const signed = (value: number) => (value >= 0 ? '+' : '') + decimal('1.2-2')(value);
     const name: CompactColumn<GolferStatistics> = { field: 'golfer_name', label: 'Golfer' };
     const team: CompactColumn<GolferStatistics>[] =
-      this.teams().length > 0 ? [{ field: 'team_name', label: 'Team', hideBelow: 'md' }] : [];
+      this.teams().length > 0 ? [{ field: 'team_name', label: 'Team', hideBelow: 'xl' }] : [];
     const roster: CompactColumn<GolferStatistics>[] = this.roster()
       ? [
           { field: 'role', label: 'Role' },

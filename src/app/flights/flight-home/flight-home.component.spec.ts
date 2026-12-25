@@ -139,11 +139,24 @@ describe('FlightHomeComponent', () => {
     expect(busy('Loading matches')).toBeNull();
   });
 
-  it('hides standings for a playoff flight instead of loading them forever', () => {
-    states['Info'].respond(info('Playoffs'));
+  it('shows a bracket in place of the standings for a playoff flight (#417)', () => {
+    states['Info'].respond(info('Monday Flight Playoffs'));
     render();
     expect(el.querySelector('app-flight-standings')).toBeNull();
-    expect(fixture.componentInstance.tabs().map((t) => t.value)).not.toContain('standings');
+    expect(el.querySelector('app-playoff-bracket')).not.toBeNull();
+    expect(fixture.componentInstance.tabs().map((t) => t.value)).toEqual([
+      'bracket',
+      'matches',
+      'stats',
+      'info',
+    ]);
+  });
+
+  it('keeps the standings for other flights', () => {
+    states['Info'].respond(info('Monday Flight'));
+    render();
+    expect(el.querySelector('app-playoff-bracket')).toBeNull();
+    expect(el.querySelector('app-flight-standings')).not.toBeNull();
   });
 
   it('reloads for another flight, but not for another tab', () => {
