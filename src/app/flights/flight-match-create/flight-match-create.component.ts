@@ -20,7 +20,9 @@ import { TeamGolferData } from '../../shared/golfer.model';
 import {
   HoleResultInput,
   MatchData,
+  MatchHoleResult,
   MatchInput,
+  MatchPreview,
   MatchSummary,
   RoundInput,
 } from '../../shared/match.model';
@@ -43,11 +45,7 @@ import { ScorecardHoleLineComponent } from '../../shared/scorecard/scorecard-hol
 import { ScorecardTeeInfoComponent } from '../../shared/scorecard/scorecard-tee-info/scorecard-tee-info.component';
 import { ScorecardScoreLineComponent } from '../../shared/scorecard/scorecard-score-line/scorecard-score-line.component';
 import { Skeleton } from 'primeng/skeleton';
-import {
-  computeHandicapStrokes,
-  computePlayingHandicap,
-  computeTeePar,
-} from '../../shared/handicap';
+import { computeTeePar } from '../../shared/handicap';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 import { LoggerService } from 'src/app/shared/logger.service';
@@ -111,6 +109,17 @@ export class FlightMatchCreateComponent implements OnInit {
       this.loadingCourse(),
   );
   isSubmittingRounds = false;
+
+  /**
+   * The server's preview of the generated scorecard (backend #434): playing handicaps, strokes,
+   * team results on each hole and, once every score is valid, the points.
+   */
+  readonly matchPreview = this.matchesService.preview;
+  /** Team gross, strokes and net on each hole, from the preview of the current scorecard */
+  private teamHoleResults: MatchHoleResult[] | undefined;
+  private previewTimer: ReturnType<typeof setTimeout> | undefined;
+  /** How long to wait after a score is entered before asking for a new preview */
+  static readonly PREVIEW_DELAY_MS = 300;
 
   /** Matches are posted for the active season; loaded with the season list. */
   readonly seasons = this.seasonsService.seasons;
@@ -283,6 +292,16 @@ export class FlightMatchCreateComponent implements OnInit {
         if (this.selectedFlight && !this.selectedCourseInfo) {
           this.cdr.markForCheck();
           this.selectFlightHomeCourse();
+        }
+      });
+    });
+
+    // A preview arrived: show the server's handicaps, strokes and team results
+    effect(() => {
+      const preview = this.matchPreview.value();
+      untracked(() => {
+        if (preview && this.applyPreview(preview)) {
+          this.cdr.markForCheck();
         }
       });
     });
@@ -568,6 +587,8 @@ export class FlightMatchCreateComponent implements OnInit {
   }
 
   private clearMatchRounds(): void {
+    clearTimeout(this.previewTimer);
+    this.teamHoleResults = undefined;
     this.team1Golfer1Round = null;
     this.team1Golfer2Round = null;
     this.team2Golfer1Round = null;
@@ -617,7 +638,104 @@ export class FlightMatchCreateComponent implements OnInit {
         this.selectedTeam2,
         this.selectedTeam2Golfer2,
       );
+      this.teamHoleResults = undefined;
+      this.matchesService.clearPreview();
+      this.requestPreview();
     }
+  }
+
+  /** A score was entered: ask for a new preview once typing pauses. */
+  onScoresChanged(): void {
+    clearTimeout(this.previewTimer);
+    this.previewTimer = setTimeout(
+      () => this.requestPreview(),
+      FlightMatchCreateComponent.PREVIEW_DELAY_MS,
+    );
+  }
+
+  /** The four golfers' rounds, home team first, or undefined until the scorecard is generated */
+  private matchRounds(): RoundData[] | undefined {
+    const rounds = [
+      this.team1Golfer1Round,
+      this.team1Golfer2Round,
+      this.team2Golfer1Round,
+      this.team2Golfer2Round,
+    ];
+    return rounds.every((round) => round) ? (rounds as RoundData[]) : undefined;
+  }
+
+  /**
+   * The four rounds (team 1's two, then team 2's) as the API takes them: the server computes
+   * handicaps and points.
+   */
+  private roundInputs(rounds: RoundData[], team1: TeamData, team2: TeamData): RoundInput[] {
+    return rounds.map((round, i) => ({
+      team_id: i < 2 ? team1.id : team2.id,
+      course_id: this.selectedCourse.id,
+      track_id: this.selectedTrack.id,
+      tee_id: round.tee_id,
+      golfer_ids: [round.golfer_id],
+      holes: round.holes.map((hole): HoleResultInput => ({
+        hole_id: hole.hole_id,
+        gross_score: hole.gross_score ?? 0,
+      })),
+    }));
+  }
+
+  private requestPreview(): void {
+    clearTimeout(this.previewTimer);
+    const rounds = this.matchRounds();
+    if (!rounds || !this.selectedTeam1 || !this.selectedTeam2) return;
+    this.matchesService.previewRounds({
+      home_team_id: this.selectedTeam1.id,
+      away_team_id: this.selectedTeam2.id,
+      date_played: this.selectedDate,
+      rounds: this.roundInputs(rounds, this.selectedTeam1, this.selectedTeam2),
+    });
+  }
+
+  /**
+   * Shows a preview, if it's for the rounds on the card: each golfer's playing handicap and strokes,
+   * and the team results. Returns whether it was shown.
+   */
+  private applyPreview(preview: MatchPreview): boolean {
+    const rounds = this.matchRounds();
+    if (
+      !rounds ||
+      preview.rounds.length !== rounds.length ||
+      preview.rounds.some(
+        (p, i) => p.golfer_ids[0] !== rounds[i].golfer_id || p.tee_id !== rounds[i].tee_id,
+      )
+    ) {
+      return false; // for a scorecard generated before this one
+    }
+    const updated = rounds.map((round, i) => {
+      const previewRound = preview.rounds[i];
+      const strokes = new Map(previewRound.holes.map((h) => [h.number, h.handicap_strokes]));
+      const playingHandicap = previewRound.playing_handicap ?? undefined;
+      const changed =
+        round.golfer_playing_handicap !== playingHandicap ||
+        round.holes.some((hole) => hole.handicap_strokes !== (strokes.get(hole.number) ?? 0));
+      // A new object only when the handicap changed, so a score being typed isn't redrawn
+      return changed
+        ? {
+            ...round,
+            golfer_playing_handicap: playingHandicap,
+            holes: round.holes.map((hole) => ({
+              ...hole,
+              handicap_strokes: strokes.get(hole.number) ?? 0,
+            })),
+          }
+        : round;
+    });
+    [
+      this.team1Golfer1Round,
+      this.team1Golfer2Round,
+      this.team2Golfer1Round,
+      this.team2Golfer2Round,
+    ] = updated;
+    this.teamHoleResults = preview.hole_results;
+    return true;
   }
 
   getMatchTitle(): string {
@@ -655,54 +773,41 @@ export class FlightMatchCreateComponent implements OnInit {
     return rounds;
   }
 
+  /**
+   * A team's line on the card: its gross, and the strokes it gets from the other team, on each hole,
+   * from the server's preview (zero strokes until it arrives).
+   */
   getTeamRound(teamNum: number): RoundData {
-    const teamGolferRounds: RoundData[] = [];
-    const opponentGolferRounds: RoundData[] = [];
-    if (teamNum === 1) {
-      if (this.team1Golfer1Round) {
-        teamGolferRounds.push(this.team1Golfer1Round);
-      }
-      if (this.team1Golfer2Round) {
-        teamGolferRounds.push(this.team1Golfer2Round);
-      }
-      if (this.team2Golfer1Round) {
-        opponentGolferRounds.push(this.team2Golfer1Round);
-      }
-      if (this.team2Golfer2Round) {
-        opponentGolferRounds.push(this.team2Golfer2Round);
-      }
-    } else {
-      if (this.team2Golfer1Round) {
-        teamGolferRounds.push(this.team2Golfer1Round);
-      }
-      if (this.team2Golfer2Round) {
-        teamGolferRounds.push(this.team2Golfer2Round);
-      }
-      if (this.team1Golfer1Round) {
-        opponentGolferRounds.push(this.team1Golfer1Round);
-      }
-      if (this.team1Golfer2Round) {
-        opponentGolferRounds.push(this.team1Golfer2Round);
-      }
-    }
-
-    let teamHandicap = 0;
-    for (const round of teamGolferRounds) {
-      if (round.golfer_playing_handicap) {
-        teamHandicap += round.golfer_playing_handicap;
-      }
-    }
-    for (const round of opponentGolferRounds) {
-      if (round.golfer_playing_handicap) {
-        teamHandicap -= round.golfer_playing_handicap;
-      }
-    }
+    const teamGolferRounds = this.getRoundsForTeam(teamNum);
+    const home = teamNum === 1;
+    const holes = teamGolferRounds[0].holes.map((hole, holeIdx): HoleResultData => {
+      const result = this.teamHoleResults?.[holeIdx];
+      return {
+        ...hole,
+        hole_result_id: -1,
+        round_id: -1,
+        handicap_strokes: result
+          ? home
+            ? result.home_team_handicap_strokes
+            : result.away_team_handicap_strokes
+          : 0,
+        gross_score: result
+          ? home
+            ? result.home_team_gross_score
+            : result.away_team_gross_score
+          : 0,
+        adjusted_gross_score: 0,
+        net_score: 0,
+      };
+    });
+    // The team's handicap over the other team's: the sum of the server's playing handicaps
+    const total = (rounds: RoundData[]) =>
+      rounds.reduce((sum, round) => sum + (round.golfer_playing_handicap ?? 0), 0);
+    const teamHandicap = total(teamGolferRounds) - total(this.getRoundsForTeam(home ? 2 : 1));
 
     const teamFirstRound = teamGolferRounds[0];
-    const teamFirstRoundTee =
-      teamNum === 1 ? this.selectedTeam1Golfer1Tee : this.selectedTeam2Golfer1Tee;
-
-    const teamRound: RoundData = {
+    const teamFirstRoundTee = home ? this.selectedTeam1Golfer1Tee : this.selectedTeam2Golfer1Tee;
+    return {
       round_id: -1, // TODO: remove placeholder?
       team_id: teamFirstRound.team_id,
       date_played: this.selectedDate,
@@ -725,9 +830,8 @@ export class FlightMatchCreateComponent implements OnInit {
       gross_score: 0, // TODO: remove placeholder?
       adjusted_gross_score: 0, // TODO: remove placeholder?
       net_score: 0, // TODO: remove placeholder?
-      holes: this.createHoleResultDataForTeam(teamGolferRounds, Math.max(teamHandicap, 0)),
+      holes,
     };
-    return teamRound;
   }
 
   private createRound(
@@ -737,7 +841,6 @@ export class FlightMatchCreateComponent implements OnInit {
     team: TeamData,
     golfer: TeamGolferData,
   ): RoundData {
-    const playingHandicap = computePlayingHandicap(golfer, tee);
     return {
       round_id: -1, // TODO: remove placeholder?
       team_id: team.id,
@@ -745,7 +848,7 @@ export class FlightMatchCreateComponent implements OnInit {
       round_type: 'Flight',
       golfer_id: golfer.golfer_id,
       golfer_name: golfer.golfer_name,
-      golfer_playing_handicap: playingHandicap,
+      golfer_playing_handicap: undefined, // from the server's preview
       team_name: team.name,
       course_id: course.id,
       course_name: course.name,
@@ -761,7 +864,7 @@ export class FlightMatchCreateComponent implements OnInit {
       gross_score: 0, // TODO: remove placeholder?
       adjusted_gross_score: 0, // TODO: remove placeholder?
       net_score: 0, // TODO: remove placeholder?
-      holes: this.createPlaceholderHoleResultDataForRound(tee, playingHandicap),
+      holes: this.createPlaceholderHoleResultDataForRound(tee),
     };
   }
 
@@ -781,10 +884,7 @@ export class FlightMatchCreateComponent implements OnInit {
     return `Hcp Strokes: ${teamRound.golfer_playing_handicap}`;
   }
 
-  private createPlaceholderHoleResultDataForRound(
-    tee: Tee,
-    playingHandicap: number | undefined,
-  ): HoleResultData[] {
+  private createPlaceholderHoleResultDataForRound(tee: Tee): HoleResultData[] {
     const holeResultData: HoleResultData[] = [];
     for (const hole of tee.holes) {
       holeResultData.push({
@@ -796,38 +896,8 @@ export class FlightMatchCreateComponent implements OnInit {
         par: hole.par,
         yardage: hole.yardage,
         stroke_index: hole.stroke_index,
-        handicap_strokes: computeHandicapStrokes(hole.stroke_index, playingHandicap),
+        handicap_strokes: 0, // from the server's preview
         gross_score: 0, // TODO: remove placeholder?
-        adjusted_gross_score: 0, // TODO: remove placeholder?
-        net_score: 0, // TODO: remove placeholder?
-      });
-    }
-    return holeResultData;
-  }
-
-  private createHoleResultDataForTeam(
-    rounds: RoundData[],
-    playingHandicap: number | undefined,
-  ): HoleResultData[] {
-    const holeResultData: HoleResultData[] = [];
-    for (let holeIdx = 0; holeIdx < rounds[0].holes.length; holeIdx++) {
-      let grossScore = 0;
-      for (const round of rounds) {
-        grossScore += round.holes[holeIdx].gross_score;
-      }
-
-      const hole = rounds[0].holes[holeIdx];
-      holeResultData.push({
-        hole_result_id: -1, // TODO: remove placeholder?
-        round_id: -1, // TODO: remove placeholder?
-        tee_id: hole.tee_id,
-        hole_id: hole.hole_id,
-        number: hole.number,
-        par: hole.par,
-        yardage: hole.yardage,
-        stroke_index: hole.stroke_index,
-        handicap_strokes: computeHandicapStrokes(hole.stroke_index, playingHandicap),
-        gross_score: grossScore,
         adjusted_gross_score: 0, // TODO: remove placeholder?
         net_score: 0, // TODO: remove placeholder?
       });
@@ -863,54 +933,21 @@ export class FlightMatchCreateComponent implements OnInit {
       this.log.error('Unable to post scores, incomplete or invalid data!');
       return;
     }
-    const rounds: RoundInput[] = [];
-    for (const round of [this.team1Golfer1Round, this.team1Golfer2Round]) {
-      const holes: HoleResultInput[] = [];
-      for (const hole of round.holes) {
-        const holeResultInput: HoleResultInput = {
-          hole_id: hole.hole_id,
-          gross_score: hole.gross_score,
-        };
-        holes.push(holeResultInput);
-      }
-      const roundInput: RoundInput = {
-        team_id: this.selectedTeam1.id,
-        course_id: this.selectedCourse.id,
-        track_id: this.selectedTrack.id,
-        tee_id: round.tee_id,
-        golfer_ids: [round.golfer_id],
-        golfer_playing_handicap: round.golfer_playing_handicap,
-        holes: holes,
-      };
-      rounds.push(roundInput);
-    }
-    for (const round of [this.team2Golfer1Round, this.team2Golfer2Round]) {
-      const holes: HoleResultInput[] = [];
-      for (const hole of round.holes) {
-        const holeResultInput: HoleResultInput = {
-          hole_id: hole.hole_id,
-          gross_score: hole.gross_score,
-        };
-        holes.push(holeResultInput);
-      }
-      const roundInput: RoundInput = {
-        team_id: this.selectedTeam2.id,
-        course_id: this.selectedCourse.id,
-        track_id: this.selectedTrack.id,
-        tee_id: round.tee_id,
-        golfer_ids: [round.golfer_id],
-        golfer_playing_handicap: round.golfer_playing_handicap,
-        holes: holes,
-      };
-      rounds.push(roundInput);
-    }
+    const rounds = this.roundInputs(
+      [
+        this.team1Golfer1Round,
+        this.team1Golfer2Round,
+        this.team2Golfer1Round,
+        this.team2Golfer2Round,
+      ],
+      this.selectedTeam1,
+      this.selectedTeam2,
+    );
     const matchInput: MatchInput = {
       match_id: this.selectedMatch.match_id,
       flight_id: this.selectedFlight.id,
       week: this.selectedWeek,
       date_played: this.selectedDate,
-      home_score: this.computeTeam1Score(), // TODO: Compute in backend
-      away_score: this.computeTeam2Score(), // TODO: Compute in backend
       rounds: rounds,
     };
     this.isSubmittingRounds = true;
@@ -928,60 +965,6 @@ export class FlightMatchCreateComponent implements OnInit {
         this.isSubmittingRounds = false;
       },
     });
-  }
-
-  computeTeam1Score(): number {
-    let score = 0;
-    const team1Round = this.getTeamRound(1);
-    const team2Round = this.getTeamRound(2);
-
-    for (let holeIdx = 0; holeIdx < 9; holeIdx++) {
-      const team1HoleScore =
-        team1Round.holes[holeIdx].gross_score - team1Round.holes[holeIdx].handicap_strokes;
-      const team2HoleScore =
-        team2Round.holes[holeIdx].gross_score - team2Round.holes[holeIdx].handicap_strokes;
-      if (team1HoleScore < team2HoleScore) {
-        score += 1;
-      } else if (team1HoleScore == team2HoleScore) {
-        score += 0.5;
-      }
-    }
-
-    const netScoreDiff = this.getNetScoreDifference(team1Round, team2Round);
-    if (netScoreDiff < 0) {
-      score += 2;
-    } else if (netScoreDiff == 0) {
-      score += 1;
-    }
-
-    return score;
-  }
-
-  computeTeam2Score(): number {
-    let score = 0;
-    const team1Round = this.getTeamRound(1);
-    const team2Round = this.getTeamRound(2);
-
-    for (let holeIdx = 0; holeIdx < 9; holeIdx++) {
-      const team1HoleScore =
-        team1Round.holes[holeIdx].gross_score - team1Round.holes[holeIdx].handicap_strokes;
-      const team2HoleScore =
-        team2Round.holes[holeIdx].gross_score - team2Round.holes[holeIdx].handicap_strokes;
-      if (team1HoleScore > team2HoleScore) {
-        score += 1;
-      } else if (team1HoleScore == team2HoleScore) {
-        score += 0.5;
-      }
-    }
-
-    const netScoreDiff = this.getNetScoreDifference(team1Round, team2Round);
-    if (netScoreDiff > 0) {
-      score += 2;
-    } else if (netScoreDiff == 0) {
-      score += 1;
-    }
-
-    return score;
   }
 
   /** The four golfers' holes, or undefined until the scorecard is generated */
@@ -1034,16 +1017,6 @@ export class FlightMatchCreateComponent implements OnInit {
       !this.selectedTeam2Golfer2Tee ||
       !this.team2Golfer2Round
     );
-  }
-
-  private getNetScoreDifference(team1Round: RoundData, team2Round: RoundData): number {
-    const team1NetScore = team1Round.holes
-      .map((hole) => hole.gross_score - hole.handicap_strokes)
-      .reduce((prev, next) => prev + next);
-    const team2NetScore = team2Round.holes
-      .map((hole) => hole.gross_score - hole.handicap_strokes)
-      .reduce((prev, next) => prev + next);
-    return team1NetScore - team2NetScore;
   }
 
   private clearSelectedTeam(teamNum: number) {

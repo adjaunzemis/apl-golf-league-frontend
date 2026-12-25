@@ -60,7 +60,7 @@ export const test = base.extend<VisualOptions & { unmatched: string[] }>({
           for (const { method, pattern, respond } of apiRoutes) {
             const match = pattern.exec(path);
             if (match && method === request.method()) {
-              const body = respond(match, url.searchParams);
+              const body = respond(match, url.searchParams, request.postDataJSON());
               return route.fulfill({
                 status: 200,
                 contentType: 'application/json',
