@@ -1,6 +1,7 @@
-import { DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { ButtonModule } from 'primeng/button';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectModule } from 'primeng/select';
 import {
   Component,
@@ -43,6 +44,7 @@ import { isDuplicateGolferRow, uniqueGolfersValidator } from '../payment-validat
 import { TournamentsService } from 'src/app/tournaments/tournaments.service';
 import { TournamentInfo } from 'src/app/shared/tournament.model';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
+import { formDialogActions, formDialogBody } from 'src/app/shared/form-dialog/form-dialog';
 
 declare let paypal: PayPalNamespace;
 
@@ -56,10 +58,11 @@ import { LoggerService } from 'src/app/shared/logger.service';
 @Component({
   selector: 'app-tournament-entry-fee-payment',
   templateUrl: './tournament-entry-fee-payment.component.html',
-  styleUrl: './tournament-entry-fee-payment.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CurrencyPipe,
     DecimalPipe,
+    ProgressSpinnerModule,
     ReactiveFormsModule,
     AutoCompleteModule,
     ButtonModule,
@@ -68,6 +71,8 @@ import { LoggerService } from 'src/app/shared/logger.service';
   ],
 })
 export class TournamentEntryFeePaymentComponent implements OnInit {
+  protected readonly formDialogBody = formDialogBody;
+  protected readonly formDialogActions = formDialogActions;
   private log = inject(LoggerService).scoped('TournamentEntryFeePaymentComponent');
   private cdr = inject(ChangeDetectorRef);
   readonly paypalElement = viewChild.required<ElementRef>('paypal');
@@ -313,6 +318,14 @@ export class TournamentEntryFeePaymentComponent implements OnInit {
 
   private getPaymentDescription(): string {
     return `APL Tournament Entry Fee (${this.selectedTournament?.name}), ${this.getGolferPaymentsArray().length} ${this.getGolferPaymentsArray().length > 1 ? 'golfers' : 'golfer'}`;
+  }
+
+  /** What row `idx` costs, by its fee type, shown beside it; 0 until a type is chosen. */
+  rowAmount(idx: number): number {
+    const type = this.getGolferPaymentsArray().at(idx)?.controls.type.value;
+    if (type === 'Member Fee') return this.selectedTournament?.members_entry_fee ?? 0;
+    if (type === 'Non-Member Fee') return this.selectedTournament?.non_members_entry_fee ?? 0;
+    return 0;
   }
 
   getPaymentTotalAmount(): number {

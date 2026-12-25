@@ -3,18 +3,20 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { DynamicDialogRef } from 'primeng/dynamicdialog';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { FloatLabel } from 'primeng/floatlabel';
 
 import { Golfer, GolferAffiliation } from '../../shared/golfer.model';
 import { SelectModule } from 'primeng/select';
+import { formDialogActions, formDialogBody } from '../../shared/form-dialog/form-dialog';
 
 @Component({
   templateUrl: './golfer-create.component.html',
-  styleUrl: './golfer-create.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, FloatLabel, SelectModule],
+  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, SelectModule],
 })
 export class GolferCreateComponent {
+  protected readonly formDialogBody = formDialogBody;
+  protected readonly formDialogActions = formDialogActions;
+
   newGolferFormGroup = new FormGroup({
     nameControl: new FormControl('', [
       Validators.required,

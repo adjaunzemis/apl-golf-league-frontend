@@ -125,6 +125,37 @@ test.describe('header', () => {
     expect(await page.evaluate(() => scrollY), 'page scrolled while opening the dialog').toBe(0);
     await expect(page).toHaveScreenshot('register-golfer-dialog.png');
   });
+
+  for (const [item, name, screenshot] of [
+    ['League Dues', 'Pay league dues', 'pay-dues-dialog'],
+    ['Tournament Entry Fees', 'Pay tournament entry fees', 'pay-entry-fees-dialog'],
+  ]) {
+    test(`${name.toLowerCase()} dialog`, async ({ page, isMobile }) => {
+      // PayPal's SDK is blocked here: stand in a box where its buttons render
+      await page.addInitScript(() => {
+        (window as unknown as { paypal: unknown }).paypal = {
+          Buttons: () => ({
+            render: (el: HTMLElement) => {
+              el.innerHTML =
+                '<div style="border:1px dashed #94a3b8;border-radius:8px;padding:14px;text-align:center;font-size:14px">PayPal buttons</div>';
+              return Promise.resolve();
+            },
+          }),
+        };
+      });
+      await openMenu(page, isMobile, 'Payments');
+      await clickMenuItem(page, item);
+      const dialog = page.getByRole('dialog', { name });
+      await expect(dialog).toBeVisible();
+      if (item === 'Tournament Entry Fees') {
+        await dialog.getByRole('combobox', { name: 'Tournament' }).click();
+        await page.getByRole('option').first().click();
+      }
+      await expect(dialog.getByText('PayPal buttons')).toBeVisible();
+      await settle(page);
+      await expect(page).toHaveScreenshot(`${screenshot}.png`);
+    });
+  }
 });
 
 test.describe('rules dialog', () => {

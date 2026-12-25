@@ -141,13 +141,13 @@ describe('HeaderComponent', () => {
     await subItem('Payments', 'League Dues')['callback']();
     expect(dialogService.open).toHaveBeenLastCalledWith(
       LeagueDuesPaymentComponent,
-      expect.objectContaining({ header: 'Pay League Dues' }),
+      expect.objectContaining({ header: 'Pay league dues', breakpoints: { '640px': '100vw' } }),
     );
 
     await subItem('Payments', 'Tournament Entry Fees')['callback']();
     expect(dialogService.open).toHaveBeenLastCalledWith(
       TournamentEntryFeePaymentComponent,
-      expect.objectContaining({ header: 'Pay Tournament Entry Fees' }),
+      expect.objectContaining({ header: 'Pay tournament entry fees' }),
     );
   });
 });

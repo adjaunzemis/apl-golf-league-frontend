@@ -170,6 +170,26 @@ describe('LeagueDuesPaymentComponent', () => {
       fillRow(1, 'Bob', 'Tournament-Only Dues');
       expect(component.getPaymentTotalAmount()).toBe(70);
     });
+
+    it("shows each row's amount beside it", () => {
+      fillRow(0, 'Alice', 'Flight Dues');
+      component.addNewGolferPaymentForm();
+      fillRow(1, 'Bob', 'Tournament-Only Dues');
+      expect([component.rowAmount(0), component.rowAmount(1)]).toEqual([50, 20]);
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('$50');
+    });
+  });
+
+  it('swaps the form for a keep-this-open screen while recording, keeping the PayPal buttons', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    fixture.detectChanges();
+    component.recordingPayment.set(true);
+    fixture.detectChanges();
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('Keep this open');
+    expect(el.querySelector('form')?.closest('.hidden')).not.toBeNull();
+    // Hidden, not removed, so PayPal's buttons survive and a second payment can't start
+    expect(component.paypalElement().nativeElement.isConnected).toBe(true);
   });
 
   it('shows a placeholder row, not a spinner, until the dues records load', () => {
