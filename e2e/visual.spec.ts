@@ -119,6 +119,15 @@ test.describe('header', () => {
   });
 });
 
+test.describe('rules dialog', () => {
+  test('opened from a link', async ({ page }) => {
+    await page.goto('/?rules=league-wide-rules');
+    await expect(page.getByRole('dialog', { name: 'Rules and bylaws' })).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot('rules-dialog.png');
+  });
+});
+
 /** Opens scorecard entry and generates week 6's first match's scorecard. */
 async function generateScorecard(page: Page): Promise<void> {
   await page.goto('/flight-scorecard/edit?flight_id=1');
