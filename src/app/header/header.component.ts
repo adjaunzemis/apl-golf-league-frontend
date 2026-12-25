@@ -1,183 +1,189 @@
-import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { MenuItem } from 'primeng/api';
+import { Button, ButtonDirective } from 'primeng/button';
+import { Drawer } from 'primeng/drawer';
 import { DialogService } from 'primeng/dynamicdialog';
-import { formDialogConfig } from '../shared/form-dialog/form-dialog';
+import { Menu } from 'primeng/menu';
 
+import { APIService } from '../api/api.service';
 import { AuthService } from '../auth/auth.service';
-import { NotificationService } from '../notifications/notification.service';
-import { User } from '../shared/user.model';
-import { environment } from 'src/environments/environment';
-import { GolferRegistrationService } from '../golfers/golfer-registration.service';
+import { formDialogConfig } from '../shared/form-dialog/form-dialog';
 import { ThemeService } from '../theme/theme.service';
-import { Bind } from 'primeng/bind';
-import { Menubar } from 'primeng/menubar';
-import { Image } from 'primeng/image';
-import { RouterLink } from '@angular/router';
-import { Button } from 'primeng/button';
+import { environment } from 'src/environments/environment';
 
+/** A heading and its links, in the Admin menu and the phone drawer. */
+export interface MenuGroup {
+  label: string;
+  items: MenuItem[];
+}
+
+const LEGACY_WEBSITE = 'http://aplgolfleague.com/cgi-bin/golf_cgi/aplgolf.pl';
+const WEBMASTER_EMAIL = 'adjaunzemis@gmail.com';
+
+/** The menu bar (#406): Golfers, Sign-ups, Payments, Scorecards and Admin, with Help on the right. */
 @Component({
   selector: 'app-header',
   templateUrl: './header.component.html',
   styleUrl: './header.component.css',
-  providers: [DialogService, GolferRegistrationService],
+  providers: [DialogService],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'print:hidden' },
-  imports: [Bind, Menubar, Image, RouterLink, Button],
+  host: { class: 'block print:hidden' },
+  imports: [RouterLink, Button, ButtonDirective, Drawer, Menu],
 })
 export class HeaderComponent {
-  title = environment.title;
-  maintenance = environment.maintenance;
+  protected readonly themeService = inject(ThemeService);
+  private readonly authService = inject(AuthService);
+  private readonly dialogService = inject(DialogService);
+  private readonly router = inject(Router);
+  private readonly apiService = inject(APIService);
 
-  public themeService = inject(ThemeService);
-  private authService = inject(AuthService);
-  private notificationService = inject(NotificationService);
-  private golferRegistration = inject(GolferRegistrationService);
-  private dialogService = inject(DialogService);
+  protected readonly websiteVersion = environment.version;
+  protected readonly apiVersion = computed(() => this.apiService.info()?.version ?? '--');
 
   readonly isAuthenticated = computed(() => !!this.authService.user());
-  /** The menu, rebuilt whenever the user logs in or out. */
-  readonly items = computed(() => this.buildMenuItems(this.authService.user()));
+  /** In maintenance mode only admins see the league's pages. */
+  readonly showLeagueMenus = computed(
+    () => !!this.authService.user()?.is_admin || !environment.maintenance,
+  );
 
-  private buildMenuItems(user: User | null): MenuItem[] {
-    return [
+  /** The phone menu, a drawer. */
+  protected readonly drawerOpen = signal(false);
+  /** The desktop popup menu that's open, for `aria-expanded`. */
+  protected readonly openMenu = signal<string | null>(null);
+
+  readonly paymentItems: MenuItem[] = [
+    { label: 'Pay league dues', command: () => this.onPayDues() },
+    { label: 'Pay tournament entry fees', command: () => this.onPayEntryFees() },
+  ];
+
+  readonly scorecardItems = computed<MenuItem[]>(() => {
+    const user = this.authService.user();
+    return shown([
+      { label: 'Print a match scorecard', routerLink: '/flight-scorecard' },
       {
-        label: 'Search',
-        icon: 'pi pi-search',
-        visible: user?.is_admin || !this.maintenance,
+        label: 'Post flight scores',
+        routerLink: '/flight-scorecard/edit',
+        visible: !!(user?.is_admin || user?.edit_flights),
+      },
+      {
+        label: 'Post tournament scores',
+        routerLink: '/tournament/scores',
+        visible: !!(user?.is_admin || user?.edit_tournaments),
+      },
+    ]);
+  });
+
+  /** Admin pages, grouped; a group with nothing the user may open is left out. */
+  readonly adminGroups = computed<MenuGroup[]>(() => {
+    const user = this.authService.user();
+    const admin = !!user?.is_admin;
+    const groups: MenuGroup[] = [
+      {
+        label: 'Season',
         items: [
-          {
-            label: 'Golfers',
-            icon: 'pi pi-users',
-            visible: true,
-            route: '/golfer-search',
-          },
+          { label: 'Season setup', routerLink: '/season/setup', visible: admin },
+          { label: 'Qualifying scores', routerLink: '/golfer/qualifying', visible: admin },
+          { label: 'Manage users', routerLink: '/auth/manage', visible: admin },
         ],
       },
       {
-        label: 'Sign-Ups',
-        icon: 'pi pi-clipboard',
-        visible: user?.is_admin || !this.maintenance,
+        label: 'Create',
         items: [
           {
-            label: 'Register Golfer',
-            icon: 'pi pi-user-plus',
-            visible: true,
-            callback: () => this.golferRegistration.open(),
+            label: 'New flight',
+            routerLink: '/flight/create',
+            visible: admin || !!user?.edit_flights,
           },
           {
-            label: 'Flights',
-            icon: 'pi pi-venus',
-            visible: true,
-            route: '/flight-signup',
-          },
-          {
-            label: 'Tournaments',
-            icon: 'pi pi-trophy',
-            visible: true,
-            route: '/tournament-signup',
+            label: 'New tournament',
+            routerLink: '/tournament/create',
+            visible: admin || !!user?.edit_tournaments,
           },
         ],
       },
       {
         label: 'Payments',
-        icon: 'pi pi-dollar',
-        visible: user?.is_admin || !this.maintenance,
         items: [
           {
-            label: 'League Dues',
-            icon: 'pi pi-venus',
-            visible: true,
-            callback: () => this.onPayDues(),
+            label: 'League dues',
+            routerLink: '/payment-records',
+            queryParams: { type: 'dues' },
+            visible: admin || !!user?.edit_payments,
           },
           {
-            label: 'Tournament Entry Fees',
-            icon: 'pi pi-trophy',
-            visible: true,
-            callback: () => this.onPayEntryFees(),
-          },
-        ],
-      },
-      {
-        label: 'Scorecards',
-        icon: 'pi pi-pen-to-square',
-        visible: user?.is_admin || !this.maintenance,
-        items: [
-          {
-            label: 'Flight Match',
-            icon: 'pi pi-venus',
-            visible: true,
-            route: '/flight-scorecard',
-          },
-          {
-            label: 'Post Flight Scores',
-            icon: 'pi pi-pen-to-square',
-            visible: user?.is_admin || user?.edit_flights,
-            route: '/flight-scorecard/edit',
-          },
-          {
-            label: 'Post Tournament Scores',
-            icon: 'pi pi-pen-to-square',
-            visible: user?.is_admin || user?.edit_tournaments,
-            route: '/tournament/scores',
-          },
-        ],
-      },
-      {
-        label: 'Legacy Website',
-        icon: 'pi pi-history',
-        visible: user?.is_admin || !this.maintenance,
-        url: 'http://aplgolfleague.com/cgi-bin/golf_cgi/aplgolf.pl',
-      },
-      {
-        label: 'Admin',
-        icon: 'pi pi-cog',
-        visible:
-          user?.is_admin || user?.edit_flights || user?.edit_tournaments || user?.edit_payments,
-        items: [
-          {
-            label: 'Season Setup',
-            icon: 'pi pi-calendar',
-            visible: user?.is_admin,
-            route: '/season/setup',
-          },
-          {
-            label: 'Qualifying Scores',
-            icon: 'pi pi-venus',
-            visible: user?.is_admin,
-            route: '/golfer/qualifying',
-          },
-          {
-            label: 'Treasury',
-            icon: 'pi pi-dollar',
-            visible: user?.is_admin || user?.edit_payments,
-            items: [
-              {
-                label: 'League Dues',
-                icon: 'pi pi-venus',
-                visible: user?.is_admin || user?.edit_payments,
-                route: '/dues-payments',
-              },
-              {
-                label: 'Tournaments',
-                icon: 'pi pi-trophy',
-                visible: user?.is_admin || user?.edit_payments,
-                route: '/fee-payments',
-              },
-            ],
-          },
-          {
-            label: 'Manage Users',
-            icon: 'pi pi-users',
-            visible: user?.is_admin,
-            route: '/auth/manage',
+            label: 'Tournament entry fees',
+            routerLink: '/payment-records',
+            queryParams: { type: 'fees' },
+            visible: admin || !!user?.edit_payments,
           },
         ],
       },
     ];
+    return groups
+      .map((group) => ({ ...group, items: shown(group.items) }))
+      .filter((group) => group.items.length > 0);
+  });
+
+  /** The Admin popup: one heading per group (p-menu shows an item with `items` as a heading). */
+  readonly adminItems = computed<MenuItem[]>(() =>
+    this.adminGroups().map((group) => ({ label: group.label, items: group.items })),
+  );
+
+  readonly helpItems = computed<MenuItem[]>(() =>
+    shown([
+      {
+        label: 'Rules and bylaws',
+        command: () => this.openRules(),
+        visible: this.showLeagueMenus(),
+      },
+      { label: 'Contact the webmaster', url: `mailto:${WEBMASTER_EMAIL}` },
+      { label: 'Legacy website', url: LEGACY_WEBSITE, visible: this.showLeagueMenus() },
+    ]),
+  );
+
+  /** Everything, for the phone drawer. */
+  readonly drawerGroups = computed<MenuGroup[]>(() => [
+    ...(this.showLeagueMenus()
+      ? [
+          {
+            label: '',
+            items: [
+              { label: 'Home', routerLink: '/' },
+              { label: 'Golfers', routerLink: '/golfer-search' },
+              { label: 'Sign-ups', routerLink: '/signups' },
+            ],
+          },
+          { label: 'Payments', items: this.paymentItems },
+          { label: 'Scorecards', items: this.scorecardItems() },
+        ]
+      : []),
+    ...(this.adminGroups().length > 0
+      ? [{ label: 'Admin', items: this.adminGroups().flatMap((group) => group.items) }]
+      : []),
+    { label: 'Help', items: this.helpItems() },
+  ]);
+
+  constructor() {
+    this.apiService.getInfo();
   }
 
   onLogout(): void {
     this.authService.logout();
+  }
+
+  /** Runs a drawer item, then closes the drawer. */
+  protected select(item: MenuItem): void {
+    this.drawerOpen.set(false);
+    item.command?.({ item });
+  }
+
+  /** The rules dialog opens over the current page while the URL has `?rules=`. */
+  openRules(): void {
+    void this.router.navigate([], {
+      queryParams: { rules: 'overview' },
+      queryParamsHandling: 'merge',
+    });
   }
 
   // The payment dialogs (and PayPal's buttons) load on first use, not with every page.
@@ -195,4 +201,9 @@ export class HeaderComponent {
       formDialogConfig('Pay tournament entry fees'),
     );
   }
+}
+
+/** The items the user may see. */
+function shown(items: MenuItem[]): MenuItem[] {
+  return items.filter((item) => item.visible !== false);
 }

@@ -96,33 +96,59 @@ test.describe('public pages', () => {
  * back and the page stayed scrolled 15px (#356). An animation the click cut
  * short (a submenu closing) counts as done too.
  */
-async function clickMenuItem(page: Page, name: string): Promise<void> {
-  await page.getByRole('menuitem', { name }).locator('> .p-menubar-item-content').click();
-  await page.locator('.p-menubar').evaluate(async (menubar) => {
-    await Promise.allSettled(menubar.getAnimations({ subtree: true }).map((a) => a.finished));
+/** Waits for every animation on the page, such as a menu or drawer opening. */
+async function animationsDone(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await Promise.allSettled(document.getAnimations().map((a) => a.finished));
   });
 }
 
-/** Opens the home page and the header submenu `menu`. */
+/** Opens the home page and the bar's menu `menu`, or on phones the menu drawer (role complementary). */
 async function openMenu(page: Page, isMobile: boolean, menu: string): Promise<void> {
   await page.goto('/');
   await settle(page);
-  if (isMobile) {
-    await page.locator('.p-menubar-button').click();
-  }
-  await clickMenuItem(page, menu);
+  await page.getByRole('button', { name: isMobile ? 'Menu' : menu, exact: true }).click();
+  await expect(isMobile ? page.getByRole('complementary') : page.getByRole('menu')).toBeVisible();
+  await animationsDone(page);
+}
+
+/** Clicks `name` in the open menu or drawer. */
+async function clickMenuItem(page: Page, name: string): Promise<void> {
+  await page
+    .getByRole('menuitem', { name, exact: true })
+    .or(page.getByRole('complementary').getByRole('button', { name, exact: true }))
+    .click();
 }
 
 test.describe('header', () => {
-  test('menu open', async ({ page, isMobile }) => {
-    await openMenu(page, isMobile, 'Search');
-    await expect(page.getByRole('menuitem', { name: 'Golfers' })).toBeVisible();
+  test('help menu', async ({ page, isMobile }) => {
+    await openMenu(page, isMobile, 'Help');
+    await expect(page.getByText('Contact the webmaster')).toBeVisible();
     await expect(page).toHaveScreenshot('header-menu.png');
   });
 
-  test('register golfer dialog', async ({ page, isMobile }) => {
-    await openMenu(page, isMobile, 'Sign-Ups');
-    await clickMenuItem(page, 'Register Golfer');
+  test('menus work by keyboard and give focus back when they close', async ({ page, isMobile }) => {
+    await page.goto('/');
+    await settle(page);
+    const trigger = page.getByRole('button', { name: isMobile ? 'Menu' : 'Help', exact: true });
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    if (isMobile) {
+      await expect(page.getByRole('complementary')).toBeVisible();
+    } else {
+      await expect(page.getByRole('menu')).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await expect(page.locator('.p-menu-item.p-focus')).toHaveText('Rules and bylaws');
+    }
+    await page.keyboard.press('Escape');
+    await expect(isMobile ? page.getByRole('complementary') : page.getByRole('menu')).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+
+  test('register golfer dialog', async ({ page }) => {
+    await page.goto('/signups');
+    await settle(page);
+    await page.getByRole('button', { name: 'Register new golfer' }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await settle(page);
     // A scrolled page fails the screenshot too, but this says why
@@ -131,8 +157,8 @@ test.describe('header', () => {
   });
 
   for (const [item, name, screenshot] of [
-    ['League Dues', 'Pay league dues', 'pay-dues-dialog'],
-    ['Tournament Entry Fees', 'Pay tournament entry fees', 'pay-entry-fees-dialog'],
+    ['Pay league dues', 'Pay league dues', 'pay-dues-dialog'],
+    ['Pay tournament entry fees', 'Pay tournament entry fees', 'pay-entry-fees-dialog'],
   ]) {
     test(`${name.toLowerCase()} dialog`, async ({ page, isMobile }) => {
       // PayPal's SDK is blocked here: stand in a box where its buttons render
@@ -151,7 +177,7 @@ test.describe('header', () => {
       await clickMenuItem(page, item);
       const dialog = page.getByRole('dialog', { name });
       await expect(dialog).toBeVisible();
-      if (item === 'Tournament Entry Fees') {
+      if (item === 'Pay tournament entry fees') {
         await dialog.getByRole('combobox', { name: 'Tournament' }).click();
         await page.getByRole('option').first().click();
       }
@@ -160,6 +186,18 @@ test.describe('header', () => {
       await expect(page).toHaveScreenshot(`${screenshot}.png`);
     });
   }
+});
+
+test.describe('admin menu', () => {
+  test.use({ loggedIn: true });
+
+  test('admin menu', async ({ page, isMobile }) => {
+    await openMenu(page, isMobile, 'Admin');
+    // The drawer lists everything: scroll to its Admin group
+    await page.getByText('Season setup').scrollIntoViewIfNeeded();
+    await expect(page.getByText('Season setup')).toBeVisible();
+    await expect(page).toHaveScreenshot('header-admin-menu.png');
+  });
 });
 
 test.describe('rules dialog', () => {
