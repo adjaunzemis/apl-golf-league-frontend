@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { FlightStatisticsComponent } from './flight-statistics.component';
 import { FlightGolferStatistics, FlightStatistics } from 'src/app/shared/flight.model';
@@ -26,10 +27,11 @@ const golfer = (
   name: string,
   matches: number,
   role = 'Player',
+  team = 1,
 ): FlightGolferStatistics => ({
   golfer_id: id,
   golfer_name: name,
-  golfer_team_id: 1,
+  golfer_team_id: team,
   golfer_team_role: role,
   num_matches: matches,
   num_rounds: matches,
@@ -49,6 +51,7 @@ const statistics: FlightStatistics = {
     golfer(1, 'Alex Carter', 6),
     golfer(2, 'Blair Nguyen', 1),
     golfer(3, 'Casey Morgan', 5, 'Substitute'),
+    golfer(4, 'Dana Patel', 4, 'Player', 2),
   ],
 };
 
@@ -59,19 +62,21 @@ describe('FlightStatisticsComponent', () => {
   beforeAll(() => stubResizeObserver());
 
   beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
     fixture = TestBed.createComponent(FlightStatisticsComponent);
     el = fixture.nativeElement;
     fixture.componentRef.setInput('statistics', statistics);
     fixture.detectChanges();
   });
 
-  const headers = () => [
-    ...el.querySelectorAll('p-tabpanel[data-p-active="true"] th, .p-tabpanel-active th'),
-  ];
+  const headers = () => [...el.querySelectorAll('thead th')];
+  const rows = () => [...el.querySelectorAll('tbody tr')];
   const firstRowCells = () =>
-    [...el.querySelectorAll('.p-tabpanel-active tbody tr:first-child td')].map((td) =>
-      td.textContent?.trim(),
-    );
+    [...el.querySelectorAll('tbody tr:first-child td')].map((td) => td.textContent?.trim());
+  const toggle = (label: string) =>
+    [...el.querySelectorAll('p-selectbutton p-togglebutton')].find((button) =>
+      button.textContent?.includes(label),
+    ) as HTMLElement;
 
   it('shows short column labels, with the full name for screen readers', () => {
     const avgPoints = headers().find((th) => th.textContent?.includes('Avg pts'));
@@ -89,25 +94,59 @@ describe('FlightStatisticsComponent', () => {
   });
 
   it('leaves out substitutes and golfers with few matches', () => {
-    expect(el.querySelectorAll('.p-tabpanel-active tbody tr')).toHaveLength(1);
-    expect(firstRowCells()[0]).toBe('Alex Carter');
+    expect(rows().map((tr) => tr.querySelector('td')?.textContent?.trim())).toEqual([
+      'Alex Carter',
+      'Dana Patel',
+    ]);
+  });
+
+  it('links each golfer to their page', () => {
+    const link = el.querySelector<HTMLAnchorElement>('tbody a')!;
+    expect(link.textContent).toBe('Alex Carter');
+    expect(link.getAttribute('href')).toBe('/golfer?id=1');
+  });
+
+  it('includes substitutes and golfers with few matches when asked', () => {
+    fixture.componentInstance.filterLowMatchCount.set(false);
+    fixture.componentInstance.showSubstitutes.set(true);
+    fixture.detectChanges();
+    expect(rows()).toHaveLength(4);
+  });
+
+  it('with the teams, adds a Team column and a team filter', () => {
+    fixture.componentRef.setInput('teams', [
+      { id: 1, name: 'Sand Baggers' },
+      { id: 2, name: 'Pin Seekers' },
+    ]);
+    fixture.detectChanges();
+    expect(headers().map((th) => th.textContent?.trim())).toContain('Team');
+    expect(firstRowCells()[1]).toBe('Sand Baggers');
+
+    fixture.componentInstance.team.set(2);
+    fixture.detectChanges();
+    expect(rows().map((tr) => tr.querySelector('td')?.textContent?.trim())).toEqual(['Dana Patel']);
+    expect(fixture.componentInstance.filterCount()).toBe(2);
+  });
+
+  it('switches between General, Scoring and By hole type', () => {
+    toggle('Scoring').click();
+    fixture.detectChanges();
+    expect(headers().map((th) => th.textContent?.trim())).toContain('Birdies');
   });
 
   it('switches between gross and net scores', () => {
     expect(firstRowCells()).toContain('44.00');
-    const net = [...el.querySelectorAll('p-selectbutton p-togglebutton')].find((button) =>
-      button.textContent?.includes('Net'),
-    ) as HTMLElement;
-    net.click();
+    toggle('Net').click();
     fixture.detectChanges();
     expect(firstRowCells()).toContain('38.00');
     const toPar = headers().find((th) => th.textContent?.includes('To par'));
     expect(toPar?.querySelector('.sr-only')?.textContent).toBe('Average net score to par');
   });
 
-  it('names the scoring mode buttons', () => {
-    const group = el.querySelector('p-selectbutton')!;
-    const label = el.querySelector(`#${group.getAttribute('aria-labelledby')}`);
-    expect(label?.textContent).toBe('Scoring mode');
+  it('names the two button groups', () => {
+    const names = [...el.querySelectorAll('[role="group"]')].map(
+      (group) => el.querySelector(`#${group.getAttribute('aria-labelledby')}`)?.textContent,
+    );
+    expect(names).toEqual(['Statistics', 'Scoring mode']);
   });
 });

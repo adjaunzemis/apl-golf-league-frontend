@@ -10,15 +10,16 @@ import {
 } from '@angular/core';
 import { formatNumber } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { CardModule } from 'primeng/card';
-import { TabsModule } from 'primeng/tabs';
+import { RouterLink } from '@angular/router';
+import { Checkbox } from 'primeng/checkbox';
+import { Select } from 'primeng/select';
 import { TableModule } from 'primeng/table';
-import { ToggleButtonChangeEvent, ToggleButtonModule } from 'primeng/togglebutton';
 import { SelectButton } from 'primeng/selectbutton';
 import { Tooltip } from 'primeng/tooltip';
 
 import { FlightStatistics } from 'src/app/shared/flight.model';
 import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
+import { PopoverButtonComponent } from 'src/app/shared/popover-button/popover-button.component';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 import {
   cellText,
@@ -48,11 +49,12 @@ interface StatisticsTab {
   host: { class: '@container block' },
   imports: [
     FormsModule,
-    CardModule,
-    TabsModule,
+    RouterLink,
+    Checkbox,
+    Select,
     TableModule,
-    ToggleButtonModule,
     SelectButton,
+    PopoverButtonComponent,
     Tooltip,
     TableSkeletonComponent,
     SectionErrorComponent,
@@ -70,13 +72,22 @@ export class FlightStatisticsComponent {
   readonly matchCountLimit = input(3);
   readonly pagination = input(true);
   readonly hideSubstitutesToggle = input(false);
+  /** The flight's teams: with them, a Team column and a team filter. */
+  readonly teams = input<{ id: number; name: string }[]>([]);
 
   protected readonly compactTable = compactTable;
   protected readonly columnClass = columnClass;
   protected readonly headerClass = headerClass;
   protected readonly cellText = cellText;
 
-  protected readonly scoringModeLabelId = `scoring-mode-label-${nextId++}`;
+  private readonly id = nextId++;
+  protected readonly ids = {
+    lowMatches: `stats-low-matches-${this.id}`,
+    substitutes: `stats-substitutes-${this.id}`,
+    team: `stats-team-${this.id}`,
+    view: `stats-view-${this.id}`,
+    scoringMode: `stats-scoring-mode-${this.id}`,
+  };
   readonly scoringMode = signal<ScoringMode>('gross');
   readonly scoringModes: { label: string; value: ScoringMode }[] = [
     { label: 'Gross', value: 'gross' },
@@ -84,14 +95,30 @@ export class FlightStatisticsComponent {
   ];
 
   readonly showSubstitutes = signal(false);
-  labelShowSubstitutesOn = 'Substitutes: Include';
-  labelShowSubstitutesOff = 'Substitutes: Exclude';
-
   readonly filterLowMatchCount = signal(true);
-  readonly labelFilterLowMatchCountEnabled = computed(
-    () => `Min Matches: ${this.matchCountLimit()}`,
+  /** Only this team's golfers; undefined for all. */
+  readonly team = signal<number | undefined>(undefined);
+
+  readonly teamOptions = computed(() =>
+    [...this.teams()].sort((a, b) => a.name.localeCompare(b.name)),
   );
-  labelFilterLowMatchCountDisabled = 'Min Matches: n/a';
+  readonly hasFilters = computed(
+    () =>
+      this.matchCountLimit() > 0 || !this.hideSubstitutesToggle() || this.teamOptions().length > 0,
+  );
+  /** How many filters differ from showing everyone (hiding golfers with few matches counts). */
+  readonly filterCount = computed(
+    () =>
+      (this.matchCountLimit() > 0 && this.filterLowMatchCount() ? 1 : 0) +
+      (!this.hideSubstitutesToggle() && this.showSubstitutes() ? 1 : 0) +
+      (this.team() !== undefined ? 1 : 0),
+  );
+
+  /** The tab shown: General, Scoring or By hole type. */
+  readonly view = signal('general');
+  readonly activeTab = computed(
+    () => this.tabs().find((tab) => tab.value === this.view()) ?? this.tabs()[0],
+  );
 
   /** The three views, with column names for the scoring mode. */
   readonly tabs = computed<StatisticsTab[]>(() => {
@@ -99,6 +126,8 @@ export class FlightStatisticsComponent {
     const decimal = (digits: string) => (value: number) => formatNumber(value, this.locale, digits);
     const signed = (value: number) => (value >= 0 ? '+' : '') + decimal('1.2-2')(value);
     const name: CompactColumn<GolferStatistics> = { field: 'golfer_name', label: 'Golfer' };
+    const team: CompactColumn<GolferStatistics>[] =
+      this.teams().length > 0 ? [{ field: 'team_name', label: 'Team', hideBelow: 'md' }] : [];
 
     return [
       {
@@ -107,6 +136,7 @@ export class FlightStatisticsComponent {
         sortField: 'avg_points_won',
         columns: [
           name,
+          ...team,
           { field: 'num_matches', label: 'Mat', title: 'Matches', numeric: true },
           {
             field: 'points_won',
@@ -211,10 +241,13 @@ export class FlightStatisticsComponent {
     const showSubstitutes = this.showSubstitutes();
     const filterLowMatchCount = this.filterLowMatchCount();
     const scoringMode = this.scoringMode();
+    const team = this.team();
+    const teamNames = new Map(this.teams().map((t) => [t.id, t.name]));
 
     return statistics.golfers
       .filter((golfer) => showSubstitutes || golfer.golfer_team_role !== 'Substitute')
       .filter((golfer) => !filterLowMatchCount || golfer.num_matches >= this.matchCountLimit())
+      .filter((golfer) => team === undefined || golfer.golfer_team_id === team)
       .map((golfer) => {
         const golferScoring = scoringMode == 'gross' ? golfer.gross_scoring : golfer.net_scoring;
         return {
@@ -222,6 +255,7 @@ export class FlightStatisticsComponent {
           golfer_name: golfer.golfer_name,
           golfer_team_id: golfer.golfer_team_id,
           golfer_team_role: golfer.golfer_team_role,
+          team_name: teamNames.get(golfer.golfer_team_id) ?? '',
           num_matches: golfer.num_matches,
           num_rounds: golfer.num_rounds,
           num_holes: golfer.num_holes,
@@ -246,14 +280,6 @@ export class FlightStatisticsComponent {
         };
       });
   });
-
-  onChangeShowSubstitutes(event: ToggleButtonChangeEvent): void {
-    this.showSubstitutes.set(!!event.checked);
-  }
-
-  onChangeFilterLowMatchCount(event: ToggleButtonChangeEvent): void {
-    this.filterLowMatchCount.set(!event.checked);
-  }
 }
 
 export interface GolferStatistics {
@@ -261,6 +287,7 @@ export interface GolferStatistics {
   golfer_name: string;
   golfer_team_id: number;
   golfer_team_role: string;
+  team_name: string;
   num_matches: number;
   num_rounds: number;
   num_holes: number;

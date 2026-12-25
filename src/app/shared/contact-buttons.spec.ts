@@ -2,7 +2,7 @@ import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { FlightTeamsComponent } from '../flights/flight-home/flight-teams/flight-teams.component';
+import { FlightSubstitutesComponent } from '../flights/flight-home/flight-substitutes/flight-substitutes.component';
 import { TeamRosterComponent } from '../flights/team-home/team-roster/team-roster.component';
 import { TeamInfoComponent } from '../flights/team-home/team-info/team-info.component';
 import { TournamentTeamsComponent } from '../tournaments/tournament-home/tournament-teams/tournament-teams.component';
@@ -39,17 +39,20 @@ describe('contact buttons (#400)', () => {
     golfers: emails.map((email, i) => ({ golfer_id: i + 1, name: `Golfer ${i + 1}`, email })),
   });
 
-  describe('flight teams', () => {
-    it('emails the flight when someone has an address', () => {
-      const el = render(FlightTeamsComponent, {
-        teams: [flightTeam(['a@example.com', undefined])],
+  // The flight page's "Email flight" button is a computed on FlightHomeComponent (its spec)
+  describe('flight substitutes', () => {
+    it('emails the substitutes when someone has an address', () => {
+      const el = render(FlightSubstitutesComponent, {
+        substitutes: [
+          { golfer_id: 9, name: 'Sub', email: 's@example.com' },
+          { golfer_id: 10, name: 'Other', email: '' },
+        ],
       });
-      expect(mailtos(el)).toContain('mailto:a@example.com');
+      expect(mailtos(el)).toEqual(['mailto:s@example.com']);
     });
 
-    it('hides the flight, team and substitutes buttons when nobody has an address', () => {
-      const el = render(FlightTeamsComponent, {
-        teams: [flightTeam([undefined, ''])],
+    it('hides Email all when nobody has an address', () => {
+      const el = render(FlightSubstitutesComponent, {
         substitutes: [{ golfer_id: 9, name: 'Sub', email: '' }],
       });
       expect(mailtos(el)).toEqual([]);

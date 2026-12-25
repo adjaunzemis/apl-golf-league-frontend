@@ -1,101 +1,137 @@
-<p-card>
-  <div class="flex flex-col gap-2 px-4 pt-4 sm:flex-row sm:items-center">
-    <span class="text-2xl font-semibold">Statistics</span>
-
-    <div class="mx-auto"></div>
-
-    @if (matchCountLimit() !== 0) {
-      <p-togglebutton
-        class="font-semibold"
-        [onLabel]="labelFilterLowMatchCountDisabled"
-        [offLabel]="labelFilterLowMatchCountEnabled()"
-        (onChange)="onChangeFilterLowMatchCount($event)"
-      />
-    }
-
-    @if (!hideSubstitutesToggle()) {
-      <p-togglebutton
-        class="font-semibold"
-        [onLabel]="labelShowSubstitutesOn"
-        [offLabel]="labelShowSubstitutesOff"
-        (onChange)="onChangeShowSubstitutes($event)"
-      />
-    }
-
-    <p-selectbutton
-      class="mx-2"
-      [options]="scoringModes"
-      optionLabel="label"
-      optionValue="value"
-      [allowEmpty]="false"
-      [ariaLabelledBy]="scoringModeLabelId"
-      [ngModel]="scoringMode()"
-      (ngModelChange)="scoringMode.set($event)"
-    />
-    <span class="sr-only" [id]="scoringModeLabelId">Scoring mode</span>
-  </div>
-
-  @if (displayStatistics(); as rows) {
-    <p-tabs class="pt-2" value="general">
-      <p-tablist>
-        @for (tab of tabs(); track tab.value) {
-          <p-tab class="px-4 py-2 @md:px-8" [value]="tab.value">{{ tab.label }}</p-tab>
-        }
-      </p-tablist>
-
-      <p-tabpanels>
-        @for (tab of tabs(); track tab.value) {
-          <p-tabpanel [value]="tab.value">
-            <p-table
-              [dt]="compactTable"
-              [value]="rows"
-              dataKey="golfer_id"
-              [sortField]="tab.sortField"
-              [sortOrder]="-1"
-              stripedRows
-              selectionMode="single"
-              [paginator]="pagination()"
-              [rows]="10"
+<div class="flex flex-wrap items-center gap-2 px-4 pb-2">
+  <span class="sr-only" [id]="ids.view">Statistics</span>
+  <span class="sr-only" [id]="ids.scoringMode">Scoring mode</span>
+  <p-selectbutton
+    [options]="tabs()"
+    optionLabel="label"
+    optionValue="value"
+    [allowEmpty]="false"
+    [ariaLabelledBy]="ids.view"
+    [ngModel]="view()"
+    (ngModelChange)="view.set($event)"
+  />
+  <p-selectbutton
+    [options]="scoringModes"
+    optionLabel="label"
+    optionValue="value"
+    [allowEmpty]="false"
+    [ariaLabelledBy]="ids.scoringMode"
+    [ngModel]="scoringMode()"
+    (ngModelChange)="scoringMode.set($event)"
+  />
+  @if (hasFilters()) {
+    <app-popover-button
+      class="ml-auto"
+      [label]="filterCount() > 0 ? 'Filters (' + filterCount() + ')' : 'Filters'"
+      icon="pi pi-filter"
+      popoverLabel="Statistics filters"
+    >
+      <div class="flex flex-col gap-3 p-4">
+        @if (matchCountLimit() > 0) {
+          <div class="flex items-center gap-2">
+            <p-checkbox
+              [inputId]="ids.lowMatches"
+              [binary]="true"
+              [ngModel]="filterLowMatchCount()"
+              (ngModelChange)="filterLowMatchCount.set($event)"
+            />
+            <label [for]="ids.lowMatches"
+              >Hide golfers with fewer than {{ matchCountLimit() }} matches</label
             >
-              <ng-template #header>
-                <tr class="sticky top-0 z-1">
-                  @for (column of tab.columns; track column.label) {
-                    <th
-                      [class]="headerClass(column)"
-                      [pSortableColumn]="column.field"
-                      [pTooltip]="column.title"
-                      [tooltipDisabled]="!column.title"
-                      tooltipEvent="both"
-                      tooltipPosition="top"
-                    >
-                      <span [attr.aria-hidden]="column.title ? 'true' : null">{{
-                        column.label
-                      }}</span>
-                      @if (column.title) {
-                        <span class="sr-only">{{ column.title }}</span>
-                      }
-                      <p-sorticon class="ml-1" [field]="column.field" />
-                    </th>
-                  }
-                </tr>
-              </ng-template>
-              <ng-template #body let-golfer>
-                <tr [pSelectableRow]="golfer">
-                  @for (column of tab.columns; track column.label) {
-                    <td [class]="columnClass(column)">{{ cellText(column, golfer) }}</td>
-                  }
-                </tr>
-              </ng-template>
-            </p-table>
-          </p-tabpanel>
+          </div>
         }
-      </p-tabpanels>
-    </p-tabs>
-  } @else if (error()) {
-    <app-section-error message="Couldn't load statistics" (retry)="retry.emit()" />
-  } @else {
-    <div class="px-4 pt-2 pb-4">
-      <app-table-skeleton [rows]="6" [cols]="8" label="Loading statistics" />
-    </div>
+        @if (!hideSubstitutesToggle()) {
+          <div class="flex items-center gap-2">
+            <p-checkbox
+              [inputId]="ids.substitutes"
+              [binary]="true"
+              [ngModel]="showSubstitutes()"
+              (ngModelChange)="showSubstitutes.set($event)"
+            />
+            <label [for]="ids.substitutes">Include substitutes</label>
+          </div>
+        }
+        @if (teamOptions().length > 0) {
+          <div class="flex flex-col gap-1">
+            <label class="text-sm" [for]="ids.team">Team</label>
+            <p-select
+              [inputId]="ids.team"
+              [options]="teamOptions()"
+              optionLabel="name"
+              optionValue="id"
+              [showClear]="true"
+              placeholder="All teams"
+              [ngModel]="team()"
+              (ngModelChange)="team.set($event ?? undefined)"
+              appendTo="body"
+              [fluid]="true"
+            />
+          </div>
+        }
+      </div>
+    </app-popover-button>
   }
-</p-card>
+</div>
+
+@if (displayStatistics(); as rows) {
+  <p-table
+    [dt]="compactTable"
+    [value]="rows"
+    dataKey="golfer_id"
+    [sortField]="activeTab().sortField"
+    [sortOrder]="-1"
+    stripedRows
+    [paginator]="pagination()"
+    [rows]="10"
+  >
+    <ng-template #header>
+      <tr class="sticky top-0 z-1">
+        @for (column of activeTab().columns; track column.label) {
+          <th
+            [class]="headerClass(column)"
+            [pSortableColumn]="column.field"
+            [pTooltip]="column.title"
+            [tooltipDisabled]="!column.title"
+            tooltipEvent="both"
+            tooltipPosition="top"
+          >
+            <span [attr.aria-hidden]="column.title ? 'true' : null">{{ column.label }}</span>
+            @if (column.title) {
+              <span class="sr-only">{{ column.title }}</span>
+            }
+            <p-sorticon class="ml-1" [field]="column.field" />
+          </th>
+        }
+      </tr>
+    </ng-template>
+    <ng-template #body let-golfer>
+      <tr>
+        @for (column of activeTab().columns; track column.label) {
+          <td [class]="columnClass(column)">
+            @if (column.field === 'golfer_name') {
+              <a
+                class="text-primary hover:underline"
+                routerLink="/golfer"
+                [queryParams]="{ id: golfer.golfer_id }"
+                >{{ golfer.golfer_name }}</a
+              >
+            } @else {
+              {{ cellText(column, golfer) }}
+            }
+          </td>
+        }
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td [attr.colspan]="activeTab().columns.length" class="py-4 text-center text-muted-color">
+          No golfers match the filters
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+} @else if (error()) {
+  <app-section-error message="Couldn't load statistics" (retry)="retry.emit()" />
+} @else {
+  <app-table-skeleton class="block px-4 pb-3" [rows]="6" [cols]="6" label="Loading statistics" />
+}
