@@ -34,6 +34,11 @@ import { PARTICIPATION_AGREEMENT, RULES_SECTIONS, RULES_UPDATED } from '../rules
 import { LeagueFlightsComponent } from './league-flights.component';
 import { LeagueTournamentsComponent } from './league-tournaments.component';
 import { nextTournament, tournamentStatus } from './league-home';
+import { HighlightQuery, HighlightScope } from 'src/app/shared/highlight.model';
+import { HighlightsPanelComponent } from 'src/app/shared/highlights/highlights-panel.component';
+
+/** The most "See all" lists: a season's worth, newest first. */
+const HIGHLIGHTS_LIMIT = 100;
 
 /**
  * League home (#396): the season's flights and tournaments on one laptop screen. Rules and
@@ -63,6 +68,7 @@ import { nextTournament, tournamentStatus } from './league-home';
     RulesAccordionComponent,
     LeagueFlightsComponent,
     LeagueTournamentsComponent,
+    HighlightsPanelComponent,
   ],
 })
 export class LeagueHomeComponent {
@@ -128,6 +134,18 @@ export class LeagueHomeComponent {
     const next = this.next();
     return !!next && tournamentStatus(next, this.today) === 'signups-open';
   });
+
+  /** The season's highlights from every flight and tournament, newest first (#479). */
+  readonly highlightsQuery = computed<HighlightQuery | undefined>(() => {
+    const year = this.selectedSeason()?.year;
+    return year ? { year, limit: HIGHLIGHTS_LIMIT } : undefined;
+  });
+  /** League-wide kudos are about the season alone, and only admins write them. */
+  readonly highlightsScope = computed<HighlightScope | undefined>(() => {
+    const year = this.selectedSeason()?.year;
+    return year ? { year } : undefined;
+  });
+  readonly isAdmin = computed(() => !!this.authService.user()?.is_admin);
 
   readonly canEditFlights = computed(() => {
     const user = this.authService.user();
