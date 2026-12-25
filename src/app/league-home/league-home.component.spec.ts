@@ -9,14 +9,19 @@ import { FlightsService } from '../flights/flights.service';
 import { TournamentsService } from '../tournaments/tournaments.service';
 import { OfficersService } from '../officers/officers.service';
 import { AuthService } from '../auth/auth.service';
+import { HighlightsService } from '../highlights/highlights.service';
+import { NotificationService } from '../notifications/notification.service';
+import { Highlight } from '../shared/highlight.model';
 import { Season } from '../shared/season.model';
 import { FlightInfo } from '../shared/flight.model';
 import { TournamentInfo } from '../shared/tournament.model';
 import { User } from '../shared/user.model';
 import {
   FakeRequestState,
+  fakeHighlightsService,
   fakeRequestState,
   fakeSeasonsService,
+  mockNotificationService,
   stubResizeObserver,
 } from '../testing/component-testing';
 
@@ -55,6 +60,7 @@ describe('LeagueHomeComponent', () => {
   let getFlights: ReturnType<typeof vi.fn>;
   let getTournaments: ReturnType<typeof vi.fn>;
   let user: WritableSignal<User | null>;
+  let highlightsService: ReturnType<typeof fakeHighlightsService>;
 
   beforeEach(() => {
     stubResizeObserver();
@@ -63,6 +69,7 @@ describe('LeagueHomeComponent', () => {
     vi.setSystemTime(new Date(2027, 5, 15, 10));
 
     seasonsService = fakeSeasonsService();
+    highlightsService = fakeHighlightsService();
     flights = fakeRequestState<FlightInfo[]>({ loading: false });
     tournaments = fakeRequestState<TournamentInfo[]>({ loading: false });
     getFlights = vi.fn(() => flights.start());
@@ -85,6 +92,8 @@ describe('LeagueHomeComponent', () => {
           },
         },
         { provide: AuthService, useValue: { user } },
+        { provide: HighlightsService, useValue: highlightsService },
+        { provide: NotificationService, useValue: mockNotificationService() },
       ],
     });
   });
@@ -106,6 +115,50 @@ describe('LeagueHomeComponent', () => {
   const year = () => new URL(TestBed.inject(Router).url, 'http://x').searchParams.get('year');
   const links = (text: string) =>
     [...el().querySelectorAll('a')].filter((a) => a.textContent?.trim() === text);
+
+  describe('highlights', () => {
+    const eagle = {
+      id: 1,
+      kind: 'Eagle',
+      golfer_name: 'Alex',
+      week: 3,
+      flight_name: 'Monday Flight',
+      details: { hole: 4, par: 5, gross_score: 3 },
+      occurred_on: '2027-05-18',
+      hidden: false,
+    } as Highlight;
+
+    it("lists the season's, and leaves the panel out until there are any", async () => {
+      await open('/?year=2026');
+      seasonsService.respond(seasons);
+      await settle();
+      expect(highlightsService.getHighlights).toHaveBeenLastCalledWith({ year: 2026, limit: 100 });
+      highlightsService.respond([]);
+      await settle();
+      expect(el().textContent).not.toContain('Highlights');
+
+      highlightsService.respond([eagle]);
+      await settle();
+      expect(el().textContent).toContain(
+        'Alex made an eagle on hole 4, 3 on a par 5 in week 3 of Monday Flight',
+      );
+    });
+
+    it('shows it to admins, for league-wide kudos', async () => {
+      user.set({ is_admin: true } as User);
+      await open('/?year=2026');
+      seasonsService.respond(seasons);
+      await settle();
+      expect(highlightsService.getHighlights).toHaveBeenLastCalledWith({
+        year: 2026,
+        limit: 100,
+        include_hidden: true,
+      });
+      highlightsService.respond([]);
+      await settle();
+      expect(el().textContent).toContain('Manage');
+    });
+  });
 
   describe('season', () => {
     it('asks for the seasons and loads nothing until they arrive', async () => {

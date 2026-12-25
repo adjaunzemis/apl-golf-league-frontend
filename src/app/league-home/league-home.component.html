@@ -153,6 +153,17 @@
       />
     </app-panel>
 
+    <!-- The season's highlights, left out until there are any (#396) -->
+    <app-highlights-panel
+      context="league"
+      section="home"
+      hideWhenEmpty
+      [limit]="5"
+      [query]="highlightsQuery()"
+      [scope]="highlightsScope()"
+      [canEdit]="isAdmin()"
+    />
+
     <!-- Phones: the header's Rules and Officers buttons become the Rules tab -->
     <app-panel class="lg:hidden" [title]="officers.title()" section="rules">
       @if (officers.emailAll(); as email) {
