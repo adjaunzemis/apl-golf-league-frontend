@@ -12,9 +12,14 @@ import {
   TournamentTeam,
 } from 'src/app/shared/tournament.model';
 import { User } from 'src/app/shared/user.model';
+import { Highlight } from 'src/app/shared/highlight.model';
+import { HighlightsService } from 'src/app/highlights/highlights.service';
+import { NotificationService } from 'src/app/notifications/notification.service';
 import {
   FakeRequestState,
+  fakeHighlightsService,
   fakeRequestState,
+  mockNotificationService,
   stubResizeObserver,
 } from 'src/app/testing/component-testing';
 
@@ -28,6 +33,7 @@ describe('TournamentHomeComponent', () => {
   let params$: BehaviorSubject<Record<string, string>>;
   let states: Record<string, FakeRequestState<unknown>>;
   let service: Record<string, ReturnType<typeof vi.fn>>;
+  let highlightsService: ReturnType<typeof fakeHighlightsService>;
   const user = signal<User | null>(null);
 
   // The tests' "now" is real time, so dates are relative to it
@@ -87,6 +93,8 @@ describe('TournamentHomeComponent', () => {
       provided[name] = state.state;
     }
 
+    highlightsService = fakeHighlightsService();
+
     TestBed.configureTestingModule({
       imports: [TournamentHomeComponent],
       providers: [
@@ -97,6 +105,8 @@ describe('TournamentHomeComponent', () => {
         },
         { provide: TournamentsService, useValue: { ...service, ...provided } },
         { provide: AuthService, useValue: { user } },
+        { provide: HighlightsService, useValue: highlightsService },
+        { provide: NotificationService, useValue: mockNotificationService() },
       ],
     });
     fixture = TestBed.createComponent(TournamentHomeComponent);
@@ -111,7 +121,13 @@ describe('TournamentHomeComponent', () => {
   it('shows every panel with a skeleton before anything loads', () => {
     expect(service['getInfo']).toHaveBeenCalledWith(8);
     expect(service['getFreeAgents']).toHaveBeenCalledWith(8);
-    expect(headings()).toEqual(['Leaderboard', 'Scorecard', 'Golfer stats', 'Tournament info']);
+    expect(headings()).toEqual([
+      'Leaderboard',
+      'Highlights',
+      'Scorecard',
+      'Golfer stats',
+      'Tournament info',
+    ]);
     for (const label of ['Loading tournament', 'Loading the leaderboard', 'Loading golfer stats']) {
       expect(busy(label), label).not.toBeNull();
     }
@@ -233,5 +249,47 @@ describe('TournamentHomeComponent', () => {
     buttons[1].click();
     expect(states['teamRounds'].state.retry).toHaveBeenCalled();
     expect(states['standings'].state.retry).not.toHaveBeenCalled();
+  });
+
+  it("shows the tournament's highlights under the leaderboard, and no panel without any", () => {
+    states['info'].respond(info(days(-3)));
+    render();
+    expect(highlightsService.getHighlights).toHaveBeenLastCalledWith({ tournament_id: 8 });
+    highlightsService.respond([]);
+    render();
+    expect(headings()).not.toContain('Highlights');
+
+    highlightsService.respond([
+      {
+        id: 1,
+        kind: 'Eagle',
+        golfer_name: 'Alex',
+        tournament_name: 'Spring Classic',
+        week: null,
+        details: { hole: 11, par: 5, gross_score: 3 },
+        occurred_on: '2027-06-06',
+        hidden: false,
+      } as Highlight,
+    ]);
+    render();
+    expect(headings()).toContain('Highlights');
+    // The page names the tournament already
+    expect(el.textContent).toContain('Alex made an eagle on hole 11, 3 on a par 5');
+    expect(el.textContent).not.toContain('at Spring Classic');
+  });
+
+  it("lets tournament officers manage the tournament's highlights", () => {
+    states['info'].respond(info(days(-3)));
+    user.set({ edit_tournaments: true } as User);
+    render();
+    expect(highlightsService.getHighlights).toHaveBeenLastCalledWith({
+      tournament_id: 8,
+      include_hidden: true,
+    });
+    highlightsService.respond([]);
+    render();
+    // Officers see the panel even when it's empty, to add kudos
+    expect(el.textContent).toContain('Manage');
+    expect(fixture.componentInstance.highlightsScope()).toEqual({ year: 2027, tournament_id: 8 });
   });
 });

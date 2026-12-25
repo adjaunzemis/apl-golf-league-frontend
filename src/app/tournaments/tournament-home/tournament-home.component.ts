@@ -30,6 +30,8 @@ import { PopoverButtonComponent } from 'src/app/shared/popover-button/popover-bu
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 import { TableSkeletonComponent } from 'src/app/shared/skeleton/table-skeleton.component';
 import { isSignupOpen } from 'src/app/shared/signup-window';
+import { HighlightQuery, HighlightScope } from 'src/app/shared/highlight.model';
+import { HighlightsPanelComponent } from 'src/app/shared/highlights/highlights-panel.component';
 import { TOURNAMENT_STATUS, tournamentStatus } from 'src/app/league-home/league-home';
 import { TournamentsService } from '../tournaments.service';
 import { hasScores, teamRows } from './tournament-home';
@@ -49,6 +51,7 @@ import { TournamentSignedUpComponent } from './tournament-signed-up/tournament-s
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
+    HighlightsPanelComponent,
     ButtonDirective,
     ButtonIcon,
     ButtonLabel,
@@ -168,6 +171,18 @@ export class TournamentHomeComponent {
   readonly canEdit = computed(() => {
     const user = this.authService.user();
     return !!(user?.is_admin || user?.edit_tournaments);
+  });
+
+  /** The tournament's highlights (#479): its aces, albatrosses and eagles, and officers' kudos. */
+  readonly highlightsQuery = computed<HighlightQuery | undefined>(() => {
+    const id = this.tournamentId();
+    return id ? { tournament_id: id } : undefined;
+  });
+  readonly highlightsScope = computed<HighlightScope | undefined>(() => {
+    const info = this.info.value();
+    return info && info.id === this.tournamentId()
+      ? { year: info.year, tournament_id: info.id }
+      : undefined;
   });
 
   /** Each team's name by id, and the team each golfer played for. */

@@ -117,6 +117,17 @@
           (retry)="standings.retry()"
         />
       </app-panel>
+
+      <!-- Under the leaderboard, which scrolls to make room; most tournaments have none -->
+      <app-highlights-panel
+        context="tournament"
+        section="leaderboard"
+        hideWhenEmpty
+        [limit]="2"
+        [query]="highlightsQuery()"
+        [scope]="highlightsScope()"
+        [canEdit]="canEdit()"
+      />
     </app-dashboard-column>
 
     <app-dashboard-column [weight]="7">
