@@ -1,5 +1,5 @@
-import { Router, Routes } from '@angular/router';
 import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 
 import { authGuard } from './auth/auth.guard';
 import { maintenanceGuard } from './maintenance/maintenance.guard';
@@ -75,20 +75,22 @@ export const routes: Routes = [
         canActivate: [authGuard],
       },
       {
-        path: 'dues-payments',
+        path: 'payment-records',
         loadComponent: () =>
-          import('./payments/league-dues-payments-list/league-dues-payments-list.component').then(
-            (m) => m.LeagueDuesPaymentsListComponent,
+          import('./payments/payment-records/payment-records.component').then(
+            (m) => m.PaymentRecordsComponent,
           ),
         canActivate: [authGuard],
       },
       {
+        path: 'dues-payments',
+        redirectTo: () =>
+          inject(Router).createUrlTree(['/payment-records'], { queryParams: { type: 'dues' } }),
+      },
+      {
         path: 'fee-payments',
-        loadComponent: () =>
-          import('./payments/tournament-entry-fee-payments-list/tournament-entry-fee-payments-list.component').then(
-            (m) => m.TournamentEntryFeePaymentsListComponent,
-          ),
-        canActivate: [authGuard],
+        redirectTo: () =>
+          inject(Router).createUrlTree(['/payment-records'], { queryParams: { type: 'fees' } }),
       },
       {
         path: 'tournament',

@@ -216,12 +216,35 @@ test.describe('logged-in pages', () => {
     await expect(page).toHaveScreenshot('tournament-scorecard-entry.png', { fullPage: true });
   });
 
-  test('league dues payments', async ({ page }) => {
-    await expectPage(page, '/dues-payments', 'dues-payments');
+  test('payment records: league dues', async ({ page }) => {
+    // The old link redirects to the dues tab
+    await expectPage(page, '/dues-payments', 'payment-records-dues');
   });
 
-  test('tournament entry fee payments', async ({ page }) => {
-    await expectPage(page, '/fee-payments', 'fee-payments');
+  test('payment records: entry fees', async ({ page }) => {
+    await expectPage(page, '/fee-payments', 'payment-records-fees');
+  });
+
+  test('payment records: email unpaid', async ({ page }) => {
+    await page.goto('/payment-records?type=dues');
+    await settle(page);
+    await page.getByRole('button', { name: 'Email unpaid' }).click();
+    await expect(page.getByRole('dialog', { name: 'Email unpaid golfers' })).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot('payment-records-email-unpaid.png');
+  });
+
+  test('payment records: edit a payment', async ({ page }) => {
+    await page.goto('/payment-records?type=dues');
+    await settle(page);
+    await page
+      .getByRole('button', { name: /^Edit / })
+      .locator('visible=true')
+      .first()
+      .click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot('payment-records-edit.png');
   });
 
   test('season setup', async ({ page }) => {

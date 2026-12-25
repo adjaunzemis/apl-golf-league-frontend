@@ -1,0 +1,216 @@
+<app-dashboard>
+  <app-page-header title="Payment records">
+    <p-selectbutton
+      [options]="kinds"
+      [ngModel]="kind()"
+      (ngModelChange)="selectKind($event)"
+      optionLabel="label"
+      optionValue="value"
+      [allowEmpty]="false"
+      ariaLabel="Records"
+    />
+    <p-select
+      ariaLabel="Season"
+      [options]="seasons()"
+      [loading]="seasonList.loading()"
+      [ngModel]="selectedSeason()"
+      (ngModelChange)="selectedSeason.set($event)"
+      optionLabel="year"
+      placeholder="Season"
+    >
+      <ng-template #selectedItem let-season>{{ season?.year }} season</ng-template>
+    </p-select>
+    @if (kind() === 'fees') {
+      <p-select
+        ariaLabel="Tournament"
+        [options]="tournaments() ?? []"
+        [loading]="!tournaments() && !tournamentList.error()"
+        [ngModel]="selectedTournamentId()"
+        (ngModelChange)="selectedTournamentId.set($event)"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="Tournament"
+      />
+    }
+    @if (totals(); as totals) {
+      <dl class="flex gap-4" aria-live="polite">
+        <div class="border-l border-surface pl-4">
+          <dt class="text-xs text-muted-color">Paid</dt>
+          <dd class="text-lg font-semibold">{{ totals.paid }} of {{ totals.count }}</dd>
+        </div>
+        <div class="border-l border-surface pl-4">
+          <dt class="text-xs text-muted-color">Outstanding</dt>
+          <dd class="text-lg font-semibold">
+            {{ totals.outstanding | currency: 'USD' : 'symbol' : '1.0-2' }}
+          </dd>
+        </div>
+      </dl>
+    }
+    <p-button
+      pageActions
+      label="Email unpaid"
+      icon="pi pi-envelope"
+      severity="secondary"
+      [disabled]="!payments()"
+      (onClick)="emailOpen.set(true)"
+    />
+  </app-page-header>
+
+  <app-dashboard-column>
+    <app-panel [title]="listTitle()" fill>
+      <div panelActions class="flex flex-wrap items-center gap-2">
+        <input
+          pInputText
+          type="search"
+          class="w-40 @md:w-56"
+          placeholder="Search"
+          aria-label="Search payments"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+        />
+        <p-select
+          ariaLabel="Status"
+          [options]="statusFilters"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="status()"
+          (ngModelChange)="status.set($event)"
+        />
+      </div>
+
+      @if (loadError(); as error) {
+        <app-section-error class="block p-4" [message]="error.message" (retry)="error.retry()" />
+      } @else if (noTournaments()) {
+        <p class="p-4 text-center text-muted-color">
+          No tournaments in the {{ selectedSeason()?.year }} season.
+        </p>
+      } @else {
+        <!-- Wide panels: a table -->
+        <div class="hidden @3xl:block">
+          <p-table
+            [dt]="compactTable"
+            [value]="visible()"
+            dataKey="id"
+            sortField="golfer_name"
+            [sortOrder]="1"
+          >
+            <ng-template #header>
+              <tr class="sticky top-0 z-1 text-[0.8125rem] whitespace-nowrap [&>th]:font-medium">
+                <th pSortableColumn="golfer_name">Name <p-sorticon field="golfer_name" /></th>
+                <th pSortableColumn="type">Type <p-sorticon field="type" /></th>
+                <th class="text-right" pSortableColumn="amount_due">
+                  Due <p-sorticon field="amount_due" />
+                </th>
+                <th class="text-right" pSortableColumn="amount_paid">
+                  Paid <p-sorticon field="amount_paid" />
+                </th>
+                <th pSortableColumn="is_paid">Status <p-sorticon field="is_paid" /></th>
+                <th pSortableColumn="method">Method <p-sorticon field="method" /></th>
+                <th>Comment</th>
+                <th class="text-right"><span class="sr-only">Edit</span></th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-payment>
+              <tr>
+                <td class="font-medium">{{ payment.golfer_name }}</td>
+                <td>{{ payment.type }}</td>
+                <td class="text-right tabular-nums">{{ payment.amount_due | currency }}</td>
+                <td class="text-right tabular-nums">{{ payment.amount_paid | currency }}</td>
+                <td>
+                  <p-tag
+                    [value]="statusTag(payment).value"
+                    [severity]="statusTag(payment).severity"
+                  />
+                </td>
+                <td>{{ payment.method || '–' }}</td>
+                <td class="max-w-56 truncate" [title]="payment.comment ?? ''">
+                  {{ payment.comment }}
+                </td>
+                <td class="text-right">
+                  <button
+                    type="button"
+                    class="rounded-sm px-1 font-medium text-primary-700 hover:underline focus-visible:outline-2 focus-visible:outline-primary-500 dark:text-primary-300"
+                    [attr.aria-label]="'Edit ' + payment.golfer_name"
+                    (click)="editing.set(payment)"
+                  >
+                    Edit
+                  </button>
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="8">
+                  @if (!payments()) {
+                    <app-table-skeleton
+                      [rows]="10"
+                      [cols]="8"
+                      [header]="false"
+                      label="Loading payments"
+                    />
+                  } @else {
+                    <p class="p-4 text-center text-muted-color">No payments match.</p>
+                  }
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+
+        <!-- Phones and narrow panels: who owes what, tap to edit -->
+        <div class="@3xl:hidden">
+          @if (!payments()) {
+            <app-card-list-skeleton
+              class="block p-3"
+              [count]="8"
+              [image]="false"
+              label="Loading payments"
+            />
+          } @else if (visible().length === 0) {
+            <p class="p-4 text-center text-muted-color">No payments match.</p>
+          } @else {
+            <ul class="divide-y divide-surface-200 dark:divide-surface-700">
+              @for (payment of visible(); track payment.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-emphasis"
+                    [attr.aria-label]="
+                      'Edit ' + payment.golfer_name + ', ' + statusTag(payment).value
+                    "
+                    (click)="editing.set(payment)"
+                  >
+                    <span class="min-w-0 flex-1">
+                      <span class="block truncate font-medium">{{ payment.golfer_name }}</span>
+                      <span class="block truncate text-sm text-muted-color">{{
+                        subtitle(payment)
+                      }}</span>
+                    </span>
+                    <p-tag
+                      [value]="statusTag(payment).value"
+                      [severity]="statusTag(payment).severity"
+                    />
+                    <i class="pi pi-chevron-right text-xs text-muted-color" aria-hidden="true"></i>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+    </app-panel>
+  </app-dashboard-column>
+</app-dashboard>
+
+<app-payment-edit-dialog
+  [payment]="editing()"
+  [saving]="saving()"
+  (save)="save($event)"
+  (closed)="editing.set(null)"
+/>
+<app-email-unpaid-dialog
+  [visible]="emailOpen()"
+  [golfers]="unpaid()"
+  (send)="sendReminder()"
+  (closed)="emailOpen.set(false)"
+/>
