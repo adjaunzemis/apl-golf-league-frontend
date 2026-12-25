@@ -50,12 +50,6 @@ export class HeaderComponent {
             visible: true,
             route: '/golfer-search',
           },
-          {
-            label: 'Courses',
-            icon: 'pi pi-home',
-            visible: user?.is_admin,
-            route: '/courses',
-          },
         ],
       },
       {
@@ -150,12 +144,6 @@ export class HeaderComponent {
             icon: 'pi pi-venus',
             visible: user?.is_admin,
             route: '/golfer/qualifying',
-          },
-          {
-            label: 'Add Course',
-            icon: 'pi pi-plus',
-            visible: user?.is_admin,
-            route: '/courses/edit',
           },
           {
             label: 'Treasury',
