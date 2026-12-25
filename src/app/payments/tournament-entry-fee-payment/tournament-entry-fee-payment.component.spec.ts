@@ -44,7 +44,7 @@ describe('TournamentEntryFeePaymentComponent', () => {
     non_members_entry_fee: 60,
   } as TournamentInfo;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     paypal = installFakePayPal();
     golfers = fakeRequestState();
     tournaments = fakeRequestState({ loading: false });
@@ -81,6 +81,7 @@ describe('TournamentEntryFeePaymentComponent', () => {
         { provide: NotificationService, useValue: notifications },
         { provide: DynamicDialogRef, useValue: dialogRef },
         { provide: DynamicDialogConfig, useValue: {} },
+        paypal.sdkProvider,
       ],
     });
     fixture = TestBed.createComponent(TournamentEntryFeePaymentComponent);
@@ -92,9 +93,31 @@ describe('TournamentEntryFeePaymentComponent', () => {
       { id: 2, name: 'Bob', affiliation: GolferAffiliation.NON_APL_EMPLOYEE },
     ]);
     tournaments.respond([scramble]);
+    await paypal.rendered();
   });
 
   afterEach(() => paypal.uninstall());
+
+  describe('PayPal SDK', () => {
+    it("says PayPal couldn't load, and Retry renders the buttons", async () => {
+      paypal.sdkProvider.useValue.load.mockRejectedValueOnce(new Error('blocked'));
+      paypal.render.mockClear();
+
+      component.renderPayPalButtons();
+      await vi.waitFor(() => expect(component.paypalUnavailable()).toBe(true));
+      fixture.detectChanges();
+
+      const error = fixture.nativeElement.querySelector('app-section-error');
+      expect(error.textContent).toContain("PayPal couldn't load");
+      expect(paypal.render).not.toHaveBeenCalled();
+
+      error.querySelector('button').click();
+      await paypal.rendered();
+      fixture.detectChanges();
+      expect(component.paypalUnavailable()).toBe(false);
+      expect(fixture.nativeElement.querySelector('app-section-error')).toBeNull();
+    });
+  });
 
   const row = (i: number) => component.getGolferPaymentsArray().at(i);
   const chooseTournament = () =>

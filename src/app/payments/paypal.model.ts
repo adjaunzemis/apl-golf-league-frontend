@@ -1,6 +1,6 @@
 /**
  * Minimal types for the parts of the PayPal JavaScript SDK (Buttons) that the payment dialogs use.
- * The SDK is loaded from a <script> tag in index.html and exposes a global `paypal`.
+ * `PayPalSdkService` loads the SDK, with the client id from the API, and it exposes a global `paypal`.
  * Reference: https://developer.paypal.com/sdk/js/reference/
  */
 
@@ -55,4 +55,11 @@ export interface PayPalButtonsConfig {
 
 export interface PayPalNamespace {
   Buttons(config: PayPalButtonsConfig): { render(container: HTMLElement | string): Promise<void> };
+}
+
+/** `GET /payments/paypal/config`: what loading the SDK needs, for this API's PayPal app. */
+export interface PayPalConfig {
+  client_id: string;
+  environment: 'sandbox' | 'live';
+  currency: string;
 }
