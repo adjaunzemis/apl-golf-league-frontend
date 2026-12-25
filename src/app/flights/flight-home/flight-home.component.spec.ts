@@ -7,6 +7,9 @@ import { FlightHomeComponent } from './flight-home.component';
 import { FlightsService } from '../flights.service';
 import { AuthService } from 'src/app/auth/auth.service';
 import { MatchesService } from 'src/app/matches/matches.service';
+import { HighlightsService } from 'src/app/highlights/highlights.service';
+import { Highlight } from 'src/app/shared/highlight.model';
+import { NotificationService } from 'src/app/notifications/notification.service';
 import {
   FlightInfo,
   FlightStandings,
@@ -17,6 +20,7 @@ import { User } from 'src/app/shared/user.model';
 import {
   FakeRequestState,
   fakeRequestState,
+  mockNotificationService,
   stubResizeObserver,
 } from 'src/app/testing/component-testing';
 
@@ -31,6 +35,8 @@ describe('FlightHomeComponent', () => {
   let states: Record<string, FakeRequestState<unknown>>;
   let service: Record<string, ReturnType<typeof vi.fn>>;
   let getMatch: ReturnType<typeof vi.fn>;
+  let highlights: FakeRequestState<Highlight[]>;
+  let getHighlights: ReturnType<typeof vi.fn>;
   const user = signal<User | null>(null);
 
   const info = (name: string) =>
@@ -75,6 +81,8 @@ describe('FlightHomeComponent', () => {
       provided[name.charAt(0).toLowerCase() + name.slice(1)] = state.state;
     }
     getMatch = vi.fn();
+    highlights = fakeRequestState<Highlight[]>();
+    getHighlights = vi.fn(() => highlights.start());
 
     TestBed.configureTestingModule({
       imports: [FlightHomeComponent],
@@ -90,6 +98,11 @@ describe('FlightHomeComponent', () => {
         { provide: FlightsService, useValue: { ...service, ...provided } },
         { provide: AuthService, useValue: { user } },
         { provide: MatchesService, useValue: { match: fakeRequestState().state, getMatch } },
+        {
+          provide: HighlightsService,
+          useValue: { highlights: highlights.state, getHighlights, refresh: vi.fn() },
+        },
+        { provide: NotificationService, useValue: mockNotificationService() },
       ],
     });
     fixture = TestBed.createComponent(FlightHomeComponent);
@@ -223,5 +236,25 @@ describe('FlightHomeComponent', () => {
     user.set({ edit_flights: true } as User);
     render();
     expect(el.querySelector('[aria-label="Edit flight"]')).not.toBeNull();
+  });
+
+  it("loads the flight's highlights, hidden ones too for its officers", () => {
+    expect(getHighlights).toHaveBeenLastCalledWith({ flight_id: 4 });
+    expect(busy('Loading highlights')).not.toBeNull();
+    highlights.respond([]);
+    render();
+    expect(el.textContent).toContain('No highlights yet');
+    expect(el.textContent).not.toContain('Manage');
+
+    user.set({ edit_flights: true } as User);
+    render();
+    expect(getHighlights).toHaveBeenLastCalledWith({ flight_id: 4, include_hidden: true });
+    expect(el.textContent).toContain('Manage');
+
+    // Another tab doesn't reload them
+    getHighlights.mockClear();
+    params$.next({ id: '4', tab: 'standings' });
+    render();
+    expect(getHighlights).not.toHaveBeenCalled();
   });
 });

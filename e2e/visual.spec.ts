@@ -63,6 +63,19 @@ test.describe('public pages', () => {
     await expect(page).toHaveScreenshot('flight-full-season.png', { fullPage: true });
   });
 
+  test('flight highlights', async ({ page, isMobile }) => {
+    // Phones show them under the standings
+    await page.goto('/flight?id=1&tab=standings');
+    await settle(page);
+    if (isMobile) {
+      await expect(page).toHaveScreenshot('flight-standings-tab.png', { fullPage: true });
+    }
+    await page.getByRole('button', { name: 'See all' }).click();
+    await expect(page.getByRole('complementary')).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot('flight-highlights.png');
+  });
+
   test('flight scorecard drawer', async ({ page }) => {
     await page.goto('/flight?id=1');
     await settle(page);
@@ -329,6 +342,20 @@ test.describe('admin menu', () => {
     await page.getByText('Season setup').scrollIntoViewIfNeeded();
     await expect(page.getByText('Season setup')).toBeVisible();
     await expect(page).toHaveScreenshot('header-admin-menu.png');
+  });
+});
+
+test.describe('highlights for officers', () => {
+  test.use({ loggedIn: true });
+
+  test('flight highlights dialog', async ({ page }) => {
+    await page.goto('/flight?id=1&tab=standings');
+    await settle(page);
+    await page.getByRole('button', { name: 'Manage' }).click();
+    await expect(page.getByRole('dialog', { name: 'Highlights' })).toBeVisible();
+    await page.getByLabel('Kudos').fill('Closest to the pin on 7 this week: Jamie Ortiz');
+    await settle(page);
+    await expect(page).toHaveScreenshot('flight-highlights-dialog.png');
   });
 });
 

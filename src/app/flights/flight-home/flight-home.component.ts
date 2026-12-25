@@ -28,6 +28,8 @@ import { PopoverButtonComponent } from 'src/app/shared/popover-button/popover-bu
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 import { isSignupOpen } from 'src/app/shared/signup-window';
 import { flightSchedule } from 'src/app/league-home/league-home';
+import { HighlightQuery, HighlightScope } from 'src/app/shared/highlight.model';
+import { HighlightsPanelComponent } from 'src/app/shared/highlights/highlights-panel.component';
 import { FlightsService } from '../flights.service';
 import { FlightMatchesComponent, MatchesView } from './flight-matches/flight-matches.component';
 import { PlayoffBracketComponent } from './playoff-bracket/playoff-bracket.component';
@@ -67,6 +69,7 @@ import { MatchScorecardDrawerComponent } from './match-scorecard-drawer/match-sc
     FlightSubstitutesComponent,
     MatchScorecardDrawerComponent,
     PlayoffBracketComponent,
+    HighlightsPanelComponent,
   ],
 })
 export class FlightHomeComponent {
@@ -160,6 +163,18 @@ export class FlightHomeComponent {
   readonly canEdit = computed(() => {
     const user = this.authService.user();
     return !!(user?.is_admin || user?.edit_flights);
+  });
+
+  /** The flight's highlights (#479), and what an officer's kudos are about. */
+  readonly highlightsQuery = computed<HighlightQuery | undefined>(() => {
+    const id = this.flightId();
+    return id ? { flight_id: id } : undefined;
+  });
+  readonly highlightsScope = computed<HighlightScope | undefined>(() => {
+    const info = this.info.value();
+    return info && info.id === this.flightId()
+      ? { year: info.year, flight_id: info.id }
+      : undefined;
   });
 
   /** Everyone on a team, for "Email flight"; empty when nobody has an address (#400). */

@@ -6,6 +6,7 @@
  * call (see test.ts).
  */
 import type { APIInfo } from '../../src/app/shared/api.model';
+import { findHighlights } from './highlights';
 import { largeLeagueRoutes } from './large-league';
 import * as league from './league';
 import type { MatchPreviewInput, TournamentInput } from '../../src/app/shared/match.model';
@@ -48,6 +49,7 @@ export const apiRoutes: ApiRoute[] = [
   get(/^$/, () => apiInfo),
   get(/^seasons\/$/, () => league.seasons),
   get(/^officers\/$/, () => league.officers),
+  get(/^highlights\/$/, (_, q) => findHighlights(q)),
 
   get(/^courses\/$/, () => [league.course]),
   get(/^courses\/(\d+)$/, () => league.course),
