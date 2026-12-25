@@ -187,11 +187,4 @@ describe('QualifyingRoundEntryComponent', () => {
       expect(component.preview()).toBe(preview);
     });
   });
-
-  it('formats a hole score relative to par', () => {
-    expect(component.formatScore(5, 4)).toBe('5 (+1)');
-    expect(component.formatScore(4, 4)).toBe('4 (E)');
-    expect(component.formatScore(3, 4)).toBe('3 (-1)');
-    expect(component.formatScore(0, 4)).toBe('0');
-  });
 });

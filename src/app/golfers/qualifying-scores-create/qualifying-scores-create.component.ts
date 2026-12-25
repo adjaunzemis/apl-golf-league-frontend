@@ -9,14 +9,10 @@ import {
 import { DecimalPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
-import { CardModule } from 'primeng/card';
 import { SelectModule } from 'primeng/select';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
-import { InputGroupModule } from 'primeng/inputgroup';
-import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
-import { MessageModule } from 'primeng/message';
-import { TabsModule } from 'primeng/tabs';
 import { DatePickerModule } from 'primeng/datepicker';
 import { InputTextModule } from 'primeng/inputtext';
 
@@ -30,6 +26,17 @@ import {
   qualifyingRoundInput,
 } from './qualifying-round-entry/qualifying-round-entry.component';
 import { SectionErrorComponent } from '../../shared/section-error/section-error.component';
+import { DashboardComponent, DashboardTab } from '../../shared/dashboard/dashboard.component';
+import { DashboardColumnComponent } from '../../shared/dashboard/dashboard-column.component';
+import { PageHeaderComponent } from '../../shared/dashboard/page-header.component';
+import { PanelComponent } from '../../shared/dashboard/panel.component';
+
+/** Phone tabs for the two rounds; the other views are one panel. */
+const ROUND_TABS: DashboardTab[] = [
+  { value: 'round-1', label: 'Round 1' },
+  { value: 'round-2', label: 'Round 2' },
+];
+const NO_TABS: DashboardTab[] = [];
 
 @Component({
   selector: 'app-qualifying-scores-create',
@@ -37,22 +44,21 @@ import { SectionErrorComponent } from '../../shared/section-error/section-error.
     DecimalPipe,
     DatePipe,
     FormsModule,
-    CardModule,
     SelectModule,
+    SelectButtonModule,
     ButtonModule,
     InputNumberModule,
-    InputGroupModule,
-    InputGroupAddonModule,
-    MessageModule,
-    TabsModule,
     DatePickerModule,
     InputTextModule,
     QualifyingRoundEntryComponent,
     SectionErrorComponent,
+    DashboardComponent,
+    DashboardColumnComponent,
+    PageHeaderComponent,
+    PanelComponent,
   ],
   templateUrl: './qualifying-scores-create.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './qualifying-scores-create.component.css',
 })
 export class QualifyingScoresCreateComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
@@ -65,11 +71,13 @@ export class QualifyingScoresCreateComponent implements OnInit {
   readonly golferOptions = computed(() => this.allGolfers.value() ?? []);
   selectedGolfer: Golfer | null = null;
 
-  qualifyingScoreType: QualifyingScoreType = QualifyingScoreType.OFFICIAL_HANDICAP_INDEX;
+  qualifyingScoreType: QualifyingScoreType = QualifyingScoreType.QUALIFYING_ROUND;
   qualifyingScoreTypeOptions = [
-    { label: 'Official Handicap Index', value: QualifyingScoreType.OFFICIAL_HANDICAP_INDEX },
-    { label: 'Qualifying Round', value: QualifyingScoreType.QUALIFYING_ROUND },
+    { label: 'Two rounds', value: QualifyingScoreType.QUALIFYING_ROUND },
+    { label: 'Official index', value: QualifyingScoreType.OFFICIAL_HANDICAP_INDEX },
   ];
+  /** While a submit is in flight. */
+  submitting = false;
 
   officialHandicapIndex: number | null = null;
   officialDatePlayed: Date | null = new Date();
@@ -106,6 +114,40 @@ export class QualifyingScoresCreateComponent implements OnInit {
     return this.round1Valid && this.round2Valid;
   }
 
+  /** A new golfer or score type shows fresh round entries, so forget the old ones' status. */
+  resetRounds(): void {
+    this.round1Data = null;
+    this.round1Valid = false;
+    this.round2Data = null;
+    this.round2Valid = false;
+  }
+
+  /** A golfer is picked who has no index yet. */
+  get canAddScores(): boolean {
+    return this.selectedGolfer !== null && !this.hasHandicap;
+  }
+
+  get tabs(): DashboardTab[] {
+    return this.canAddScores && this.qualifyingScoreType === QualifyingScoreType.QUALIFYING_ROUND
+      ? ROUND_TABS
+      : NO_TABS;
+  }
+
+  /** How far the two rounds are, next to Submit. */
+  get roundsStatus(): string {
+    if (this.isQualifyingRoundValid) return 'Both rounds complete';
+    if (this.round1Valid) return 'Round 1 complete';
+    if (this.round2Valid) return 'Round 2 complete';
+    return 'Enter both rounds';
+  }
+
+  get canSubmit(): boolean {
+    if (!this.canAddScores || this.submitting) return false;
+    return this.qualifyingScoreType === QualifyingScoreType.OFFICIAL_HANDICAP_INDEX
+      ? this.officialHandicapIndex !== null && this.officialDatePlayed !== null
+      : this.isQualifyingRoundValid;
+  }
+
   onSubmit(): void {
     if (!this.selectedGolfer) return;
 
@@ -119,6 +161,7 @@ export class QualifyingScoresCreateComponent implements OnInit {
   /** One request: the server stores the index as two half scores, dated midnight Eastern. */
   private submitOfficialHandicapIndex(): void {
     if (this.officialHandicapIndex === null || !this.selectedGolfer) return;
+    this.submitting = true;
     this.golfersService
       .postOfficialHandicapIndex({
         golfer_id: this.selectedGolfer.id,
@@ -128,7 +171,7 @@ export class QualifyingScoresCreateComponent implements OnInit {
       })
       .subscribe({
         next: () => this.onSaved(),
-        error: () => this.cdr.markForCheck(), // errorInterceptor has shown the error
+        error: () => this.onFailed(), // errorInterceptor has shown the error
       });
   }
 
@@ -143,6 +186,7 @@ export class QualifyingScoresCreateComponent implements OnInit {
       return;
 
     const golferId = this.selectedGolfer.id;
+    this.submitting = true;
     this.golfersService
       .postQualifyingRound(qualifyingRoundInput(golferId, this.round1Data))
       .subscribe({
@@ -153,7 +197,7 @@ export class QualifyingScoresCreateComponent implements OnInit {
             .subscribe({
               next: () => this.onSaved(),
               error: () => {
-                this.cdr.markForCheck();
+                this.onFailed();
                 // errorInterceptor has shown why; only this component knows the first round was saved
                 this.notificationService.showWarning(
                   'Partly saved',
@@ -163,13 +207,17 @@ export class QualifyingScoresCreateComponent implements OnInit {
               },
             });
         },
-        error: () => {
-          this.cdr.markForCheck(); // errorInterceptor has shown the error
-        },
+        error: () => this.onFailed(), // errorInterceptor has shown the error
       });
   }
 
+  private onFailed(): void {
+    this.submitting = false;
+    this.cdr.markForCheck();
+  }
+
   private onSaved(): void {
+    this.submitting = false;
     this.cdr.markForCheck();
     this.notificationService.showSuccess(
       'Success',
@@ -184,10 +232,7 @@ export class QualifyingScoresCreateComponent implements OnInit {
     this.officialHandicapIndex = null;
     this.officialDatePlayed = new Date();
     this.officialComment = '';
-    this.qualifyingScoreType = QualifyingScoreType.OFFICIAL_HANDICAP_INDEX;
-    this.round1Data = null;
-    this.round1Valid = false;
-    this.round2Data = null;
-    this.round2Valid = false;
+    this.qualifyingScoreType = QualifyingScoreType.QUALIFYING_ROUND;
+    this.resetRounds();
   }
 }

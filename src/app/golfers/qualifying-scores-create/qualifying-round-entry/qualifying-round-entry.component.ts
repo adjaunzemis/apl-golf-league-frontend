@@ -75,9 +75,11 @@ export function qualifyingRoundInput(
   ],
   templateUrl: './qualifying-round-entry.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './qualifying-round-entry.component.css',
 })
 export class QualifyingRoundEntryComponent implements OnInit {
+  /** A score cut to the most allowed on the hole. */
+  protected readonly ADJUSTED = 'font-semibold text-orange-700 dark:text-orange-400';
+
   private cdr = inject(ChangeDetectorRef);
   private golfersService = inject(GolfersService);
   readonly instanceId = input('round-1');
@@ -98,8 +100,8 @@ export class QualifyingRoundEntryComponent implements OnInit {
   roundForm: FormGroup;
 
   genderOptions = [
-    { label: "Men's", value: 'MENS' },
-    { label: "Ladies'", value: 'LADIES' },
+    { label: 'Men', value: 'MENS' },
+    { label: 'Ladies', value: 'LADIES' },
   ];
 
   constructor() {
@@ -183,6 +185,13 @@ export class QualifyingRoundEntryComponent implements OnInit {
     return holes.reduce((sum, h) => sum + (h.score || 0), 0);
   }
 
+  /** "Total 51, adjusted 50" above the narrow hole grid; the adjusted score once it's scored. */
+  get totalLine(): string {
+    const total = `Total ${this.totalScore || '–'}`;
+    const preview = this.preview();
+    return preview ? `${total}, adjusted ${preview.adjusted_gross_score}` : total;
+  }
+
   /** The server's scoring of hole `index`, once the round is complete. */
   previewHole(index: number): QualifyingHolePreview | undefined {
     return this.preview()?.holes[index];
@@ -191,14 +200,6 @@ export class QualifyingRoundEntryComponent implements OnInit {
   get isTotalAdjusted(): boolean {
     const preview = this.preview();
     return !!preview && preview.adjusted_gross_score < preview.gross_score;
-  }
-
-  formatScore(score: number, par: number): string {
-    if (!score) return '0';
-    if (!par) return score.toString();
-    const diff = score - par;
-    const diffStr = diff === 0 ? 'E' : diff > 0 ? `+${diff}` : `${diff}`;
-    return `${score} (${diffStr})`;
   }
 
   isAdjusted(index: number): boolean {

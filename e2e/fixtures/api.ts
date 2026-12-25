@@ -10,6 +10,8 @@ import { largeLeagueRoutes } from './large-league';
 import * as league from './league';
 import type { MatchPreviewInput, TournamentInput } from '../../src/app/shared/match.model';
 import { matchPreview } from './match-preview';
+import type { QualifyingRoundInput } from '../../src/app/shared/qualifying-score.model';
+import { qualifyingPreview } from './qualifying';
 import { teamScorecard, teamTrackRounds, tournamentPreview } from './tournament-scoring';
 
 /** The tests' "now": week 7 of the flight, a week after the tournament. */
@@ -96,6 +98,10 @@ export const apiRoutes: ApiRoute[] = [
   ),
   get(/^tournaments\/(\d+)$/, (m) =>
     +m[1] === 2 ? league.scrambleTournamentData : league.tournamentData,
+  ),
+
+  post(/^handicaps\/qualifying-score\/preview$/, (_, __, body) =>
+    qualifyingPreview(body as QualifyingRoundInput),
   ),
 
   get(/^payments\/dues\/amounts$/, () => league.leagueDues),
