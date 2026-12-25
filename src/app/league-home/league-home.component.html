@@ -111,7 +111,13 @@
             </div>
           </div>
           @if (nextSignupOpen()) {
-            <a pButton class="m-0" routerLink="/tournament-signup">
+            <a
+              pButton
+              class="m-0"
+              routerLink="/signups"
+              [queryParams]="{ tournament: next.id }"
+              [attr.aria-label]="'Sign up for ' + next.name"
+            >
               <span pButtonLabel>Sign up</span>
             </a>
           }

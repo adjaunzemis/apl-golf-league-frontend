@@ -83,7 +83,8 @@ import { byDate, TOURNAMENT_STATUS, tournamentStatus } from './league-home';
                 @if (row.signupOpen) {
                   <a
                     class="text-primary hover:underline"
-                    routerLink="/tournament-signup"
+                    routerLink="/signups"
+                    [queryParams]="{ tournament: row.tournament.id }"
                     [attr.aria-label]="'Sign up for ' + row.tournament.name"
                   >
                     Sign up
