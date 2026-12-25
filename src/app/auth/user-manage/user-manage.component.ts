@@ -8,10 +8,8 @@ import {
   ValidationErrors,
   ValidatorFn,
 } from '@angular/forms';
-import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { FloatLabel } from 'primeng/floatlabel';
 import { PasswordModule } from 'primeng/password';
 
 import { AuthService } from '../auth.service';
@@ -19,14 +17,7 @@ import { NotificationService } from 'src/app/notifications/notification.service'
 
 @Component({
   selector: 'app-user-manage',
-  imports: [
-    ReactiveFormsModule,
-    CardModule,
-    ButtonModule,
-    InputTextModule,
-    FloatLabel,
-    PasswordModule,
-  ],
+  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, PasswordModule],
   templateUrl: './user-manage.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

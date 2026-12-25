@@ -24,6 +24,10 @@ test.describe('public pages', () => {
     await expectPage(page, '/auth/login', 'login');
   });
 
+  test('maintenance', async ({ page }) => {
+    await expectPage(page, '/maintenance', 'maintenance');
+  });
+
   test('golfer search', async ({ page }) => {
     await expectPage(page, '/golfer-search', 'golfer-search');
   });
@@ -276,6 +280,10 @@ test.describe('logged-in pages', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
     await settle(page);
     await expect(page).toHaveScreenshot('payment-records-edit.png');
+  });
+
+  test('change a password', async ({ page }) => {
+    await expectPage(page, '/auth/manage', 'change-password');
   });
 
   test('season setup', async ({ page }) => {

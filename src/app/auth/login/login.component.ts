@@ -1,10 +1,8 @@
 import { Component, inject, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 
 import { FormGroup, ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
-import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { FloatLabel } from 'primeng/floatlabel';
 
 import { AuthService } from '../auth.service';
 import { NotificationService } from 'src/app/notifications/notification.service';
@@ -13,7 +11,7 @@ import { NotificationService } from 'src/app/notifications/notification.service'
   selector: 'app-login',
   templateUrl: './login.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, CardModule, ButtonModule, InputTextModule, FloatLabel],
+  imports: [ReactiveFormsModule, ButtonModule, InputTextModule],
 })
 export class LoginComponent {
   private cdr = inject(ChangeDetectorRef);
