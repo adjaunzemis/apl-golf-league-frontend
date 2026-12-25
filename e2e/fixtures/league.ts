@@ -159,7 +159,10 @@ export const golfers: Golfer[] = golferSeeds.map((g) => ({
   email: email(g.name),
   phone: `555-01${String(g.id).padStart(2, '0')}`,
   handicap_index: g.handicap,
-  handicap_index_updated: 0,
+  // Most updated this week; every fifth golfer last season
+  handicap_index_updated: Date.parse(
+    g.id % 5 ? '2026-06-11T12:00:00-04:00' : '2025-09-18T12:00:00-04:00',
+  ),
 }));
 
 const seed = (id: number) => golferSeeds.find((g) => g.id === id)!;

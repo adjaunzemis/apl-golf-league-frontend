@@ -1,77 +1,120 @@
-<div class="flex flex-0 flex-col justify-center gap-4 p-4 xl:flex-row">
-  <p-card class="flex flex-col items-center p-4">
-    <div class="mb-2 flex flex-col px-4 pt-4 sm:flex-row sm:items-center">
-      <span class="text-2xl font-semibold">Golfers</span>
-      <div class="mx-auto"></div>
-      <input
-        pInputText
-        type="text"
-        (input)="dt.filterGlobal(getTarget($event.target).value, 'contains')"
-        placeholder="Search by name"
-      />
-    </div>
+<app-dashboard>
+  <app-page-header title="Golfers">
+    <button pButton pageActions type="button" class="m-0" (click)="registerGolfer()">
+      <span pButtonLabel>Register new golfer</span>
+    </button>
+  </app-page-header>
 
-    <p-table
-      #dt
-      [value]="golfers()"
-      dataKey="id"
-      [globalFilterFields]="['name', 'affiliation']"
-      sortField="name"
-      stripedRows
-      [rows]="25"
-      [rowsPerPageOptions]="[25, 50, 100]"
-      [paginator]="true"
-      [tableStyle]="{ 'min-width': '50rem' }"
-      [loading]="allGolfers.loading() && golfers().length > 0"
-      selectionMode="single"
-      (onRowSelect)="onRowSelect($event)"
-    >
-      <ng-template #header>
-        <tr>
-          <th pSortableColumn="name" style="width: 40%">Name <p-sorticon field="name" /></th>
-          <th pSortableColumn="affiliation" style="width: 30%">
-            Affiliation <p-sorticon field="affiliation" />
-          </th>
-          <th pSortableColumn="handicap_index" style="width: 20%">
-            Handicap <p-sorticon field="handicap_index" />
-          </th>
-          <th style="width: 10%"></th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-golfer>
-        <tr [pSelectableRow]="golfer">
-          <td>{{ golfer.name }}</td>
-          <td>
-            @if (golfer.affiliation) {
-              <p-tag
-                [value]="golfer.affiliation"
-                [severity]="getAffiliationColor(golfer.affiliation)"
-              />
-            }
-          </td>
-          <td>{{ golfer.handicap_index }}</td>
-          <td>
-            @if (golfer.email) {
-              <a class="p-button" href="mailto:{{ golfer.email | lowercase }}">
-                <span class="pi pi-send"></span>
-              </a>
-            }
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr>
-          <td colspan="4">
-            @if (allGolfers.error() && !allGolfers.value()) {
-              <app-section-error message="Couldn't load golfers" (retry)="allGolfers.retry()" />
-            } @else if (!allGolfers.value()) {
-              <app-table-skeleton [rows]="10" [cols]="4" [header]="false" label="Loading golfers" />
-            } @else {
-              <div class="p-4 text-center">No golfers found.</div>
-            }
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
-  </p-card>
-</div>
+  <app-dashboard-column class="mx-auto w-full max-w-5xl">
+    <app-panel [title]="listTitle()" fill>
+      <div panelActions class="flex flex-wrap items-center gap-2">
+        <input
+          pInputText
+          type="search"
+          class="w-44 @md:w-56"
+          placeholder="Search by name"
+          aria-label="Search by name"
+          [ngModel]="search()"
+          (ngModelChange)="setSearch($event)"
+        />
+        <p-select
+          ariaLabel="Affiliation"
+          [options]="affiliations"
+          optionLabel="label"
+          optionValue="value"
+          [showClear]="true"
+          placeholder="All affiliations"
+          [ngModel]="affiliation()"
+          (ngModelChange)="setAffiliation($event)"
+        />
+      </div>
+
+      <div class="@container">
+        <p-table
+          [dt]="compactTable"
+          [value]="golfers() ?? []"
+          dataKey="id"
+          sortField="name"
+          [sortOrder]="1"
+          [loading]="allGolfers.loading() && !!golfers()?.length"
+        >
+          <ng-template #header>
+            <tr class="sticky top-0 z-1 text-[0.8125rem] font-medium">
+              <th pSortableColumn="name">Golfer <p-sorticon class="ml-1" field="name" /></th>
+              <th class="hidden @md:table-cell" pSortableColumn="affiliation">
+                Affiliation <p-sorticon class="ml-1" field="affiliation" />
+              </th>
+              <th class="text-right" pSortableColumn="handicap_index">
+                <span aria-hidden="true">Index</span><span class="sr-only">Handicap index</span>
+                <p-sorticon class="ml-1" field="handicap_index" />
+              </th>
+              <th class="hidden text-right @xl:table-cell" pSortableColumn="handicap_index_updated">
+                Updated <p-sorticon class="ml-1" field="handicap_index_updated" />
+              </th>
+              <th class="w-12"><span class="sr-only">Email</span></th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-golfer>
+            <tr
+              class="cursor-pointer hover:bg-emphasis pointer-coarse:h-11"
+              (click)="clickRowLink($event)"
+            >
+              <td>
+                <a
+                  data-row-link
+                  class="text-primary hover:underline"
+                  routerLink="/golfer"
+                  [queryParams]="{ id: golfer.id }"
+                  >{{ golfer.name }}</a
+                >
+                <div class="text-xs text-muted-color @md:hidden">{{ golfer.affiliation }}</div>
+              </td>
+              <td class="hidden @md:table-cell">{{ golfer.affiliation }}</td>
+              <td class="text-right tabular-nums">
+                {{ (golfer.handicap_index | number: '1.1-1') ?? '–' }}
+              </td>
+              <td class="hidden text-right whitespace-nowrap @xl:table-cell">
+                {{
+                  golfer.handicap_index_updated
+                    ? (golfer.handicap_index_updated | date: 'MMM d, y')
+                    : '–'
+                }}
+              </td>
+              <td class="text-right">
+                @if (golfer.email) {
+                  <a
+                    class="inline-flex size-8 items-center justify-center rounded-md text-muted-color hover:bg-emphasis hover:text-primary"
+                    [href]="'mailto:' + (golfer.email | lowercase)"
+                    [attr.aria-label]="'Email ' + golfer.name"
+                  >
+                    <i class="pi pi-envelope" aria-hidden="true"></i>
+                  </a>
+                }
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="5">
+                @if (allGolfers.error() && !allGolfers.value()) {
+                  <app-section-error message="Couldn't load golfers" (retry)="allGolfers.retry()" />
+                } @else if (!allGolfers.value()) {
+                  <app-table-skeleton
+                    [rows]="12"
+                    [cols]="4"
+                    [header]="false"
+                    label="Loading golfers"
+                  />
+                } @else if (allGolfers.value()?.length) {
+                  <div class="p-4 text-center text-muted-color">No golfers match the search</div>
+                } @else {
+                  <div class="p-4 text-center text-muted-color">No golfers found.</div>
+                }
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </app-panel>
+  </app-dashboard-column>
+</app-dashboard>

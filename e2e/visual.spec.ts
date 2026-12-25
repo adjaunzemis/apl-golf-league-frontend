@@ -106,6 +106,20 @@ test.describe('public pages', () => {
     }
   });
 
+  test('golfer list filters survive opening a golfer and going back', async ({ page }) => {
+    await page.goto('/golfer-search');
+    await settle(page);
+    await page.getByRole('searchbox', { name: 'Search by name' }).fill('al');
+    await expect(page).toHaveURL(/[?&]q=al/);
+    const first = page.locator('tbody a[data-row-link]').first();
+    const name = await first.textContent();
+    await first.click();
+    await expect(page).toHaveURL(/\/golfer\?id=/);
+    await page.goBack();
+    await expect(page.getByRole('searchbox', { name: 'Search by name' })).toHaveValue('al');
+    await expect(page.locator('tbody a[data-row-link]').first()).toHaveText(name!);
+  });
+
   test('team home', async ({ page }) => {
     await expectPage(page, '/flight-team?id=1', 'team-home');
   });
