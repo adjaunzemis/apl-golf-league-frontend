@@ -1,383 +1,267 @@
-<div class="flex justify-center p-4">
-  <p-card
-    [header]="isEditMode() ? 'Edit Tournament' : 'Create New Tournament'"
-    [style]="{ width: '100%', maxWidth: '900px' }"
+<form
+  [formGroup]="tournamentForm"
+  (ngSubmit)="onSubmit()"
+  class="flex flex-col gap-3 p-3"
+  novalidate
+>
+  <app-page-header
+    [title]="
+      isEditMode() ? 'Edit ' + (tournamentData.value()?.name ?? 'tournament') : 'New tournament'
+    "
   >
-    @if (isEditMode() && tournamentData.error()) {
-      <app-section-error message="Couldn't load this tournament" (retry)="tournamentData.retry()" />
-    }
-    <form [formGroup]="tournamentForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <!-- Name -->
-        <div class="flex flex-col gap-2">
-          <label for="name" class="font-semibold">Tournament Name</label>
-          <input pInputText id="name" formControlName="name" placeholder="e.g. Spring Classic" />
-          @if (tournamentForm.get('name')?.touched && tournamentForm.get('name')?.invalid) {
-            <p-message severity="error">Name is required</p-message>
-          }
-        </div>
+    <ng-container pageActions>
+      <span class="text-sm text-red-600 max-lg:hidden dark:text-red-400" role="status">{{
+        fixCount()
+      }}</span>
+      <p-button
+        class="max-lg:hidden"
+        label="Cancel"
+        severity="secondary"
+        type="button"
+        (onClick)="cancel()"
+      />
+      <p-button
+        class="max-lg:hidden"
+        [label]="isEditMode() ? 'Save changes' : 'Create tournament'"
+        [loading]="isLoading()"
+        type="submit"
+      />
+    </ng-container>
+  </app-page-header>
 
-        <!-- Year -->
-        <div class="flex flex-col gap-2">
-          <label for="year" class="font-semibold">Year</label>
-          <p-inputnumber inputId="year" formControlName="year" [useGrouping]="false" />
-          @if (tournamentForm.get('year')?.touched && tournamentForm.get('year')?.invalid) {
-            <p-message severity="error">Year is required</p-message>
-          }
-        </div>
+  @if (isEditMode() && tournamentData.error()) {
+    <app-section-error message="Couldn't load this tournament" (retry)="tournamentData.retry()" />
+  }
 
-        <!-- Course -->
-        <div class="flex flex-col gap-2">
-          <label for="course" class="font-semibold">Course</label>
-          <p-select
-            ariaLabel="Course"
-            id="course"
-            [options]="courses()"
-            [loading]="courseList.loading()"
-            formControlName="course_id"
-            optionLabel="name"
-            optionValue="id"
-            placeholder="Select a Course"
-            class="w-full"
-          />
-          @if (
-            tournamentForm.get('course_id')?.touched && tournamentForm.get('course_id')?.invalid
-          ) {
-            <p-message severity="error">Course is required</p-message>
-          }
-          @if (courseList.error() && !courseList.value()) {
-            <app-section-error message="Couldn't load courses" (retry)="courseList.retry()" />
-          }
-          @if (courseDetails.error()) {
-            <app-section-error
-              message="Couldn't load this course's tees"
-              (retry)="courseDetails.retry()"
+  <div class="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
+    <div class="flex flex-col gap-3">
+      <app-form-section
+        title="Tournament"
+        [summary]="summary('tournament')"
+        [invalid]="invalid(['name', 'year', 'course_id', 'logo_url'])"
+        [reveal]="submitted()"
+        [startOpen]="!isEditMode()"
+      >
+        <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-3">
+          <div class="flex flex-col gap-1 sm:col-span-2">
+            <label class="text-sm font-medium" for="name">Name</label>
+            <input
+              pInputText
+              id="name"
+              formControlName="name"
+              placeholder="e.g. Spring Classic"
+              aria-describedby="name-error"
+              [attr.aria-invalid]="shows('name')"
             />
-          }
-        </div>
-
-        <!-- Tournament Date -->
-        <div class="flex flex-col gap-2">
-          <label for="date" class="font-semibold">Tournament Date</label>
-          <p-datepicker
-            inputId="date"
-            formControlName="date"
-            [showIcon]="true"
-            [showTime]="true"
-            hourFormat="12"
-            appendTo="body"
-          />
-          @if (tournamentForm.get('date')?.touched && tournamentForm.get('date')?.invalid) {
-            <p-message severity="error">Tournament date is required</p-message>
-          }
-          @for (warning of dateWarnings(); track warning) {
-            <p-message severity="warn">{{ warning }}</p-message>
-          }
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <!-- Signup Start Date -->
-        <div class="flex flex-col gap-2">
-          <label for="signup_start_date" class="font-semibold">Signup Start Date</label>
-          <p-datepicker
-            inputId="signup_start_date"
-            formControlName="signup_start_date"
-            [showIcon]="true"
-            [showTime]="true"
-            hourFormat="12"
-            appendTo="body"
-          />
-          @if (
-            tournamentForm.get('signup_start_date')?.touched &&
-            tournamentForm.get('signup_start_date')?.invalid
-          ) {
-            <p-message severity="error">Signup start date is required</p-message>
-          }
-        </div>
-
-        <!-- Signup Stop Date -->
-        <div class="flex flex-col gap-2">
-          <label for="signup_stop_date" class="font-semibold">Signup Stop Date</label>
-          <p-datepicker
-            inputId="signup_stop_date"
-            formControlName="signup_stop_date"
-            [showIcon]="true"
-            [showTime]="true"
-            hourFormat="12"
-            appendTo="body"
-          />
-          @if (
-            tournamentForm.get('signup_stop_date')?.touched &&
-            tournamentForm.get('signup_stop_date')?.invalid
-          ) {
-            <p-message severity="error">Signup stop date is required</p-message>
-          }
-          @if (showSignupWindowError()) {
-            <p-message severity="error"
-              >Signup stop date must be on or after the signup start date</p-message
-            >
-          }
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <!-- Members Fee -->
-        <div class="flex flex-col gap-2">
-          <label for="members_entry_fee" class="font-semibold">Members Fee ($)</label>
-          <p-inputnumber
-            inputId="members_entry_fee"
-            formControlName="members_entry_fee"
-            mode="currency"
-            currency="USD"
-            locale="en-US"
-          />
-        </div>
-
-        <!-- Non-Members Fee -->
-        <div class="flex flex-col gap-2">
-          <label for="non_members_entry_fee" class="font-semibold">Non-Members Fee ($)</label>
-          <p-inputnumber
-            inputId="non_members_entry_fee"
-            formControlName="non_members_entry_fee"
-            mode="currency"
-            currency="USD"
-            locale="en-US"
-          />
-        </div>
-
-        <!-- Bestball -->
-        <div class="flex flex-col gap-2">
-          <label for="bestball" class="font-semibold">Best Ball Count</label>
-          <p-inputnumber inputId="bestball" formControlName="bestball" [min]="0" [max]="4" />
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <!-- Secretary Name -->
-        <div class="flex flex-col gap-2">
-          <label for="secretary" class="font-semibold">Secretary Name</label>
-          <input pInputText id="secretary" formControlName="secretary" />
-          @if (
-            tournamentForm.get('secretary')?.touched && tournamentForm.get('secretary')?.invalid
-          ) {
-            <p-message severity="error">Secretary name is required</p-message>
-          }
-        </div>
-
-        <!-- Secretary Email -->
-        <div class="flex flex-col gap-2">
-          <label for="secretary_email" class="font-semibold">Secretary Email</label>
-          <input pInputText id="secretary_email" formControlName="secretary_email" />
-          @if (
-            tournamentForm.get('secretary_email')?.touched &&
-            tournamentForm.get('secretary_email')?.invalid
-          ) {
-            <p-message severity="error">Valid email is required</p-message>
-          }
-        </div>
-
-        <!-- Logo URL -->
-        <div class="flex flex-col gap-2">
-          <label for="logo_url" class="font-semibold">Logo URL</label>
-          <input pInputText id="logo_url" formControlName="logo_url" />
-        </div>
-      </div>
-
-      <!-- Format Toggles -->
-      <div class="mt-4 border-t pt-4">
-        <h3 class="mb-4 text-xl font-bold">Tournament Format</h3>
-        <div class="flex flex-wrap gap-4">
-          <div class="flex items-center gap-2">
-            <p-togglebutton
-              formControlName="shotgun"
-              onLabel="Shotgun"
-              offLabel="Not Shotgun"
-              onIcon="pi pi-check"
-              offIcon="pi pi-times"
-              class="w-40"
-            />
+            <app-field-error id="name-error" message="Name is required" [show]="shows('name')" />
           </div>
-          <div class="flex items-center gap-2">
-            <p-togglebutton
-              formControlName="strokeplay"
-              onLabel="Strokeplay"
-              offLabel="Not Strokeplay"
-              onIcon="pi pi-check"
-              offIcon="pi pi-times"
-              class="w-40"
-            />
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium" for="year">Year</label>
+            <p-inputnumber inputId="year" formControlName="year" [useGrouping]="false" />
+            <app-field-error id="year-error" message="Year is required" [show]="shows('year')" />
           </div>
-          <div class="flex items-center gap-2">
-            <p-togglebutton
-              formControlName="scramble"
-              onLabel="Scramble"
-              offLabel="Not Scramble"
-              onIcon="pi pi-check"
-              offIcon="pi pi-times"
-              class="w-40"
+          <div class="flex flex-col gap-1 sm:col-span-3">
+            <label class="text-sm font-medium" for="course">Course</label>
+            <p-select
+              inputId="course"
+              ariaLabel="Course"
+              [options]="courses()"
+              [loading]="courseList.loading()"
+              formControlName="course_id"
+              optionLabel="name"
+              optionValue="id"
+              placeholder="Choose a course"
+              [filter]="true"
+              filterBy="name"
+              appendTo="body"
             />
-          </div>
-          <div class="flex items-center gap-2">
-            <p-togglebutton
-              formControlName="shamble"
-              onLabel="Shamble"
-              offLabel="Not Shamble"
-              onIcon="pi pi-check"
-              offIcon="pi pi-times"
-              class="w-40"
+            <app-field-error
+              id="course-error"
+              message="Course is required"
+              [show]="shows('course_id')"
             />
+            @if (courseList.error() && !courseList.value()) {
+              <app-section-error message="Couldn't load courses" (retry)="courseList.retry()" />
+            }
+            @if (courseDetails.error()) {
+              <app-section-error
+                message="Couldn't load this course's tees"
+                (retry)="courseDetails.retry()"
+              />
+            }
           </div>
-          <div class="flex items-center gap-2">
-            <p-togglebutton
-              formControlName="individual"
-              onLabel="Individual"
-              offLabel="Not Individual"
-              onIcon="pi pi-check"
-              offIcon="pi pi-times"
-              class="w-40"
+          <div class="flex flex-col gap-1 sm:col-span-3">
+            <label class="text-sm font-medium" for="logo_url">Logo</label>
+            <input
+              pInputText
+              id="logo_url"
+              formControlName="logo_url"
+              aria-describedby="logo-error"
             />
-          </div>
-          <div class="flex items-center gap-2">
-            <p-togglebutton
-              formControlName="ryder_cup"
-              onLabel="Ryder Cup"
-              offLabel="Not Ryder Cup"
-              onIcon="pi pi-check"
-              offIcon="pi pi-times"
-              class="w-40"
-            />
-          </div>
-          <div class="flex items-center gap-2">
-            <p-togglebutton
-              formControlName="chachacha"
-              onLabel="Cha Cha Cha"
-              offLabel="Not Cha Cha Cha"
-              onIcon="pi pi-check"
-              offIcon="pi pi-times"
-              class="w-40"
+            <app-field-error
+              id="logo-error"
+              message="Logo is required"
+              [show]="shows('logo_url')"
             />
           </div>
         </div>
-      </div>
+      </app-form-section>
 
-      <!-- Divisions Section -->
-      <div class="mt-4 border-t pt-4">
-        <div class="mb-4 flex items-center justify-between">
-          <h3 class="text-xl font-bold">Divisions</h3>
-          <p-button
-            label="Add Division"
-            icon="pi pi-plus"
-            size="small"
-            (click)="addDivision()"
-            type="button"
-          />
-        </div>
-
-        <div formArrayName="divisions" class="flex flex-col gap-6">
-          @for (division of divisions.controls; track division; let i = $index) {
-            <div
-              [formGroupName]="i"
-              class="relative rounded-lg border bg-surface-50 p-4 dark:bg-surface-700"
-            >
-              @if (divisions.length > 1) {
-                <p-button
-                  icon="pi pi-times"
-                  [rounded]="true"
-                  [text]="true"
-                  severity="danger"
-                  class="absolute top-2 right-2"
-                  (click)="removeDivision(i)"
-                  type="button"
-                />
-              }
-
-              <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div class="flex flex-col gap-2">
-                  <label [for]="'div-name-' + i" class="font-semibold">Division Name</label>
-                  <input
-                    pInputText
-                    [id]="'div-name-' + i"
-                    formControlName="name"
-                    placeholder="e.g. Championship"
-                  />
-                  @if (division.get('name')?.touched && division.get('name')?.invalid) {
-                    <p-message severity="error">Division name is required</p-message>
-                  }
-                </div>
-
-                <div class="flex flex-col gap-2">
-                  <label [for]="'div-gender-' + i" class="font-semibold">Gender</label>
-                  <p-select
-                    ariaLabel="Gender"
-                    [id]="'div-gender-' + i"
-                    [options]="genderOptions"
-                    formControlName="gender"
-                    optionLabel="label"
-                    optionValue="value"
-                    placeholder="Select Gender"
-                    class="w-full"
-                  />
-                  @if (division.get('gender')?.touched && division.get('gender')?.invalid) {
-                    <p-message severity="error">Gender is required</p-message>
-                  }
-                </div>
-
-                <div class="flex flex-col gap-2">
-                  <label [for]="'div-primary-' + i" class="font-semibold">Primary Tee</label>
-                  <p-select
-                    ariaLabel="Primary tee"
-                    [id]="'div-primary-' + i"
-                    [options]="getFilteredTees(division.get('gender')?.value)"
-                    formControlName="primary_tee_id"
-                    optionLabel="name"
-                    optionValue="id"
-                    placeholder="Select Primary Tee"
-                    class="w-full"
-                  />
-                  @if (
-                    division.get('primary_tee_id')?.touched &&
-                    division.get('primary_tee_id')?.invalid
-                  ) {
-                    <p-message severity="error">Primary tee is required</p-message>
-                  }
-                </div>
-
-                <div class="flex flex-col gap-2">
-                  <label [for]="'div-secondary-' + i" class="font-semibold">Secondary Tee</label>
-                  <p-select
-                    ariaLabel="Secondary tee"
-                    [id]="'div-secondary-' + i"
-                    [options]="getFilteredTees(division.get('gender')?.value)"
-                    formControlName="secondary_tee_id"
-                    optionLabel="name"
-                    optionValue="id"
-                    placeholder="Select Secondary Tee"
-                    class="w-full"
-                  />
-                  @if (
-                    division.get('secondary_tee_id')?.touched &&
-                    division.get('secondary_tee_id')?.invalid
-                  ) {
-                    <p-message severity="error">Secondary tee is required</p-message>
-                  }
-                </div>
-              </div>
-            </div>
-          }
-        </div>
-      </div>
-
-      <!-- Actions -->
-      <div class="mt-6 flex justify-end gap-2">
-        <p-button label="Cancel" severity="secondary" (click)="cancel()" type="button" />
-        <p-button
-          [label]="isEditMode() ? 'Update Tournament' : 'Create Tournament'"
-          icon="pi pi-check"
-          [loading]="isLoading()"
-          type="submit"
+      <app-form-section
+        title="Dates"
+        [summary]="summary('dates')"
+        [invalid]="invalid(['date', 'signup_start_date', 'signup_stop_date'])"
+        [reveal]="submitted()"
+      >
+        <app-event-dates
+          [form]="tournamentForm"
+          playControl="date"
+          playLabel="Tournament"
+          [playFirst]="true"
         />
-      </div>
-    </form>
-  </p-card>
-</div>
+      </app-form-section>
+
+      <app-form-section
+        title="Secretary"
+        [summary]="summary('secretary')"
+        [invalid]="invalid(['secretary', 'secretary_email'])"
+        [reveal]="submitted()"
+      >
+        <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium" for="secretary">Name</label>
+            <input
+              pInputText
+              id="secretary"
+              formControlName="secretary"
+              aria-describedby="secretary-error"
+              [attr.aria-invalid]="shows('secretary')"
+            />
+            <app-field-error
+              id="secretary-error"
+              message="Secretary name is required"
+              [show]="shows('secretary')"
+            />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium" for="secretary_email">Email</label>
+            <input
+              pInputText
+              id="secretary_email"
+              type="email"
+              formControlName="secretary_email"
+              aria-describedby="secretary_email-error"
+              [attr.aria-invalid]="shows('secretary_email')"
+            />
+            <app-field-error
+              id="secretary_email-error"
+              message="Enter an email address"
+              [show]="shows('secretary_email')"
+            />
+          </div>
+        </div>
+      </app-form-section>
+    </div>
+
+    <div class="flex flex-col gap-3">
+      <app-form-section
+        title="Format and fees"
+        [summary]="summary('format')"
+        [invalid]="invalid(['bestball', 'members_entry_fee', 'non_members_entry_fee'])"
+        [reveal]="submitted()"
+      >
+        <div class="flex flex-wrap gap-2" role="group" aria-label="Format">
+          @for (format of formats; track format.control) {
+            <p-togglebutton
+              [formControlName]="format.control"
+              [onLabel]="format.label"
+              [offLabel]="format.label"
+              onIcon="pi pi-check"
+              [ariaLabel]="format.label"
+            />
+          }
+        </div>
+        <div class="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-3">
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium" for="bestball">Best ball count</label>
+            <p-inputnumber
+              inputId="bestball"
+              formControlName="bestball"
+              [min]="0"
+              [max]="4"
+              ariaDescribedBy="bestball-help"
+            />
+            <small id="bestball-help" class="text-xs text-muted-color"
+              >Scores that count on each hole, 0 to 4.</small
+            >
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium" for="members_entry_fee">Members</label>
+            <p-inputnumber
+              inputId="members_entry_fee"
+              formControlName="members_entry_fee"
+              mode="currency"
+              currency="USD"
+              locale="en-US"
+              [min]="0"
+            />
+            <app-field-error
+              id="members_entry_fee-error"
+              message="Enter a fee of $0 or more"
+              [show]="shows('members_entry_fee')"
+            />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium" for="non_members_entry_fee">Non-members</label>
+            <p-inputnumber
+              inputId="non_members_entry_fee"
+              formControlName="non_members_entry_fee"
+              mode="currency"
+              currency="USD"
+              locale="en-US"
+              [min]="0"
+            />
+            <app-field-error
+              id="non_members_entry_fee-error"
+              message="Enter a fee of $0 or more"
+              [show]="shows('non_members_entry_fee')"
+            />
+          </div>
+        </div>
+      </app-form-section>
+
+      <app-form-section
+        title="Divisions"
+        [summary]="summary('divisions')"
+        [invalid]="invalid(['divisions'])"
+        [reveal]="submitted()"
+      >
+        <app-divisions-table [divisions]="divisions" [tees]="tees()" />
+        <p-button
+          class="mt-3 block"
+          label="Add division"
+          icon="pi pi-plus"
+          severity="secondary"
+          size="small"
+          type="button"
+          (onClick)="addDivision()"
+        />
+      </app-form-section>
+    </div>
+  </div>
+
+  <!-- Phones: Save stays at the bottom -->
+  <div
+    class="sticky bottom-0 -mx-3 -mb-3 flex items-center gap-2 border-t border-surface bg-surface-0 px-3 py-3 lg:hidden dark:bg-surface-900"
+  >
+    <p-button label="Cancel" severity="secondary" type="button" (onClick)="cancel()" />
+    <span class="flex-1 text-sm text-red-600 dark:text-red-400" role="status">{{
+      fixCount()
+    }}</span>
+    <p-button
+      [label]="isEditMode() ? 'Save changes' : 'Create tournament'"
+      [loading]="isLoading()"
+      type="submit"
+    />
+  </div>
+</form>

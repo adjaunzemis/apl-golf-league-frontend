@@ -150,7 +150,7 @@ describe('TournamentCreateComponent', () => {
         );
         expect(tournamentsService.createTournament).not.toHaveBeenCalled();
         expect(fixture.nativeElement.textContent).toContain(
-          'Signup stop date must be on or after the signup start date',
+          'Must be on or after the day sign-ups open',
         );
       });
 

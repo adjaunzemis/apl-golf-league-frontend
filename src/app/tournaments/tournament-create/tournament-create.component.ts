@@ -9,7 +9,9 @@ import {
   DestroyRef,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  LOCALE_ID,
 } from '@angular/core';
+import { formatDate } from '@angular/common';
 
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
@@ -19,14 +21,10 @@ import {
 } from 'src/app/shared/date-validation';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CardModule } from 'primeng/card';
 import { SelectModule } from 'primeng/select';
-import { DatePickerModule } from 'primeng/datepicker';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputNumberModule } from 'primeng/inputnumber';
-import { CheckboxModule } from 'primeng/checkbox';
-import { MessageModule } from 'primeng/message';
 import { ToggleButtonModule } from 'primeng/togglebutton';
 
 import { TournamentsService } from '../tournaments.service';
@@ -35,26 +33,45 @@ import { TournamentCreate, TournamentData } from '../../shared/tournament.model'
 import { Tee } from '../../shared/tee.model';
 import { NotificationService } from '../../notifications/notification.service';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
+import { PageHeaderComponent } from 'src/app/shared/dashboard/page-header.component';
+import { FormSectionComponent } from 'src/app/shared/event-form/form-section.component';
+import { EventDatesComponent } from 'src/app/shared/event-form/event-dates.component';
+import { DivisionsTableComponent } from 'src/app/shared/event-form/divisions-table.component';
+import { FieldErrorComponent, showsError } from 'src/app/shared/event-form/field-error.component';
+import {
+  divisionGroup,
+  formErrorCount,
+  hasInvalid,
+  syncAllTeeControls,
+  teesFor,
+  thingsToFix,
+  toEasternTime,
+} from 'src/app/shared/event-form/event-form';
 
+/**
+ * New and edited tournaments (#415): details, dates, format, entry fees, secretary and divisions
+ * in sections that fit a laptop screen, and collapse to summaries on a phone. The dates and
+ * divisions are the same parts as the flight form's.
+ */
 @Component({
   selector: 'app-tournament-create',
   imports: [
     ReactiveFormsModule,
     RouterModule,
-    CardModule,
     SelectModule,
-    DatePickerModule,
     ButtonModule,
     InputTextModule,
     InputNumberModule,
-    CheckboxModule,
-    MessageModule,
     ToggleButtonModule,
     SectionErrorComponent,
+    PageHeaderComponent,
+    FormSectionComponent,
+    EventDatesComponent,
+    DivisionsTableComponent,
+    FieldErrorComponent,
   ],
   templateUrl: './tournament-create.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './tournament-create.component.css',
 })
 export class TournamentCreateComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
@@ -93,9 +110,19 @@ export class TournamentCreateComponent implements OnInit {
   isEditMode = signal(false);
   tournamentId: number | null = null;
 
-  genderOptions = [
-    { label: "Men's", value: "Men's" },
-    { label: "Ladies'", value: "Ladies'" },
+  /** Save was pressed: invalid sections open on a phone. */
+  readonly submitted = signal(false);
+  private locale = inject(LOCALE_ID);
+
+  /** The format toggles, in the order they show. */
+  readonly formats = [
+    { control: 'shotgun', label: 'Shotgun' },
+    { control: 'strokeplay', label: 'Strokeplay' },
+    { control: 'scramble', label: 'Scramble' },
+    { control: 'shamble', label: 'Shamble' },
+    { control: 'individual', label: 'Individual' },
+    { control: 'ryder_cup', label: 'Ryder Cup' },
+    { control: 'chachacha', label: 'Cha Cha Cha' },
   ];
 
   private destroyRef = inject(DestroyRef);
@@ -117,10 +144,7 @@ export class TournamentCreateComponent implements OnInit {
     effect(() => {
       const currentTees = this.tees();
       if (this.tournamentForm) {
-        this.divisions.controls.forEach((control) => {
-          const division = control as FormGroup;
-          this.updateTeeControlsState(division, currentTees);
-        });
+        syncAllTeeControls(this.divisions, currentTees);
       }
     });
   }
@@ -217,23 +241,9 @@ export class TournamentCreateComponent implements OnInit {
     }
 
     tournament.divisions.forEach((div) => {
-      const divisionForm = this.fb.group({
-        id: [div.id],
-        name: [div.name, Validators.required],
-        gender: [div.gender, Validators.required],
-        primary_tee_id: [div.primary_tee_id, Validators.required],
-        secondary_tee_id: [div.secondary_tee_id, Validators.required],
-      });
-
-      divisionForm.get('gender')?.valueChanges.subscribe(() => {
-        this.cdr.markForCheck();
-        this.updateTeeControlsState(divisionForm, this.tees());
-        divisionForm.get('primary_tee_id')?.setValue(null);
-        divisionForm.get('secondary_tee_id')?.setValue(null);
-      });
-
-      this.divisions.push(divisionForm);
+      this.divisions.push(divisionGroup(this.fb, () => this.tees(), div));
     });
+    syncAllTeeControls(this.divisions, this.tees());
   }
 
   /** True once either sign-up date has been touched and the start is after the stop. */
@@ -254,36 +264,7 @@ export class TournamentCreateComponent implements OnInit {
   }
 
   addDivision() {
-    const division = this.fb.group({
-      id: [null],
-      name: ['', Validators.required],
-      gender: [null, Validators.required],
-      primary_tee_id: [{ value: null, disabled: true }, Validators.required],
-      secondary_tee_id: [{ value: null, disabled: true }, Validators.required],
-    });
-
-    division.get('gender')?.valueChanges.subscribe(() => {
-      this.cdr.markForCheck();
-      this.updateTeeControlsState(division, this.tees());
-      division.get('primary_tee_id')?.setValue(null);
-      division.get('secondary_tee_id')?.setValue(null);
-    });
-
-    this.divisions.push(division);
-  }
-
-  private updateTeeControlsState(division: FormGroup, availableTees: Tee[]) {
-    const gender = division.get('gender')?.value;
-    const primaryTee = division.get('primary_tee_id');
-    const secondaryTee = division.get('secondary_tee_id');
-
-    if (gender && availableTees.length > 0) {
-      primaryTee?.enable({ emitEvent: false });
-      secondaryTee?.enable({ emitEvent: false });
-    } else {
-      primaryTee?.disable({ emitEvent: false });
-      secondaryTee?.disable({ emitEvent: false });
-    }
+    this.divisions.push(divisionGroup(this.fb, () => this.tees()));
   }
 
   removeDivision(index: number) {
@@ -291,13 +272,64 @@ export class TournamentCreateComponent implements OnInit {
   }
 
   getFilteredTees(gender: string): Tee[] {
-    if (!gender) {
-      return [];
+    return teesFor(this.tees(), gender);
+  }
+
+  /** A field's error shows under it once it's touched. */
+  shows(name: string): boolean {
+    return showsError(this.tournamentForm.get(name));
+  }
+
+  /** "2 things to fix" beside Save, once something has been touched; empty when there's nothing. */
+  fixCount(): string {
+    const count = formErrorCount(this.tournamentForm);
+    return count > 0 && (this.submitted() || this.tournamentForm.touched) ? thingsToFix(count) : '';
+  }
+
+  /** Whether a section has a touched field with an error, for its summary on a phone. */
+  invalid(names: string[]): boolean {
+    return (
+      (this.submitted() || names.some((name) => this.tournamentForm.get(name)?.touched)) &&
+      (hasInvalid(this.tournamentForm, names) ||
+        (names.includes('signup_stop_date') && this.tournamentForm.hasError(SIGNUP_WINDOW_ORDER)))
+    );
+  }
+
+  /** What each section holds, for its summary on a phone. */
+  summary(section: 'tournament' | 'dates' | 'format' | 'secretary' | 'divisions'): string {
+    const value = this.tournamentForm.getRawValue();
+    const day = (date: Date | null) => (date ? formatDate(date, 'MMM d', this.locale) : '?');
+    switch (section) {
+      case 'tournament': {
+        const course = this.courses().find((c) => c.id === value.course_id)?.name;
+        return [value.name && `${value.name} ${value.year}`, course].filter(Boolean).join(', ');
+      }
+      case 'dates':
+        return value.date || value.signup_start_date
+          ? `${day(value.date)}, sign-ups ${day(value.signup_start_date)} to ${day(value.signup_stop_date)}`
+          : '';
+      case 'format': {
+        const formats = this.formats.filter((f) => value[f.control]).map((f) => f.label);
+        return [
+          ...formats,
+          `$${value.members_entry_fee ?? 0} members`,
+          `$${value.non_members_entry_fee ?? 0} non-members`,
+        ].join(', ');
+      }
+      case 'secretary':
+        return [value.secretary, !value.secretary_email && 'email missing']
+          .filter(Boolean)
+          .join(', ');
+      case 'divisions':
+        return this.divisions.controls
+          .map((division) => division.get('name')?.value)
+          .filter(Boolean)
+          .join(', ');
     }
-    return this.tees().filter((tee) => tee.gender === gender);
   }
 
   onSubmit() {
+    this.submitted.set(true);
     if (this.tournamentForm.invalid) {
       this.tournamentForm.markAllAsTouched();
       this.notificationService.showWarning(
@@ -314,13 +346,13 @@ export class TournamentCreateComponent implements OnInit {
 
     // Adjust dates to ET
     if (tournamentData.signup_start_date) {
-      tournamentData.signup_start_date = this.setETTime(tournamentData.signup_start_date);
+      tournamentData.signup_start_date = toEasternTime(tournamentData.signup_start_date);
     }
     if (tournamentData.signup_stop_date) {
-      tournamentData.signup_stop_date = this.setETTime(tournamentData.signup_stop_date);
+      tournamentData.signup_stop_date = toEasternTime(tournamentData.signup_stop_date);
     }
     if (tournamentData.date) {
-      tournamentData.date = this.setETTime(tournamentData.date);
+      tournamentData.date = toEasternTime(tournamentData.date);
     }
 
     if (this.isEditMode()) {
@@ -351,17 +383,6 @@ export class TournamentCreateComponent implements OnInit {
         },
       });
     }
-  }
-
-  private setETTime(date: Date, hour?: number, minute?: number): Date {
-    const localDate = new Date(date);
-    if (hour !== undefined) {
-      localDate.setHours(hour, minute ?? 0, 0, 0);
-    }
-    const nyDateStr = localDate.toLocaleString('en-US', { timeZone: 'America/New_York' });
-    const nyDate = new Date(nyDateStr);
-    const offset = localDate.getTime() - nyDate.getTime();
-    return new Date(localDate.getTime() + offset);
   }
 
   cancel() {
