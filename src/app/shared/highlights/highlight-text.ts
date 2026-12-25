@@ -66,6 +66,11 @@ function where(highlight: Highlight, context: HighlightContext): string {
   return event ? ` at ${event}` : '';
 }
 
+/** A team, with its seed if it has one: "Par Breakers (seed 5)". */
+function seeded(name: string, seed: number | null | undefined): string {
+  return seed ? `${name} (seed ${seed})` : name;
+}
+
 /**
  * A highlight in words, e.g. "Emery Brooks shot 39 (+3), the week's low round" or "Pin Seekers
  * have won three straight". An officer's own highlight is their message.
@@ -96,6 +101,10 @@ export function highlightText(highlight: Highlight, context: HighlightContext): 
         !eventShown(context) && highlight.flight_name ? ` in ${highlight.flight_name}` : '';
       return `${who} won ${count(d.wins ?? 0)} straight, weeks ${d.first_week} to ${d.last_week}${event}`;
     }
+    case 'Upset':
+      return `${seeded(who, d.seed)} upset ${seeded(d.opponent_name ?? 'a higher seed', d.opponent_seed)}, ${d.score} – ${d.opponent_score}${place}`;
+    case 'Close Win':
+      return `${who} edged ${d.opponent_name ?? 'their opponent'} ${d.score} – ${d.opponent_score}${place}`;
     default:
       return highlight.message ?? `${who}: ${highlight.kind.toLowerCase()}${place}`;
   }

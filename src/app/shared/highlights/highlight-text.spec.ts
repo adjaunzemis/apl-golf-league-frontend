@@ -18,6 +18,14 @@ const highlight = (values: Partial<Highlight>): Highlight =>
     ...values,
   }) as Highlight;
 
+/** A playoff match's details (backend #487), against Pin Seekers. */
+const playoff = (values: Highlight['details']): Highlight['details'] => ({
+  margin: (values.score ?? 0) - (values.opponent_score ?? 0),
+  opponent_team_id: 4,
+  opponent_name: 'Pin Seekers',
+  ...values,
+});
+
 describe('highlightText', () => {
   it('words each kind for the flight page', () => {
     const cases: [Partial<Highlight>, string][] = [
@@ -55,6 +63,26 @@ describe('highlightText', () => {
         'Pin Seekers won three straight, weeks 4 to 6',
       ],
       [{ kind: 'Kudos', source: 'Manual', message: 'Thanks, all' }, 'Thanks, all'],
+      [
+        {
+          kind: 'Upset',
+          golfer_name: null,
+          team_name: 'Par Breakers',
+          week: 1,
+          details: playoff({ score: 6.5, opponent_score: 4.5, seed: 5, opponent_seed: 4 }),
+        },
+        'Par Breakers (seed 5) upset Pin Seekers (seed 4), 6.5 – 4.5 in week 1',
+      ],
+      [
+        {
+          kind: 'Close Win',
+          golfer_name: null,
+          team_name: 'Birdie Hunters',
+          week: 2,
+          details: playoff({ score: 6, opponent_score: 5, seed: 1, opponent_seed: null }),
+        },
+        'Birdie Hunters edged Pin Seekers 6 – 5 in week 2',
+      ],
     ];
     for (const [values, text] of cases) {
       expect(highlightText(highlight(values), 'flight')).toBe(text);
@@ -91,6 +119,17 @@ describe('highlightText', () => {
     expect(highlightText(eagle, 'team')).toBe(
       'Emery Brooks made an eagle on hole 3, 3 on a par 5 in week 6',
     );
+    const upset = highlight({
+      kind: 'Upset',
+      golfer_name: null,
+      team_name: 'Par Breakers',
+      flight_name: 'Tuesday Flight Playoffs',
+      week: 1,
+      details: playoff({ score: 7, opponent_score: 4, seed: 5, opponent_seed: 4 }),
+    });
+    expect(highlightText(upset, 'league')).toBe(
+      'Par Breakers (seed 5) upset Pin Seekers (seed 4), 7 – 4 in week 1 of Tuesday Flight Playoffs',
+    );
   });
 
   it("names a group round's team", () => {
@@ -107,5 +146,7 @@ describe('highlightText', () => {
     expect(highlightTag(highlight({ kind: 'Low Gross Round' }))).toBe('Low round');
     expect(highlightTag(highlight({ kind: 'Win Streak' }))).toBe('Streak');
     expect(highlightTag(highlight({ kind: 'Eagle' }))).toBe('Eagle');
+    expect(highlightTag(highlight({ kind: 'Upset' }))).toBe('Upset');
+    expect(highlightTag(highlight({ kind: 'Close Win' }))).toBe('Close win');
   });
 });
