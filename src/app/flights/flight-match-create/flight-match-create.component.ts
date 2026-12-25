@@ -585,7 +585,7 @@ export class FlightMatchCreateComponent implements OnInit {
     window.print();
   }
 
-  private clearMatchRounds(): void {
+  protected clearMatchRounds(): void {
     clearTimeout(this.previewTimer);
     this.teamHoleResults = undefined;
     this.team1Golfer1Round = null;
