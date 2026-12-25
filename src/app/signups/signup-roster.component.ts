@@ -31,6 +31,8 @@ type RosterList = 'teams' | 'free-agents' | 'substitutes';
  * Who has signed up for an event (#397): its teams, free agents and (flights) substitutes. Picking
  * a team loads it into the team form to update. Admins can remove free agents and substitutes.
  */
+let nextId = 0;
+
 @Component({
   selector: 'app-signup-roster',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,13 +47,14 @@ type RosterList = 'teams' | 'free-agents' | 'substitutes';
   ],
   host: { class: 'flex flex-col' },
   template: `
+    <span class="sr-only" [id]="listLabelId">Signed up list</span>
     <p-selectbutton
       class="mx-4 mb-2 self-start"
       [options]="listOptions()"
       optionLabel="label"
       optionValue="value"
       [allowEmpty]="false"
-      ariaLabel="Signed up list"
+      [ariaLabelledBy]="listLabelId"
       [ngModel]="list()"
       (ngModelChange)="list.set($event)"
     />
@@ -187,6 +190,9 @@ type RosterList = 'teams' | 'free-agents' | 'substitutes';
   `,
 })
 export class SignupRosterComponent {
+  /** Names the list picker, which has no ariaLabel input. */
+  protected readonly listLabelId = `signup-roster-list-${nextId++}`;
+
   private log = inject(LoggerService).scoped('SignupRosterComponent');
   private teamsService = inject(TeamsService);
   private notificationService = inject(NotificationService);
