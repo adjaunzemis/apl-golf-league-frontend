@@ -56,6 +56,7 @@ describe('TournamentScorecardCreateComponent loading states', () => {
 
   beforeEach(() => {
     stubResizeObserver();
+    localStorage.clear(); // no score drafts from another test
     tournaments = fakeRequestState();
     tournament = fakeRequestState({ loading: false });
     courseDetails = fakeRequestState({ loading: false });
@@ -576,6 +577,37 @@ describe('TournamentScorecardCreateComponent loading states', () => {
       component.setHandicap(round, '');
       expect(round.golfer_playing_handicap).toBe(4);
       expect(component.handicapNote(round)).toBe('White tees');
+    });
+
+    it('keeps entered scores and changed handicaps on this device until they are posted', () => {
+      localStorage.clear();
+      pickTeam();
+      teamScorecard.respond(card);
+      fixture.detectChanges();
+      enter(component.rounds[0], [4, 0]);
+      component.setHandicap(component.rounds[1], 2);
+
+      // The team is picked again, as after closing the tab: the card is rebuilt from the draft
+      component.onTeamChange({ value: component.teams[0] } as never);
+      teamScorecard.respond(card);
+      fixture.detectChanges();
+      expect(component.rounds[0].holes.map((h) => h.gross_score)).toEqual([4, 0]);
+      expect(component.rounds[1].golfer_playing_handicap).toBe(2);
+      expect(component.restoredDraft?.count).toBe(1);
+      expect(component.hole?.number).toBe(1); // Emery has no score on hole 1 yet
+
+      tournamentsService['postRounds'].mockReturnValue(of({}));
+      component.setHandicap(component.rounds[1], ''); // back to the server's, as in the preview
+      enter(component.rounds[0], [4, 3]);
+      enter(component.rounds[1], [5, 4]);
+      preview.respond(
+        previewFor([
+          [4, 3],
+          [5, 4],
+        ]),
+      );
+      component.onSubmit();
+      expect(localStorage.getItem('apl-score-draft:tournament:9:team:51')).toBeNull();
     });
   });
 });

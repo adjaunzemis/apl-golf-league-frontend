@@ -1,4 +1,5 @@
 import { ChangeDetectorRef } from '@angular/core';
+import { ScoreDraftsService } from 'src/app/shared/score-entry/score-drafts.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
@@ -53,6 +54,7 @@ describe('FlightMatchCreateComponent loading states', () => {
 
   beforeEach(() => {
     stubResizeObserver();
+    localStorage.clear(); // no score drafts from another test
     flights = fakeRequestState({ loading: false });
     flightDataState = fakeRequestState({ loading: false });
     substitutes = fakeRequestState({ loading: false });
@@ -599,5 +601,41 @@ describe('FlightMatchCreateComponent score entry (#410)', () => {
     expect(component.thru).toBe('Final');
     expect(component.netTotalPoints(1)).toBe(2);
     expect(component.netTotalPoints(2)).toBe(0);
+  });
+
+  it('keeps entered scores on this device, and puts them back when the match is picked again', async () => {
+    localStorage.clear();
+    choose();
+    await update();
+    component.setScore(component.team1Golfer1Round!.holes[0], 5);
+    expect(TestBed.inject(ScoreDraftsService).load('flight-match:5')).not.toBeNull();
+
+    // Later, on the same device (the tab was closed): the match is picked again
+    const again = TestBed.createComponent(FlightMatchCreateComponent);
+    const page = again.componentInstance;
+    again.detectChanges();
+    page.selectedWeekMatches = [];
+    page.selectedCourse = component.selectedCourse;
+    page.selectedTrack = component.selectedTrack;
+    page.selectedFlight = {
+      teams: [
+        { ...home, golfers: [golfer(11, home), golfer(12, home)] },
+        { ...away, golfers: [golfer(21, away), golfer(22, away)] },
+      ],
+    } as unknown as FlightData;
+    page.pickMatch({ match_id: 5, home_team_id: 1, away_team_id: 2 } as MatchSummary);
+    expect(page.showGolfers).toBe(false); // all four golfers and tees came back
+    again.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+    again.detectChanges();
+    await Promise.resolve();
+    again.detectChanges();
+    expect(page.team1Golfer1Round!.holes[0].gross_score).toBe(5);
+    expect(page.restoredDraft?.count).toBe(1);
+    expect(page.currentHole).toBe(0); // hole 1 still needs the other golfers' scores
+    expect(again.nativeElement.textContent).toContain('Restored 1 score saved on this device');
+
+    page.discardDraft();
+    expect(page.team1Golfer1Round!.holes[0].gross_score).toBe(0);
+    expect(TestBed.inject(ScoreDraftsService).load('flight-match:5')).toBeNull();
   });
 });

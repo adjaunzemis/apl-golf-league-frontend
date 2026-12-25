@@ -192,6 +192,14 @@
             <p-button label="Golfers, tees and handicaps" (onClick)="showGolfers = true" />
           </div>
         } @else {
+          @if (restoredDraft) {
+            <app-draft-notice
+              class="block px-4 pb-3"
+              [count]="restoredDraft.count"
+              [savedAt]="restoredDraft.savedAt"
+              (discard)="discardDraft()"
+            />
+          }
           <!-- Laptop: one grid for all four golfers -->
           <div class="max-lg:hidden">
             <table class="w-full text-sm tabular-nums">
