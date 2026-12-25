@@ -227,6 +227,15 @@ test.describe('logged-in pages', () => {
   test('season setup', async ({ page }) => {
     await expectPage(page, '/season/setup', 'season-setup');
   });
+
+  test('officer dialog', async ({ page, isMobile }) => {
+    await page.goto(isMobile ? '/season/setup?tab=officers' : '/season/setup');
+    await settle(page);
+    await page.getByRole('button', { name: 'Edit Jordan Ellis' }).click();
+    await expect(page.getByRole('dialog', { name: 'Edit officer' })).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot('officer-dialog.png');
+  });
 });
 
 /**
