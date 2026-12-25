@@ -156,6 +156,16 @@ test.describe('public pages', () => {
     }
   });
 
+  test('print a match scorecard', async ({ page, isMobile }) => {
+    await fillPrintScorecard(page);
+    if (isMobile) {
+      await page.getByRole('tab', { name: 'Card' }).click();
+    }
+    await expect(page.getByText('Updates as you choose')).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot('flight-scorecard-print-page.png', { fullPage: true });
+  });
+
   test('flight match scorecard', async ({ page }) => {
     await expectPage(page, '/flight-scorecard?flight_id=1', 'flight-scorecard');
   });
@@ -332,6 +342,30 @@ test.describe('rules dialog', () => {
 });
 
 /** Opens scorecard entry and generates week 6's first match's scorecard. */
+/** Picks an option (by label, or by position) in the select named `name`. */
+async function pickOption(page: Page, name: string, option: RegExp | number): Promise<void> {
+  await page.getByRole('combobox', { name, exact: true }).click();
+  const options = page.getByRole('option');
+  await (
+    typeof option === 'number' ? options.nth(option) : options.filter({ hasText: option })
+  ).click();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+}
+
+/** Opens the print page and picks week 6's first match and golfers: the card fills in. */
+async function fillPrintScorecard(page: Page): Promise<void> {
+  await page.goto('/flight-scorecard?flight_id=1');
+  await settle(page);
+  await pickOption(page, 'Week', /^6:/);
+  await pickOption(page, 'Match', 0);
+  for (const name of ['Team 1 Golfer 1', 'Team 1 Golfer 2', 'Team 2 Golfer 1', 'Team 2 Golfer 2']) {
+    await pickOption(page, name, name.endsWith('1') ? 0 : 1);
+  }
+  await expect(page.getByText('Handicap', { exact: false }).first()).toBeAttached();
+  await settle(page);
+  await page.mouse.move(0, 0);
+}
+
 async function generateScorecard(page: Page): Promise<void> {
   await page.goto('/flight-scorecard/edit?flight_id=1');
   await settle(page);
@@ -567,6 +601,13 @@ test.describe('print', () => {
   test.use({ loggedIn: true });
   test.beforeEach(({ isMobile }) => {
     test.skip(isMobile, 'Scorecards are printed from a computer');
+  });
+
+  test('printed match scorecard', async ({ page }) => {
+    await fillPrintScorecard(page);
+    await page.emulateMedia({ media: 'print' });
+    await settle(page);
+    await expect(page).toHaveScreenshot('flight-scorecard-print.png', { fullPage: true });
   });
 
   test('generated scorecard', async ({ page }) => {

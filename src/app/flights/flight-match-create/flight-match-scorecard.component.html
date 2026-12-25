@@ -1,0 +1,327 @@
+<!-- On screen: the choices and a live card. Printed: the card alone, as below -->
+<app-dashboard class="print:hidden" [tabs]="tabs">
+  <app-page-header title="Print a scorecard">
+    <ng-container pageActions>
+      <p-button label="How strokes work" (onClick)="strokesHelp.toggle($event)" />
+      <p-button
+        label="Print scorecard"
+        icon="pi pi-print"
+        [disabled]="!cardReady"
+        (onClick)="printScorecard()"
+      />
+    </ng-container>
+  </app-page-header>
+
+  <p-popover #strokesHelp>
+    <div class="flex max-w-sm flex-col gap-2 text-sm">
+      <p>
+        A golfer's handicap ("Hcp") is their playing handicap: from their league handicap index and
+        the tee's rating and slope.
+      </p>
+      <p>
+        Black dots are handicap strokes a golfer gets on that hole. Red dots are strokes a scratch
+        or better golfer gives back.
+      </p>
+      <p>
+        On a team's line, black dots are the strokes that team gets for the match: the team with the
+        higher combined handicap gets the difference.
+      </p>
+      <p>The course's home tees are picked for each golfer's division. Print in landscape.</p>
+    </div>
+  </p-popover>
+
+  <app-dashboard-column [weight]="4">
+    <app-panel title="Match" section="match" fill>
+      <div class="flex flex-col gap-3 px-4 pb-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="flex flex-col gap-1">
+            <span class="text-sm">Flight</span>
+            <p-select
+              ariaLabel="Flight"
+              [options]="flightOptions()"
+              [(ngModel)]="selectedFlightInfo"
+              (onChange)="onSelectedFlightChanged($event)"
+              [loading]="loadingFlights()"
+              [disabled]="loadingFlights()"
+              optionLabel="name"
+              placeholder="Pick a flight"
+              fluid
+            />
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="text-sm">Week</span>
+            @if (loadingFlight()) {
+              <p-skeleton height="2.5rem" aria-label="Loading weeks" />
+            } @else {
+              <p-select
+                ariaLabel="Week"
+                [options]="weekOptions"
+                [ngModel]="weekOptions[selectedWeek - 1]"
+                (onChange)="onSelectedWeekChanged($event)"
+                [disabled]="!selectedFlight"
+                placeholder="Week"
+                fluid
+              />
+            }
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <span class="text-sm">Match</span>
+          @if (loadingFlight()) {
+            <p-skeleton height="2.5rem" aria-label="Loading matches" />
+          } @else {
+            <p-select
+              ariaLabel="Match"
+              [(ngModel)]="selectedMatch"
+              [options]="selectedWeekMatches"
+              (onChange)="onMatchSelected()"
+              [disabled]="!selectedFlight"
+              placeholder="Pick a match, or the teams below"
+              fluid
+            >
+              <ng-template #selectedItem let-match>
+                {{ match.home_team_name }} vs. {{ match.away_team_name }}
+              </ng-template>
+              <ng-template let-match #item>
+                {{ match.home_team_name }} vs. {{ match.away_team_name }}
+              </ng-template>
+            </p-select>
+          }
+        </div>
+
+        <div class="grid grid-cols-[1fr_8rem] gap-3">
+          <div class="flex flex-col gap-1">
+            <span class="text-sm">Course</span>
+            <p-select
+              ariaLabel="Course"
+              [options]="courseOptions()"
+              [(ngModel)]="selectedCourseInfo"
+              (onChange)="onSelectedCourseChanged($event)"
+              [loading]="loadingCourses()"
+              [disabled]="loadingCourses()"
+              optionLabel="name"
+              placeholder="Pick a course"
+              fluid
+            />
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="text-sm">Nine</span>
+            @if (loadingCourse()) {
+              <p-skeleton height="2.5rem" aria-label="Loading nines" />
+            } @else {
+              <p-select
+                ariaLabel="Nine"
+                [options]="selectedCourse?.tracks ?? []"
+                [(ngModel)]="selectedTrack"
+                (onChange)="onSelectedTrackChanged($event)"
+                [disabled]="!selectedCourse"
+                optionLabel="name"
+                placeholder="Nine"
+                fluid
+              />
+            }
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="text-sm" for="print-date">Date and time</label>
+          <p-datepicker
+            inputId="print-date"
+            [(ngModel)]="selectedDate"
+            [showTime]="true"
+            hourFormat="12"
+            dateFormat="D, M d,"
+            fluid
+          />
+        </div>
+
+        @if (seasons.error()) {
+          <app-section-error message="Couldn't load seasons" (retry)="seasons.retry()" />
+        }
+        @if (flightList.error()) {
+          <app-section-error message="Couldn't load flights" (retry)="flightList.retry()" />
+        }
+        @if (flightData.error()) {
+          <app-section-error message="Couldn't load this flight" (retry)="flightData.retry()" />
+        }
+        @if (courseList.error() && !courseList.value()) {
+          <app-section-error message="Couldn't load courses" (retry)="courseList.retry()" />
+        }
+        @if (courseDetails.error()) {
+          <app-section-error message="Couldn't load this course" (retry)="courseDetails.retry()" />
+        }
+
+        @if (selectedFlight && !loadingFlight()) {
+          @for (teamNum of teamNums; track teamNum) {
+            <div class="flex flex-col gap-2 border-t border-surface pt-3">
+              @if (selectedMatch && team(teamNum); as team) {
+                <h3 class="font-semibold">{{ team.name }}</h3>
+              } @else {
+                <p-select
+                  [ariaLabel]="'Team ' + teamNum"
+                  [ngModel]="team(teamNum)"
+                  [options]="selectedFlight.teams"
+                  (onChange)="onSelectedTeamChanged($event, teamNum)"
+                  optionLabel="name"
+                  [placeholder]="'Team ' + teamNum"
+                  fluid
+                />
+              }
+              @if (team(teamNum); as team) {
+                @for (slot of slots[teamNum]; track slot.golfer) {
+                  <div class="grid grid-cols-[1fr_7rem_3rem] items-center gap-2">
+                    <p-select
+                      [ariaLabel]="'Team ' + teamNum + ' Golfer ' + slot.golfer"
+                      [ngModel]="golfer(slot)"
+                      [options]="team.golfers"
+                      (onChange)="onSelectedGolferChanged($event, teamNum, slot.golfer)"
+                      optionLabel="golfer_name"
+                      [placeholder]="'Golfer ' + slot.golfer"
+                      fluid
+                    >
+                      <ng-template #selectedItem let-golfer>
+                        {{ golfer.golfer_name }}
+                        @if (golfer.role === 'Substitute') {
+                          <span class="text-muted-color italic">(sub)</span>
+                        }
+                      </ng-template>
+                      <ng-template let-golfer #item>
+                        <span [ngClass]="{ italic: golfer.role === 'Substitute' }">
+                          {{ golfer.golfer_name }}
+                        </span>
+                        @if (golfer.role === 'Substitute') {
+                          <span class="pl-1 text-muted-color italic">substitute</span>
+                        }
+                      </ng-template>
+                    </p-select>
+                    <p-select
+                      [ariaLabel]="'Team ' + teamNum + ' Golfer ' + slot.golfer + ' Tees'"
+                      [ngModel]="tee(slot)"
+                      [options]="selectedTrack?.tees ?? []"
+                      (onChange)="onSelectedTeeChanged($event, teamNum, slot.golfer)"
+                      [disabled]="!selectedTrack || !golfer(slot)"
+                      optionLabel="name"
+                      placeholder="Tees"
+                      fluid
+                    />
+                    <span
+                      class="text-right text-lg tabular-nums"
+                      [attr.aria-label]="
+                        handicap(slot) === undefined ? null : 'Handicap ' + handicap(slot)
+                      "
+                    >
+                      {{ handicap(slot) ?? '' }}
+                    </span>
+                  </div>
+                }
+              }
+            </div>
+          }
+          <p class="text-sm text-muted-color">
+            Handicaps come from each golfer's index and tees, once all four are picked.
+          </p>
+        } @else if (loadingFlight()) {
+          <div class="flex flex-col gap-2" aria-busy="true" aria-label="Loading teams">
+            @for (row of [1, 2, 3, 4]; track row) {
+              <p-skeleton height="2.5rem" />
+            }
+          </div>
+        }
+      </div>
+    </app-panel>
+  </app-dashboard-column>
+
+  <app-dashboard-column [weight]="8">
+    <app-panel [title]="cardTitle" section="card" fill>
+      @if (cardReady) {
+        <span panelActions class="text-sm text-muted-color">Updates as you choose</span>
+      }
+      @if (cardReady && selectedTeam1 && selectedTeam2) {
+        <ng-container [ngTemplateOutlet]="card" />
+        <p class="px-4 pb-4 text-sm text-muted-color">
+          Each dot is one handicap stroke on that hole. Dots on a team's line are strokes that team
+          gets for the match. Print in landscape.
+        </p>
+      } @else {
+        <p class="px-4 pb-4 text-muted-color">
+          Pick a match, or two teams, and four golfers: the card fills in here.
+        </p>
+      }
+    </app-panel>
+  </app-dashboard-column>
+</app-dashboard>
+
+<!-- Printed on its own: no chrome, and smaller text so a match fits a page -->
+<div class="hidden print:m-0 print:block print:w-full print:p-0 print:text-[0.65rem]">
+  @if (cardReady && selectedTeam1 && selectedTeam2) {
+    <ng-container [ngTemplateOutlet]="card" />
+  }
+</div>
+
+<ng-template #card>
+  @if (matchPreview.error()) {
+    <app-section-error
+      class="print:hidden"
+      message="Couldn't load handicap strokes for this scorecard"
+      (retry)="matchPreview.retry()"
+    />
+  }
+  <!-- The scorecard tables are at least 400px wide: on a phone they scroll inside the panel -->
+  <div
+    class="flex flex-col overflow-x-auto p-4 text-sm print:overflow-visible print:text-[0.65rem]"
+  >
+    <app-scorecard-title-line
+      [rounds]="getRounds()"
+      [title]="getMatchTitle()"
+      [subtitle]="getMatchSubtitle()"
+    />
+    <app-scorecard-hole-line
+      [holeResultData]="getRounds()[roundIdx].holes"
+      [showScoreModeButtons]="false"
+    />
+    <app-scorecard-tee-info [holeResultData]="getRounds()[roundIdx].holes" [showDetails]="true" />
+    @for (round of getRoundsForTeam(1); track round) {
+      <app-scorecard-score-line
+        [round]="round"
+        scoreMode="Gross"
+        [enterScores]="false"
+        [showScores]="false"
+        [title]="round.golfer_name"
+        [subtitle]="getRoundSubtitle(round)"
+        [linkToGolferHome]="false"
+      />
+    }
+    <app-scorecard-score-line
+      class="team-score-line"
+      [round]="getTeamRound(1)"
+      scoreMode="Gross"
+      [teamScore]="true"
+      [showScores]="false"
+      [title]="selectedTeam1!.name"
+      [subtitle]="getTeamRoundSubtitle(1)"
+      [linkToGolferHome]="false"
+    />
+    <app-scorecard-score-line
+      class="team-score-line"
+      [round]="getTeamRound(2)"
+      scoreMode="Gross"
+      [teamScore]="true"
+      [showScores]="false"
+      [title]="selectedTeam2!.name"
+      [subtitle]="getTeamRoundSubtitle(2)"
+      [linkToGolferHome]="false"
+    />
+    @for (round of getRoundsForTeam(2); track round) {
+      <app-scorecard-score-line
+        [round]="round"
+        scoreMode="Gross"
+        [enterScores]="false"
+        [showScores]="false"
+        [title]="round.golfer_name"
+        [subtitle]="getRoundSubtitle(round)"
+        [linkToGolferHome]="false"
+      />
+    }
+  </div>
+</ng-template>
