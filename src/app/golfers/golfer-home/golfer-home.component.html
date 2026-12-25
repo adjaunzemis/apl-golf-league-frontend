@@ -141,5 +141,15 @@
         (retry)="rounds.retry()"
       />
     </app-panel>
+    <!-- Under the rounds, which scroll to make room; on phones it ends the overview -->
+    <app-highlights-panel
+      context="golfer"
+      section="overview"
+      hideWhenEmpty
+      [limit]="2"
+      [query]="highlightsQuery()"
+      [scope]="highlightsScope()"
+      [canEdit]="isAdmin()"
+    />
   </app-dashboard-column>
 </app-dashboard>

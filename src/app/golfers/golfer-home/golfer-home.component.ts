@@ -32,6 +32,9 @@ import { DashboardComponent, DashboardTab } from 'src/app/shared/dashboard/dashb
 import { DashboardColumnComponent } from 'src/app/shared/dashboard/dashboard-column.component';
 import { PageHeaderComponent } from 'src/app/shared/dashboard/page-header.component';
 import { PanelComponent } from 'src/app/shared/dashboard/panel.component';
+import { AuthService } from 'src/app/auth/auth.service';
+import { HighlightQuery, HighlightScope } from 'src/app/shared/highlight.model';
+import { HighlightsPanelComponent } from 'src/app/shared/highlights/highlights-panel.component';
 import { toPar } from './golfer-page';
 
 import { LoggerService } from 'src/app/shared/logger.service';
@@ -63,6 +66,7 @@ import { LoggerService } from 'src/app/shared/logger.service';
     GolferHandicapComponent,
     GolferStatisticsComponent,
     SectionErrorComponent,
+    HighlightsPanelComponent,
   ],
 })
 export class GolferHomeComponent {
@@ -90,6 +94,19 @@ export class GolferHomeComponent {
 
   private route = inject(ActivatedRoute);
   private readonly queryParams = toSignal(this.route.queryParams);
+  private readonly authService = inject(AuthService);
+
+  /** The golfer's highlights in the season (#479); kudos about a golfer are for admins. */
+  readonly highlightsQuery = computed<HighlightQuery | undefined>(() => {
+    const id = Number(this.queryParams()?.['id']) || undefined;
+    const year = this.selectedSeason()?.year;
+    return id && year ? { golfer_id: id, year } : undefined;
+  });
+  readonly highlightsScope = computed<HighlightScope | undefined>(() => {
+    const query = this.highlightsQuery();
+    return query?.year ? { golfer_id: query.golfer_id, year: query.year } : undefined;
+  });
+  readonly isAdmin = computed(() => !!this.authService.user()?.is_admin);
 
   readonly tabs: DashboardTab[] = [
     { value: 'overview', label: 'Overview' },
