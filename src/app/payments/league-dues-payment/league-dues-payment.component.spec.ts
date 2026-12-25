@@ -1,6 +1,6 @@
 import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Subject, of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 
 import { LeagueDuesPaymentComponent } from './league-dues-payment.component';
@@ -12,16 +12,16 @@ import { Golfer, GolferAffiliation } from '../../shared/golfer.model';
 import { LeagueDues, LeagueDuesPaymentInfo } from '../../shared/payment.model';
 import {
   FakeRequestState,
-  apiError,
   fakeRequestState,
   mockNotificationService,
   fakeSeasonsService,
 } from 'src/app/testing/component-testing';
 import {
   approveActions,
+  approveData,
   clickActions,
-  createOrderActions,
   installFakePayPal,
+  paymentOrder,
 } from 'src/app/testing/paypal-testing';
 
 describe('LeagueDuesPaymentComponent', () => {
@@ -52,7 +52,8 @@ describe('LeagueDuesPaymentComponent', () => {
     paymentsService = {
       getLeagueDuesList: vi.fn(() => dues.start()),
       getLeagueDuesPaymentInfoList: vi.fn(() => paymentInfo.start()),
-      postLeagueDuesPaypalTransaction: vi.fn(() => of({})),
+      createPaypalOrder: vi.fn(() => of(paymentOrder('Created', { order_id: 'ORDER-3' }))),
+      capturePaypalOrder: vi.fn(() => of(paymentOrder('Recorded'))),
     };
     dialogRef = { close: vi.fn() };
     notifications = mockNotificationService();
@@ -215,6 +216,23 @@ describe('LeagueDuesPaymentComponent', () => {
       fixture.detectChanges();
       expect((fixture.nativeElement as HTMLElement).textContent).toContain('$50');
     });
+
+    it("charges what's left on the golfer's dues record", () => {
+      paymentInfo.respond([
+        {
+          id: 300,
+          golfer_id: 1,
+          golfer_name: 'Alice',
+          year: 2027,
+          type: 'Flight Dues',
+          amount_due: 50,
+          amount_paid: 20,
+          is_paid: false,
+        },
+      ]);
+      fillRow(0, 'Alice', 'Flight Dues');
+      expect(component.rowAmount(0)).toBe(30);
+    });
   });
 
   it('swaps the form for a keep-this-open screen while recording, keeping the PayPal buttons', () => {
@@ -306,95 +324,31 @@ describe('LeagueDuesPaymentComponent', () => {
       expect(actions.resolve).toHaveBeenCalled();
     });
 
-    it('creates the order for the dues total', async () => {
+    it('asks the backend for an order with golfer ids and dues types, not amounts', async () => {
       fillRow(0, 'Alice', 'Flight Dues');
       component.addNewGolferPaymentForm();
-      fillRow(1, 'Bob', 'Flight Dues');
-      const actions = createOrderActions();
-      await paypal.config().createOrder({}, actions);
-      expect(actions.order.create).toHaveBeenCalledWith({
-        purchase_units: [
-          {
-            description: 'APL Golf League Dues (2027), 2 golfers',
-            amount: { currency_code: 'USD', value: 100 },
-          },
-        ],
-      });
-    });
+      fillRow(1, 'Bob', 'Tournament-Only Dues');
 
-    it('records an approved payment against existing and new dues entries, then closes', async () => {
-      fillRow(0, 'Alice', 'Flight Dues'); // Alice already has a dues entry (id 300)
-      component.addNewGolferPaymentForm();
-      fillRow(1, 'Bob', 'Tournament-Only Dues'); // Bob doesn't, so a new entry is created
+      await expect(paypal.config().createOrder()).resolves.toBe('ORDER-3');
 
-      await paypal.config().onApprove(
-        {},
-        approveActions({
-          purchase_units: [
-            { description: 'dues', amount: { currency_code: 'USD', value: '70.00' } },
-          ],
-        }),
-      );
-
-      expect(paymentsService['postLeagueDuesPaypalTransaction']).toHaveBeenCalledWith({
+      expect(paymentsService['createPaypalOrder']).toHaveBeenCalledWith({
+        kind: 'LEAGUE_DUES',
         year: 2027,
-        amount: 70,
-        description: 'dues',
         items: [
-          { id: 300, golfer_id: 1, type: 'Flight Dues' },
+          { golfer_id: 1, type: 'Flight Dues' },
           { golfer_id: 2, type: 'Tournament-Only Dues' },
         ],
-        resource_id: 'PAYPAL-1',
-        update_time: '2027-01-01T00:00:00Z',
-        payer_name: 'Pat Payer',
-        payer_email: 'pat@example.com',
       });
+    });
+
+    it('captures the approved order through the backend and closes', async () => {
+      fillRow(0, 'Alice', 'Flight Dues');
+
+      await paypal.config().onApprove(approveData('ORDER-3'), approveActions());
+
+      expect(paymentsService['capturePaypalOrder']).toHaveBeenCalledWith('ORDER-3');
       expect(notifications.showSuccess).toHaveBeenCalled();
       expect(dialogRef.close).toHaveBeenCalledWith(true);
-    });
-
-    it('stays open, showing that it is recording, until the save finishes', async () => {
-      const save$ = new Subject<object>();
-      paymentsService['postLeagueDuesPaypalTransaction'].mockReturnValue(save$);
-      fillRow(0, 'Alice', 'Flight Dues');
-
-      await paypal.config().onApprove({}, approveActions({}));
-      expect(component.recordingPayment()).toBe(true);
-      expect(dialogRef.close).not.toHaveBeenCalled();
-      expect(notifications.showSuccess).not.toHaveBeenCalled();
-
-      save$.next({});
-      save$.complete();
-      expect(component.recordingPayment()).toBe(false);
-      expect(notifications.showSuccess).toHaveBeenCalled();
-      expect(dialogRef.close).toHaveBeenCalledWith(true);
-    });
-
-    it('reports a payment that was charged but not recorded, with the PayPal order id', async () => {
-      vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      paymentsService['postLeagueDuesPaypalTransaction'].mockReturnValue(
-        throwError(() => apiError('db down', 500)),
-      );
-      fillRow(0, 'Alice', 'Flight Dues');
-
-      await paypal.config().onApprove({}, approveActions({ id: 'PAYPAL-42' }));
-
-      expect(notifications.showSuccess).not.toHaveBeenCalled();
-      expect(notifications.showError).toHaveBeenCalledWith(
-        'Payment Not Recorded',
-        expect.stringContaining('PAYPAL-42'),
-        30000,
-      );
-      expect(component.recordingPayment()).toBe(false);
-      expect(dialogRef.close).toHaveBeenCalledWith(false);
-    });
-
-    it('does not record a payment PayPal did not complete', async () => {
-      fillRow(0, 'Alice', 'Flight Dues');
-      await paypal.config().onApprove({}, approveActions({ status: 'PENDING' }));
-      expect(paymentsService['postLeagueDuesPaypalTransaction']).not.toHaveBeenCalled();
-      expect(notifications.showError).toHaveBeenCalled();
-      expect(dialogRef.close).not.toHaveBeenCalled();
     });
 
     it('warns when the payer cancels', () => {

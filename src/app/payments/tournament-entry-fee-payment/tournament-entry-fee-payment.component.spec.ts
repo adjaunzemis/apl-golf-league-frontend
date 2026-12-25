@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Subject, of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 
 import { TournamentEntryFeePaymentComponent } from './tournament-entry-fee-payment.component';
@@ -13,16 +13,16 @@ import { TournamentEntryFeePaymentInfo } from '../../shared/payment.model';
 import { TournamentInfo } from 'src/app/shared/tournament.model';
 import {
   FakeRequestState,
-  apiError,
   fakeRequestState,
   mockNotificationService,
   fakeSeasonsService,
 } from 'src/app/testing/component-testing';
 import {
   approveActions,
+  approveData,
   clickActions,
-  createOrderActions,
   installFakePayPal,
+  paymentOrder,
 } from 'src/app/testing/paypal-testing';
 
 describe('TournamentEntryFeePaymentComponent', () => {
@@ -51,7 +51,8 @@ describe('TournamentEntryFeePaymentComponent', () => {
     paymentInfo = fakeRequestState({ loading: false });
     paymentsService = {
       getTournamentEntryFeePaymentInfoList: vi.fn(() => paymentInfo.start()),
-      postTournamentEntryFeePaypalTransaction: vi.fn(() => of({})),
+      createPaypalOrder: vi.fn(() => of(paymentOrder('Created', { order_id: 'ORDER-8' }))),
+      capturePaypalOrder: vi.fn(() => of(paymentOrder('Recorded'))),
     };
     tournamentsService = {
       getList: vi.fn(() => tournaments.start()),
@@ -122,6 +123,28 @@ describe('TournamentEntryFeePaymentComponent', () => {
   const row = (i: number) => component.getGolferPaymentsArray().at(i);
   const chooseTournament = () =>
     component.tournamentPaymentForm.controls.tournament.setValue(scramble);
+  /** A golfer's entry fee record for the scramble, as signing up makes it. */
+  const record = (
+    golfer_id: number,
+    golfer_name: string,
+    fields: Partial<TournamentEntryFeePaymentInfo> = {},
+  ): TournamentEntryFeePaymentInfo => ({
+    id: 500 + golfer_id,
+    golfer_id,
+    golfer_name,
+    year: 2027,
+    tournament_id: 8,
+    type: 'Member Fee',
+    amount_due: 40,
+    amount_paid: 0,
+    is_paid: false,
+    ...fields,
+  });
+  const signedUp = () =>
+    paymentInfo.respond([
+      record(1, 'Alice'),
+      record(2, 'Bob', { type: 'Non-Member Fee', amount_due: 60 }),
+    ]);
 
   it("loads the active season's tournaments", () => {
     expect(tournamentsService['getList']).toHaveBeenCalledWith(2027);
@@ -172,11 +195,6 @@ describe('TournamentEntryFeePaymentComponent', () => {
       expect(component.tournamentPaymentForm.valid).toBe(false);
     });
 
-    it('defaults each golfer to the member fee, which is one of the offered types', () => {
-      expect(row(0).value.type).toBe('Member Fee');
-      expect(component.typeOptions).toContain(row(0).value.type);
-    });
-
     it('only accepts registered golfer names', () => {
       chooseTournament();
       row(0).controls.golfer.setValue('Nobody');
@@ -190,7 +208,7 @@ describe('TournamentEntryFeePaymentComponent', () => {
       paymentInfo.respond([]);
       row(0).controls.golfer.setValue('Alice');
       component.addNewGolferPaymentForm();
-      row(1).setValue({ golfer: 'Alice', type: 'Non-Member Fee' });
+      row(1).setValue({ golfer: 'Alice' });
 
       expect(component.tournamentPaymentForm.valid).toBe(false);
       expect(component.isDuplicateRow(1)).toBe(true);
@@ -203,27 +221,50 @@ describe('TournamentEntryFeePaymentComponent', () => {
       expect(component.tournamentPaymentForm.valid).toBe(true);
     });
 
-    it('totals member and non-member fees for the chosen tournament', () => {
+    it("totals each golfer's fee from their sign-up", () => {
       expect(component.getPaymentTotalAmount()).toBe(0); // no tournament yet
       chooseTournament();
-      row(0).setValue({ golfer: 'Alice', type: 'Member Fee' });
+      signedUp();
+      row(0).controls.golfer.setValue('Alice');
       component.addNewGolferPaymentForm();
-      row(1).setValue({ golfer: 'Bob', type: 'Non-Member Fee' });
+      row(1).controls.golfer.setValue('Bob');
+      expect([component.rowAmount(0), component.rowAmount(1)]).toEqual([40, 60]);
       expect(component.getPaymentTotalAmount()).toBe(100);
     });
 
-    it('charges the member fee for a row left on its default type', () => {
+    it("shows each row's fee type, as fixed when the golfer signed up", () => {
       chooseTournament();
-      row(0).controls.golfer.setValue('Alice');
-      expect(component.getPaymentTotalAmount()).toBe(40);
+      signedUp();
+      row(0).controls.golfer.setValue('Bob');
+      fixture.detectChanges();
+
+      expect(component.rowFee(0)).toBe('Non-Member Fee');
+      expect(fixture.nativeElement.textContent).toContain('Fee for golfer 1: Non-Member Fee');
     });
 
-    it("shows each row's fee beside it", () => {
-      expect(component.rowAmount(0)).toBe(0); // no tournament yet
+    it('charges only what is left of a partly paid fee', () => {
       chooseTournament();
+      paymentInfo.respond([record(1, 'Alice', { amount_paid: 15 })]);
+      row(0).controls.golfer.setValue('Alice');
+      expect(component.rowAmount(0)).toBe(25);
+    });
+
+    it("says when a golfer isn't signed up or has already paid", () => {
+      chooseTournament();
+      paymentInfo.respond([record(1, 'Alice', { amount_paid: 40, is_paid: true })]);
+      row(0).controls.golfer.setValue('Alice');
       component.addNewGolferPaymentForm();
-      row(1).setValue({ golfer: 'Bob', type: 'Non-Member Fee' });
-      expect([component.rowAmount(0), component.rowAmount(1)]).toEqual([40, 60]);
+      row(1).controls.golfer.setValue('Bob');
+
+      expect([component.rowFee(0), component.rowFee(1)]).toEqual(['Already paid', 'Not signed up']);
+      expect(component.getPaymentTotalAmount()).toBe(0);
+    });
+
+    it('shows no fee until a golfer and their records are in', () => {
+      expect(component.rowFee(0)).toBe('');
+      chooseTournament();
+      row(0).controls.golfer.setValue('Alice');
+      expect(component.rowFee(0)).toBe(''); // records still loading
     });
   });
 
@@ -242,7 +283,7 @@ describe('TournamentEntryFeePaymentComponent', () => {
         5000,
       );
 
-      paymentInfo.respond([]);
+      signedUp();
       const retry = clickActions();
       await paypal.config().onClick!({}, retry);
       expect(retry.resolve).toHaveBeenCalled();
@@ -254,103 +295,47 @@ describe('TournamentEntryFeePaymentComponent', () => {
       expect(actions.reject).toHaveBeenCalled();
     });
 
-    it('creates the order for the entry-fee total', async () => {
+    it("refuses to start a payment for a golfer who isn't signed up or has paid", async () => {
       chooseTournament();
+      paymentInfo.respond([record(1, 'Alice', { amount_paid: 40, is_paid: true })]);
       row(0).controls.golfer.setValue('Alice');
-      const actions = createOrderActions();
-      await paypal.config().createOrder({}, actions);
-      expect(actions.order.create).toHaveBeenCalledWith({
-        purchase_units: [
-          {
-            description: 'APL Tournament Entry Fee (Spring Scramble), 1 golfer',
-            amount: { currency_code: 'USD', value: 40 },
-          },
-        ],
+
+      const actions = clickActions();
+      await paypal.config().onClick!({}, actions);
+
+      expect(actions.reject).toHaveBeenCalled();
+      expect(notifications.showError).toHaveBeenCalledWith(
+        'Payment Error',
+        expect.stringContaining('already paid'),
+        5000,
+      );
+    });
+
+    it('asks the backend for an order with the tournament and golfer ids, not amounts', async () => {
+      chooseTournament();
+      signedUp();
+      row(0).controls.golfer.setValue('Alice');
+      component.addNewGolferPaymentForm();
+      row(1).controls.golfer.setValue('Bob');
+
+      await expect(paypal.config().createOrder()).resolves.toBe('ORDER-8');
+
+      expect(paymentsService['createPaypalOrder']).toHaveBeenCalledWith({
+        kind: 'TOURNAMENT_ENTRY_FEES',
+        tournament_id: 8,
+        items: [{ golfer_id: 1 }, { golfer_id: 2 }],
       });
     });
 
-    it('records an approved payment for the tournament and closes', async () => {
+    it('captures the approved order through the backend and closes', async () => {
       chooseTournament();
-      paymentInfo.respond([
-        {
-          id: 500,
-          golfer_id: 1,
-          golfer_name: 'Alice',
-          year: 2027,
-          tournament_id: 8,
-          type: 'Member Fee',
-          amount_due: 40,
-          amount_paid: 0,
-          is_paid: false,
-        },
-      ]);
+      signedUp();
       row(0).controls.golfer.setValue('Alice');
-      component.addNewGolferPaymentForm();
-      row(1).setValue({ golfer: 'Bob', type: 'Non-Member Fee' });
 
-      await paypal.config().onApprove(
-        {},
-        approveActions({
-          purchase_units: [
-            { description: 'fees', amount: { currency_code: 'USD', value: '100.00' } },
-          ],
-        }),
-      );
+      await paypal.config().onApprove(approveData('ORDER-8'), approveActions());
 
-      expect(paymentsService['postTournamentEntryFeePaypalTransaction']).toHaveBeenCalledWith(
-        expect.objectContaining({
-          year: 2027,
-          tournament_id: 8,
-          amount: 100,
-          items: [
-            { id: 500, golfer_id: 1, type: 'Member Fee' },
-            { golfer_id: 2, type: 'Non-Member Fee' },
-          ],
-        }),
-      );
+      expect(paymentsService['capturePaypalOrder']).toHaveBeenCalledWith('ORDER-8');
       expect(dialogRef.close).toHaveBeenCalledWith(true);
-    });
-
-    it('stays open, showing that it is recording, until the save finishes', async () => {
-      const save$ = new Subject<object>();
-      paymentsService['postTournamentEntryFeePaypalTransaction'].mockReturnValue(save$);
-      chooseTournament();
-      row(0).controls.golfer.setValue('Alice');
-
-      await paypal.config().onApprove({}, approveActions({}));
-      expect(component.recordingPayment()).toBe(true);
-      expect(dialogRef.close).not.toHaveBeenCalled();
-
-      save$.next({});
-      save$.complete();
-      expect(component.recordingPayment()).toBe(false);
-      expect(dialogRef.close).toHaveBeenCalledWith(true);
-    });
-
-    it('reports a payment that was charged but not recorded, with the PayPal order id', async () => {
-      vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      paymentsService['postTournamentEntryFeePaypalTransaction'].mockReturnValue(
-        throwError(() => apiError('db down', 500)),
-      );
-      chooseTournament();
-      row(0).controls.golfer.setValue('Alice');
-
-      await paypal.config().onApprove({}, approveActions({ id: 'PAYPAL-42' }));
-
-      expect(notifications.showSuccess).not.toHaveBeenCalled();
-      expect(notifications.showError).toHaveBeenCalledWith(
-        'Payment Not Recorded',
-        expect.stringContaining('PAYPAL-42'),
-        30000,
-      );
-      expect(component.recordingPayment()).toBe(false);
-      expect(dialogRef.close).toHaveBeenCalledWith(false);
-    });
-
-    it('does not record a payment PayPal did not complete', async () => {
-      await paypal.config().onApprove({}, approveActions({ status: 'VOIDED' }));
-      expect(paymentsService['postTournamentEntryFeePaypalTransaction']).not.toHaveBeenCalled();
-      expect(dialogRef.close).not.toHaveBeenCalled();
     });
   });
 });

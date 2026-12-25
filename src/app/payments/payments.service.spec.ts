@@ -9,9 +9,8 @@ import {
 } from '../testing/service-testing';
 import {
   LeagueDuesPaymentData,
-  LeagueDuesPaypalTransaction,
   TournamentEntryFeePaymentData,
-  TournamentEntryFeePaypalTransaction,
+  PaymentOrderCreate,
 } from '../shared/payment.model';
 
 describe('PaymentsService', () => {
@@ -79,21 +78,23 @@ describe('PaymentsService', () => {
     req.flush(p);
   });
 
-  it('postLeagueDuesPaypalTransaction: POST payments/dues/ with the transaction', () => {
-    const t = { year: 2026, amount: 50 } as LeagueDuesPaypalTransaction;
-    service.postLeagueDuesPaypalTransaction(t).subscribe();
-    const req = http.expectOne(api('payments/dues/'));
+  it('createPaypalOrder: POST payments/paypal/orders with the order', () => {
+    const order: PaymentOrderCreate = {
+      kind: 'TOURNAMENT_ENTRY_FEES',
+      tournament_id: 8,
+      items: [{ golfer_id: 1 }],
+    };
+    service.createPaypalOrder(order).subscribe();
+    const req = http.expectOne(api('payments/paypal/orders'));
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toBe(t);
+    expect(req.request.body).toBe(order);
     req.flush({});
   });
 
-  it('postTournamentEntryFeePaypalTransaction: POST payments/fees/ with the transaction', () => {
-    const t = { tournament_id: 8, amount: 40 } as unknown as TournamentEntryFeePaypalTransaction;
-    service.postTournamentEntryFeePaypalTransaction(t).subscribe();
-    const req = http.expectOne(api('payments/fees/'));
+  it('capturePaypalOrder: POST payments/paypal/orders/{id}/capture', () => {
+    service.capturePaypalOrder('5O190127TN364715T').subscribe();
+    const req = http.expectOne(api('payments/paypal/orders/5O190127TN364715T/capture'));
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toBe(t);
     req.flush({});
   });
 });
