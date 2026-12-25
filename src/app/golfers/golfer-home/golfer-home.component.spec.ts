@@ -20,6 +20,7 @@ import {
   FakeRequestState,
   fakeRequestState,
   fakeSeasonsService,
+  stubResizeObserver,
 } from 'src/app/testing/component-testing';
 
 /**
@@ -55,6 +56,7 @@ describe('GolferHomeComponent', () => {
   } as TeamGolferData;
 
   beforeEach(() => {
+    stubResizeObserver();
     golfer = fakeRequestState();
     scoringRecord = fakeRequestState();
     statistics = fakeRequestState();
@@ -124,15 +126,15 @@ describe('GolferHomeComponent', () => {
     expect(el.querySelector('p-progress-spinner')).toBeNull();
     expect(el.querySelector('p-select')).not.toBeNull();
     expect(el.textContent).toContain('Teams');
-    expect(el.textContent).toContain('Statistics');
-    expect(el.textContent).toContain('Handicap');
+    expect(el.textContent).toContain('Scoring');
+    expect(el.textContent).toContain('Handicap trend');
     expect(el.textContent).toContain('Rounds');
     for (const label of [
       'Loading golfer',
       'Loading teams',
-      'Loading statistics',
-      'Loading handicap index',
-      'Loading handicap scoring record',
+      'Loading scoring',
+      'Loading handicap trend',
+      'Loading index rounds',
       'Loading rounds',
     ]) {
       expect(busy(label), label).not.toBeNull();
@@ -164,7 +166,7 @@ describe('GolferHomeComponent', () => {
     expect(el.querySelector('app-golfer-teams img')?.getAttribute('src')).toBe('assets/monday.png');
   });
 
-  it('renders the statistics and handicap cards once their data arrives', () => {
+  it('renders the averages, scoring and handicap once their data arrives', () => {
     // jsdom has no canvas, so Chart.js logs "can't acquire context"; the charts aren't under test.
     const chartError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     onTestFinished(() => chartError.mockRestore());
@@ -191,20 +193,38 @@ describe('GolferHomeComponent', () => {
     } as GolferStatistics);
     golfer.respond({
       ...alice,
-      handicap_index_data: { active_handicap_index: 12.3 },
-    } as GolferData);
+      handicap_index_data: {
+        active_handicap_index: 12.3,
+        pending_handicap_index: 11.9,
+        active_rounds: [
+          { round_id: 1, date_played: new Date(2026, 8, 1), score_differential: 14.1 },
+        ],
+        pending_rounds: [],
+      },
+    } as unknown as GolferData);
     scoringRecord.respond([
       { round_id: 1, date_played: new Date(2027, 4, 3), score_differential: 14.1 },
     ] as ScoringRecordRound[]);
     render();
 
-    expect(busy('Loading statistics')).toBeNull();
-    expect(el.textContent).toContain('45.3 (+9.3)');
-    expect(el.textContent).toContain('Rounds Played');
-    expect(busy('Loading handicap index')).toBeNull();
-    expect(el.textContent).toContain('Index: 12.3');
-    expect(busy('Loading handicap scoring record')).toBeNull();
-    expect(el.querySelectorAll('app-golfer-handicap tbody tr').length).toBe(1);
+    const header = el.querySelector('app-page-header')!.textContent!.replace(/\s+/g, ' ');
+    expect(header).toContain('Index 12.3 pending 11.9');
+    expect(header).toContain('Avg gross 45.3 +9.3');
+    expect(header).toContain('Rounds 4 36 holes');
+    expect(busy('Loading scoring')).toBeNull();
+    expect(el.querySelector('app-golfer-statistics')!.textContent).toContain('Birdies 1');
+    expect(el.querySelector('app-golfer-statistics')!.textContent).toContain('Double+ 13');
+    expect(busy('Loading handicap trend')).toBeNull();
+    expect(el.querySelector('[role="img"]')?.getAttribute('aria-label')).toContain('1 round');
+
+    // The rounds behind the index, from any season, show on request
+    const toggle = el.querySelector<HTMLButtonElement>('app-golfer-handicap button')!;
+    expect(toggle.textContent).toContain('Rounds in the index (1)');
+    expect(el.querySelector('#golfer-index-rounds')).toBeNull();
+    toggle.click();
+    render();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('#golfer-index-rounds')!.textContent).toContain('9/1/26');
   });
 
   it('shows an empty state, not a skeleton, when a section has no data', () => {
@@ -243,7 +263,7 @@ describe('GolferHomeComponent', () => {
       render();
       expect(alert("Couldn't load teams")).toBeTruthy();
       expect(busy('Loading teams')).toBeNull();
-      expect(busy('Loading statistics')).not.toBeNull(); // other sections carry on
+      expect(busy('Loading scoring')).not.toBeNull(); // other sections carry on
 
       (alert("Couldn't load teams")!.querySelector('button') as HTMLButtonElement).click();
       render();
@@ -254,7 +274,7 @@ describe('GolferHomeComponent', () => {
     it.each([
       ['golfer', () => golfer.fail(), "Couldn't load golfer"],
       ['statistics', () => statistics.fail(), "Couldn't load statistics"],
-      ['scoring record', () => scoringRecord.fail(), "Couldn't load scoring record"],
+      ['scoring record', () => scoringRecord.fail(), "Couldn't load the handicap record"],
       ['rounds', () => rounds.fail(), "Couldn't load rounds"],
     ])('shows an error for the %s', (_name, fail, message) => {
       fail();
@@ -262,11 +282,11 @@ describe('GolferHomeComponent', () => {
       expect(alert(message)).toBeTruthy();
     });
 
-    it("drops the handicap index skeleton when the golfer can't load", () => {
+    it("drops the golfer skeletons when the golfer can't load", () => {
       golfer.fail();
       render();
-      expect(busy('Loading handicap index')).toBeNull();
-      expect(el.textContent).toContain('Index: --');
+      expect(busy('Loading golfer')).toBeNull();
+      expect(busy('Loading index rounds')).toBeNull();
     });
   });
 

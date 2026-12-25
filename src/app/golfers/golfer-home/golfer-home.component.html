@@ -1,76 +1,145 @@
-<div class="flex flex-col gap-4 p-4 xl:flex-row">
-  <!-- Column 1: Info, Season, Teams (20% total width on XL) -->
-  <div class="flex w-full flex-col gap-4 xl:w-[calc(20%-0.5rem)]">
-    <app-golfer-info [golfer]="golfer.value()" [error]="golfer.error()" (retry)="golfer.retry()" />
-    <p-card>
-      <div class="flex flex-1 items-center">
-        <span class="text-lg font-semibold">Season</span>
-        <div class="mx-auto"></div>
-        @if (seasons.error()) {
-          <app-section-error message="Couldn't load seasons" (retry)="seasons.retry()" />
-        } @else {
-          <p-select
-            ariaLabel="Season"
-            class="ml-4 text-center ring-1"
-            [options]="seasons.value() ?? []"
-            [loading]="seasons.loading()"
-            [ngModel]="selectedSeason()"
-            optionLabel="year"
-            placeholder="Season"
-            (onChange)="onSeasonSelected($event.value)"
-          >
-            <ng-template #selectedItem let-selectedOption>
-              @if (selectedOption) {
-                <div class="flex items-center gap-2">
-                  <span>{{ selectedOption.year }}</span>
-                  @if (selectedOption.is_active) {
-                    <p-tag value="Active" severity="info" />
-                  }
-                </div>
+<app-dashboard [tabs]="tabs">
+  <app-page-header [title]="title()" loadingLabel="Loading golfer">
+    @if (golfer.error()) {
+      <app-section-error message="Couldn't load golfer" (retry)="golfer.retry()" />
+    } @else {
+      <span class="text-muted-color">{{ golfer.value()?.affiliation }}</span>
+      <dl class="flex flex-wrap gap-x-5 gap-y-1">
+        <div>
+          <dt class="text-xs text-muted-color">Index</dt>
+          <dd class="font-semibold tabular-nums">
+            {{ (handicap()?.active_handicap_index | number: '1.1-1') ?? '–' }}
+            @if (handicap()?.pending_handicap_index; as pending) {
+              <span class="text-sm font-normal text-muted-color">
+                pending {{ pending | number: '1.1-1' }}
+              </span>
+            }
+          </dd>
+        </div>
+        @if (statistics.value(); as stats) {
+          <div>
+            <dt class="text-xs text-muted-color">Avg gross</dt>
+            <dd class="font-semibold tabular-nums">
+              {{ stats.num_rounds ? (stats.gross_scoring.avg_score | number: '1.1-1') : '–' }}
+              @if (stats.num_rounds) {
+                <span class="text-sm font-normal text-muted-color">
+                  {{ toPar(stats.gross_scoring.avg_score_to_par) }}
+                </span>
               }
-            </ng-template>
-            <ng-template let-option #item>
-              <div class="flex items-center gap-2">
-                <span>{{ option.year }}</span>
-                @if (option.is_active) {
-                  <p-tag value="Active" severity="info" />
-                }
-              </div>
-            </ng-template>
-          </p-select>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted-color">Avg net</dt>
+            <dd class="font-semibold tabular-nums">
+              {{ stats.num_rounds ? (stats.net_scoring.avg_score | number: '1.1-1') : '–' }}
+              @if (stats.num_rounds) {
+                <span class="text-sm font-normal text-muted-color">
+                  {{ toPar(stats.net_scoring.avg_score_to_par) }}
+                </span>
+              }
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted-color">Rounds</dt>
+            <dd class="font-semibold tabular-nums">
+              {{ stats.num_rounds }}
+              <span class="text-sm font-normal text-muted-color">{{ stats.num_holes }} holes</span>
+            </dd>
+          </div>
+        } @else if (!statistics.error()) {
+          <div role="status" aria-busy="true" aria-label="Loading averages">
+            <p-skeleton width="12rem" height="2.25rem" />
+          </div>
         }
-      </div>
-    </p-card>
-    <app-golfer-teams
-      [teams]="teams.value()"
-      [error]="teams.error()"
-      (retry)="teams.retry()"
-      [flightInfo]="flightList.value()"
-      [tournamentInfo]="tournamentList.value()"
-    />
-  </div>
+      </dl>
+    }
 
-  <!-- Column 2: Statistics and Handicap (40% total width on XL) -->
-  <div class="flex w-full flex-col gap-4 xl:w-[calc(40%-0.5rem)]">
-    <app-golfer-statistics
-      [statistics]="statistics.value()"
-      [error]="statistics.error()"
-      (retry)="statistics.retry()"
-    />
-    <app-golfer-handicap
-      [golfer]="golfer.value()"
-      [golferError]="golfer.error()"
-      [scoringRecord]="scoringRecord.value()"
-      [scoringRecordError]="scoringRecord.error()"
-      (retryScoringRecord)="scoringRecord.retry()"
-    />
-  </div>
+    <ng-container pageActions>
+      @if (seasons.error()) {
+        <app-section-error message="Couldn't load seasons" (retry)="seasons.retry()" />
+      } @else {
+        <p-select
+          ariaLabel="Season"
+          [options]="seasons.value() ?? []"
+          [loading]="seasons.loading()"
+          [ngModel]="selectedSeason()"
+          optionLabel="year"
+          placeholder="Season"
+          (onChange)="onSeasonSelected($event.value)"
+        >
+          <ng-template #selectedItem let-selectedOption>
+            @if (selectedOption) {
+              <span>{{ selectedOption.year }} season</span>
+            }
+          </ng-template>
+          <ng-template let-option #item>
+            <div class="flex items-center gap-2">
+              <span>{{ option.year }}</span>
+              @if (option.is_active) {
+                <p-tag value="Active" severity="info" />
+              }
+            </div>
+          </ng-template>
+        </p-select>
+      }
+      @if (golfer.value()?.email; as email) {
+        <a pButton class="m-0" [href]="'mailto:' + (email | lowercase)">
+          <span pButtonLabel>Contact</span>
+        </a>
+      }
+    </ng-container>
+  </app-page-header>
 
-  <!-- Column 3: Rounds (40% total width on XL) -->
-  <app-golfer-rounds
-    class="w-full xl:w-[calc(40%-0.5rem)]"
-    [rounds]="rounds.value()"
-    [error]="rounds.error()"
-    (retry)="rounds.retry()"
-  />
-</div>
+  <app-dashboard-column [weight]="5">
+    <app-panel title="Handicap trend" section="handicap">
+      <app-golfer-handicap
+        [golfer]="golfer.value()"
+        [golferError]="golfer.error()"
+        [scoringRecord]="scoringRecord.value()"
+        [scoringRecordError]="scoringRecord.error()"
+        (retryScoringRecord)="scoringRecord.retry()"
+      />
+    </app-panel>
+    <app-panel title="Scoring" section="overview">
+      <app-golfer-statistics
+        [statistics]="statistics.value()"
+        [error]="statistics.error()"
+        (retry)="statistics.retry()"
+      />
+    </app-panel>
+    <app-panel title="Teams" section="overview">
+      <app-golfer-teams
+        [teams]="teams.value()"
+        [error]="teams.error()"
+        (retry)="teams.retry()"
+        [flightInfo]="flightList.value()"
+        [tournamentInfo]="tournamentList.value()"
+      />
+    </app-panel>
+  </app-dashboard-column>
+
+  <app-dashboard-column [weight]="7">
+    <app-panel title="Rounds" section="rounds" fill>
+      <p-selectbutton
+        panelActions
+        class="mx-0"
+        [options]="scoringModes"
+        optionLabel="label"
+        optionValue="value"
+        [allowEmpty]="false"
+        ariaLabelledBy="golfer-scoring-mode"
+        [ngModel]="scoringMode()"
+        (ngModelChange)="scoringMode.set($event)"
+      />
+      <span panelActions id="golfer-scoring-mode" class="sr-only">Scoring mode</span>
+      <app-golfer-rounds
+        [rounds]="rounds.value()"
+        [error]="rounds.error()"
+        [mode]="scoringMode()"
+        [differentials]="differentials()"
+        [counting]="counting()"
+        (retry)="rounds.retry()"
+      />
+    </app-panel>
+  </app-dashboard-column>
+</app-dashboard>
