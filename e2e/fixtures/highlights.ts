@@ -17,7 +17,54 @@ const base = {
   tournament_name: null,
 } as const;
 
+/** The 8-team playoffs (large-league.ts): the 5 seed's upset, and the 1 seed's close win. */
+const playoff = {
+  ...base,
+  flight_id: 103,
+  flight_name: 'Tuesday Flight Playoffs',
+  golfer_id: null,
+  golfer_name: null,
+} as const;
+
 export const highlights: Highlight[] = [
+  {
+    ...playoff,
+    id: 8,
+    kind: 'Close Win',
+    occurred_on: '2026-06-15',
+    week: 2,
+    team_id: 241,
+    team_name: 'Birdie Hunters',
+    details: {
+      score: 6,
+      opponent_score: 5,
+      margin: 1,
+      seed: 1,
+      opponent_seed: 5,
+      opponent_team_id: 245,
+      opponent_name: 'Par Breakers',
+      // Week 2 of the 3-week playoffs
+      round: 'Semifinals',
+    },
+  },
+  {
+    ...playoff,
+    id: 7,
+    kind: 'Upset',
+    occurred_on: '2026-06-08',
+    week: 1,
+    team_id: 245,
+    team_name: 'Par Breakers',
+    details: {
+      score: 6.5,
+      opponent_score: 4.5,
+      margin: 2,
+      seed: 5,
+      opponent_seed: 4,
+      opponent_team_id: 244,
+      opponent_name: 'Pin Seekers',
+    },
+  },
   {
     ...base,
     id: 6,

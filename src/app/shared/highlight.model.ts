@@ -32,7 +32,8 @@ export interface HighlightScope {
 
 /**
  * Each kind's `details`: holes give the hole, its par and the score; low rounds the score, the
- * par and how many tied; streaks the wins and their weeks.
+ * par and how many tied; streaks the wins and their weeks. Playoff upsets and close wins (backend
+ * #487) give the winner's and the loser's points and seeds, and the loser.
  */
 export interface HighlightDetails {
   hole?: number;
@@ -43,6 +44,15 @@ export interface HighlightDetails {
   wins?: number;
   first_week?: number;
   last_week?: number;
+  score?: number;
+  opponent_score?: number;
+  margin?: number;
+  seed?: number | null;
+  opponent_seed?: number | null;
+  opponent_team_id?: number;
+  opponent_name?: string;
+  /** In a playoff flight's last two weeks: "Final" or "Semifinals" (backend #502). */
+  round?: string;
 }
 
 export interface Highlight extends HighlightScope {

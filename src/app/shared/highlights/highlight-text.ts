@@ -51,9 +51,17 @@ function eventShown(context: HighlightContext): boolean {
   return context === 'flight' || context === 'tournament' || context === 'team';
 }
 
-/** Where it happened, unless the page says so already: "in week 6 of Monday Flight". */
+/**
+ * Where it happened, unless the page says so already: "in week 6 of Monday Flight", or for a
+ * playoff's last two weeks "in the final".
+ */
 function where(highlight: Highlight, context: HighlightContext): string {
-  const week = highlight.week ? `week ${highlight.week}` : '';
+  const round = highlight.details?.round;
+  const week = round
+    ? `the ${round.toLowerCase()}`
+    : highlight.week
+      ? `week ${highlight.week}`
+      : '';
   const event = eventShown(context)
     ? ''
     : (highlight.flight_name ?? highlight.tournament_name ?? '');
@@ -64,6 +72,11 @@ function where(highlight: Highlight, context: HighlightContext): string {
     return ` in ${week}`;
   }
   return event ? ` at ${event}` : '';
+}
+
+/** A team, with its seed if it has one: "Par Breakers (seed 5)". */
+function seeded(name: string, seed: number | null | undefined): string {
+  return seed ? `${name} (seed ${seed})` : name;
 }
 
 /**
@@ -96,6 +109,10 @@ export function highlightText(highlight: Highlight, context: HighlightContext): 
         !eventShown(context) && highlight.flight_name ? ` in ${highlight.flight_name}` : '';
       return `${who} won ${count(d.wins ?? 0)} straight, weeks ${d.first_week} to ${d.last_week}${event}`;
     }
+    case 'Upset':
+      return `${seeded(who, d.seed)} upset ${seeded(d.opponent_name ?? 'a higher seed', d.opponent_seed)}, ${d.score} – ${d.opponent_score}${place}`;
+    case 'Close Win':
+      return `${who} edged ${d.opponent_name ?? 'their opponent'} ${d.score} – ${d.opponent_score}${place}`;
     default:
       return highlight.message ?? `${who}: ${highlight.kind.toLowerCase()}${place}`;
   }
