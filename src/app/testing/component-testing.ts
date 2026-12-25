@@ -3,6 +3,7 @@ import { computed, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { ReadonlyRequestState } from 'src/app/shared/request-state';
+import { Highlight } from 'src/app/shared/highlight.model';
 import { Season } from 'src/app/shared/season.model';
 
 /** A mock NotificationService whose show* methods are spies. */
@@ -81,6 +82,25 @@ export function fakeRequestState<T>({ loading: startLoading = true } = {}): Fake
       error.set(true);
       loading.set(false);
     },
+  };
+}
+
+/**
+ * A stand-in for `HighlightsService`, for a page with a highlights panel: `highlights` is a fake
+ * RequestState that `getHighlights` starts, so `respond`/`fail` fill the panel. Provide it with
+ * `mockNotificationService()` if the officers' dialog can open.
+ */
+export function fakeHighlightsService() {
+  const state = fakeRequestState<Highlight[]>({ loading: false });
+  return {
+    highlights: state.state,
+    getHighlights: vi.fn(() => state.start()),
+    refresh: vi.fn(),
+    createHighlight: vi.fn(),
+    updateHighlight: vi.fn(),
+    deleteHighlight: vi.fn(),
+    respond: state.respond,
+    fail: state.fail,
   };
 }
 

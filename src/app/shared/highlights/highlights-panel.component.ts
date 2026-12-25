@@ -1,4 +1,5 @@
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -41,51 +42,53 @@ import { HighlightsManageComponent } from './highlights-manage.component';
   // The panel is the column's child, as if this element weren't there
   host: { class: 'contents' },
   template: `
-    <app-panel title="Highlights" [section]="section()">
-      <ng-container panelActions>
-        @if (canEdit()) {
-          <button pButton type="button" class="m-0" (click)="manageOpen.set(true)">
-            <span pButtonLabel>Manage</span>
-          </button>
-        }
-        @if (hasMore()) {
-          <button pButton type="button" class="m-0" (click)="allOpen.set(true)">
-            <span pButtonLabel>See all</span>
-          </button>
-        }
-      </ng-container>
-      <app-highlights-list
-        [highlights]="highlights.value()"
-        [error]="highlights.error()"
-        [context]="context()"
-        [limit]="limit()"
-        (retry)="highlights.retry()"
-      />
+    @if (show()) {
+      <app-panel title="Highlights" [section]="section()">
+        <ng-container panelActions>
+          @if (canEdit()) {
+            <button pButton type="button" class="m-0" (click)="manageOpen.set(true)">
+              <span pButtonLabel>Manage</span>
+            </button>
+          }
+          @if (hasMore()) {
+            <button pButton type="button" class="m-0" (click)="allOpen.set(true)">
+              <span pButtonLabel>See all</span>
+            </button>
+          }
+        </ng-container>
+        <app-highlights-list
+          [highlights]="highlights.value()"
+          [error]="highlights.error()"
+          [context]="context()"
+          [limit]="limit()"
+          (retry)="highlights.retry()"
+        />
 
-      <!--
+        <!--
         The drawer and dialog sit inside the panel, so their hosts don't add to the column's gaps,
         and go to the body, out of the panel's container (which traps fixed positioning)
       -->
-      <p-drawer
-        appendTo="body"
-        [visible]="allOpen()"
-        (visibleChange)="allOpen.set($event)"
-        position="right"
-        styleClass="w-full md:w-[32rem]"
-        header="Highlights"
-        ariaCloseLabel="Close highlights"
-      >
-        <app-highlights-list [highlights]="highlights.value()" [context]="context()" />
-      </p-drawer>
-      @if (canEdit()) {
-        <app-highlights-manage
-          [(visible)]="manageOpen"
-          [highlights]="highlights.value()"
-          [scope]="scope()"
-          [context]="context()"
-        />
-      }
-    </app-panel>
+        <p-drawer
+          appendTo="body"
+          [visible]="allOpen()"
+          (visibleChange)="allOpen.set($event)"
+          position="right"
+          styleClass="w-full md:w-[32rem]"
+          header="Highlights"
+          ariaCloseLabel="Close highlights"
+        >
+          <app-highlights-list [highlights]="highlights.value()" [context]="context()" />
+        </p-drawer>
+        @if (canEdit()) {
+          <app-highlights-manage
+            [(visible)]="manageOpen"
+            [highlights]="highlights.value()"
+            [scope]="scope()"
+            [context]="context()"
+          />
+        }
+      </app-panel>
+    }
   `,
 })
 export class HighlightsPanelComponent {
@@ -102,10 +105,22 @@ export class HighlightsPanelComponent {
   readonly canEdit = input(false);
   /** How many the panel shows; the rest are under "See all". */
   readonly limit = input(3);
+  /**
+   * Leave the panel out once it's known there are none, on a page where most have none (a
+   * golfer's). Officers still see it, to add one.
+   */
+  readonly hideWhenEmpty = input(false, { transform: booleanAttribute });
 
   protected readonly highlights = this.highlightsService.highlights;
   protected readonly allOpen = signal(false);
   protected readonly manageOpen = signal(false);
+
+  protected readonly show = computed(
+    () =>
+      !this.hideWhenEmpty() ||
+      this.canEdit() ||
+      this.highlights.value()?.some((h) => !h.hidden) !== false,
+  );
 
   protected readonly hasMore = computed(
     () => (this.highlights.value() ?? []).filter((h) => !h.hidden).length > this.limit(),

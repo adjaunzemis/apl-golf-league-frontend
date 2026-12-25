@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, provideRouter } from '@angular/router';
@@ -10,6 +11,9 @@ import { RoundsService } from 'src/app/rounds/rounds.service';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { FlightsService } from 'src/app/flights/flights.service';
 import { TournamentsService } from 'src/app/tournaments/tournaments.service';
+import { HighlightsService } from 'src/app/highlights/highlights.service';
+import { AuthService } from 'src/app/auth/auth.service';
+import { Highlight } from 'src/app/shared/highlight.model';
 import { GolferData, GolferStatistics, TeamGolferData } from 'src/app/shared/golfer.model';
 import { RoundData } from 'src/app/shared/round.model';
 import { FlightInfo } from 'src/app/shared/flight.model';
@@ -18,6 +22,7 @@ import { ScoringRecordRound } from 'src/app/shared/handicap.model';
 import { Season } from 'src/app/shared/season.model';
 import {
   FakeRequestState,
+  fakeHighlightsService,
   fakeRequestState,
   fakeSeasonsService,
   stubResizeObserver,
@@ -40,6 +45,7 @@ describe('GolferHomeComponent', () => {
   let tournaments: FakeRequestState<TournamentInfo[]>;
   let golfersService: Record<string, ReturnType<typeof vi.fn>>;
   let seasonsService: ReturnType<typeof fakeSeasonsService>;
+  let highlightsService: ReturnType<typeof fakeHighlightsService>;
 
   const seasons: Season[] = [
     { year: 2026, is_active: false },
@@ -66,6 +72,7 @@ describe('GolferHomeComponent', () => {
     tournaments = fakeRequestState();
 
     seasonsService = fakeSeasonsService(seasons);
+    highlightsService = fakeHighlightsService();
     golfersService = {
       resetGolferDetails: vi.fn(),
       getGolfer: vi.fn(() => golfer.start()),
@@ -90,6 +97,8 @@ describe('GolferHomeComponent', () => {
           },
         },
         { provide: SeasonsService, useValue: seasonsService },
+        { provide: HighlightsService, useValue: highlightsService },
+        { provide: AuthService, useValue: { user: signal(null) } },
         {
           provide: RoundsService,
           useValue: {
@@ -313,5 +322,29 @@ describe('GolferHomeComponent', () => {
     seasonsService.respond(seasons);
     render();
     expect(golfersService['getGolferTeamData']).toHaveBeenCalledWith(7, 2027);
+  });
+
+  it("shows the golfer's highlights in the season, and no panel when there are none", () => {
+    expect(highlightsService.getHighlights).toHaveBeenLastCalledWith({ golfer_id: 7, year: 2027 });
+    highlightsService.respond([]);
+    render();
+    expect(el.textContent).not.toContain('Highlights');
+
+    highlightsService.respond([
+      {
+        id: 1,
+        kind: 'Eagle',
+        golfer_name: 'Alex',
+        week: 3,
+        flight_name: 'Monday',
+        details: { hole: 4, par: 5, gross_score: 3 },
+        occurred_on: '2027-05-18',
+        hidden: false,
+      } as Highlight,
+    ]);
+    render();
+    expect(el.textContent).toContain(
+      'Alex made an eagle on hole 4, 3 on a par 5 in week 3 of Monday',
+    );
   });
 });
