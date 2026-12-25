@@ -29,7 +29,7 @@ import {
 import { RoundData } from '../../shared/round.model';
 import { Course } from '../../shared/course.model';
 import { Track } from '../../shared/track.model';
-import { Tee } from '../../shared/tee.model';
+import { computeTeePar, Tee } from '../../shared/tee.model';
 import { HoleResultData } from '../../shared/hole-result.model';
 import { MatchesService } from '../../matches/matches.service';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
@@ -45,7 +45,6 @@ import { ScorecardHoleLineComponent } from '../../shared/scorecard/scorecard-hol
 import { ScorecardTeeInfoComponent } from '../../shared/scorecard/scorecard-tee-info/scorecard-tee-info.component';
 import { ScorecardScoreLineComponent } from '../../shared/scorecard/scorecard-score-line/scorecard-score-line.component';
 import { Skeleton } from 'primeng/skeleton';
-import { computeTeePar } from '../../shared/handicap';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 
 import { LoggerService } from 'src/app/shared/logger.service';

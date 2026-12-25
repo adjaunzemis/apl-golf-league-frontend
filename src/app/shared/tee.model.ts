@@ -21,3 +21,8 @@ export interface TeeData {
   slope: number;
   holes: HoleData[];
 }
+
+/** Total par of a tee's holes. */
+export function computeTeePar(tee: Pick<Tee, 'holes'>): number {
+  return tee.holes.reduce((sum, hole) => sum + hole.par, 0);
+}

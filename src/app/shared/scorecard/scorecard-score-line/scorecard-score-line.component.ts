@@ -6,7 +6,6 @@ import { ScoreMode } from '../../score-mode.model';
 import { RouterLink } from '@angular/router';
 import { NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { computeHandicapStrokes } from '../../handicap';
 import { holeScoreState } from '../hole-score';
 
 @Component({
@@ -41,15 +40,9 @@ export class ScorecardScoreLineComponent {
     this.roundChange.emit(this.round());
   }
 
+  /** The parent asks the API for the strokes that go with the new handicap. */
   onGolferHandicapChanged(): void {
-    const round = this.round();
-    for (const hole of round.holes) {
-      hole.handicap_strokes = computeHandicapStrokes(
-        hole.stroke_index,
-        round.golfer_playing_handicap,
-      );
-    }
-    this.roundChange.emit(round);
+    this.roundChange.emit(this.round());
   }
 
   getRoundScore(): number {
