@@ -9,6 +9,8 @@ import {
   LARGE_TOURNAMENT_ID,
   UPCOMING_TOURNAMENT_ID,
 } from './fixtures/large-league';
+import { golfers } from './fixtures/league';
+import { Golfer, GolferAffiliation } from '../src/app/shared/golfer.model';
 
 /**
  * Full-page screenshots of the main pages, in every project of
@@ -371,6 +373,25 @@ async function openTournamentScorecard(page: Page, tournament: string, team: str
   await page.mouse.move(0, 0);
 }
 
+/** The qualifying scores page, with a new golfer (no index yet) picked. */
+async function openQualifying(page: Page): Promise<void> {
+  const newGolfer: Golfer = {
+    id: 99,
+    name: 'Riley Novak',
+    affiliation: GolferAffiliation.APL_EMPLOYEE,
+  };
+  // Every fixture golfer has an index: add one without, for this page only
+  await page.route('https://api.e2e.test/golfers/info', (route) =>
+    route.fulfill({ json: [...golfers, newGolfer] }),
+  );
+  await page.goto('/golfer/qualifying');
+  await settle(page);
+  await page.getByRole('combobox', { name: 'Golfer' }).click();
+  await page.getByRole('searchbox').fill('Riley');
+  await page.getByRole('option', { name: 'Riley Novak' }).click();
+  await expect(page.getByRole('heading', { name: /^(Round 1|Official)/ }).first()).toBeVisible();
+}
+
 test.describe('logged-in pages', () => {
   test.use({ loggedIn: true });
 
@@ -407,6 +428,67 @@ test.describe('logged-in pages', () => {
     await page.locator('body').click({ position: { x: 1, y: 1 } }); // blur, no caret
     await settle(page);
     await expect(page).toHaveScreenshot('tournament-scorecard-entry.png', { fullPage: true });
+  });
+
+  test('qualifying scores', async ({ page, isMobile }) => {
+    await openQualifying(page);
+    const rounds: [string, string, string, number[], number[]][] = [
+      [
+        'Round 1',
+        '04/11/2026',
+        'Front Nine',
+        [4, 4, 3, 5, 4, 4, 3, 5, 4],
+        [6, 5, 4, 7, 6, 5, 4, 6, 5],
+      ],
+      [
+        'Round 2',
+        '04/18/2026',
+        'Back Nine',
+        [4, 4, 3, 5, 4, 4, 3, 5, 4],
+        [5, 10, 4, 6, 6, 5, 3, 7, 5],
+      ],
+    ];
+    for (const [name, date, nine, pars, scores] of rounds) {
+      if (isMobile) {
+        await page.getByRole('tab', { name }).click();
+      }
+      const round = page.getByRole('region', { name });
+      const datePlayed = round.getByLabel('Date played');
+      await datePlayed.clear();
+      await datePlayed.pressSequentially(date);
+      await datePlayed.press('Tab'); // closes the calendar, keeping the date
+      await round.getByLabel('Course').fill('Fairway Hills');
+      await round.getByLabel('Nine').fill(nine);
+      await round.getByLabel('Tee', { exact: true }).fill('White');
+      await round.getByRole('combobox', { name: 'Tee gender' }).click();
+      await page.getByRole('option', { name: 'Men' }).click();
+      await round.getByLabel('9-hole rating').fill('35.7');
+      await round.getByLabel('9-hole slope').fill('123');
+      for (const [i, par] of pars.entries()) {
+        await round.getByRole('spinbutton', { name: `Hole ${i + 1} par` }).fill(String(par));
+        await round
+          .getByRole('spinbutton', { name: `Hole ${i + 1} score` })
+          .fill(String(scores[i]));
+      }
+      await page.locator('body').click({ position: { x: 1, y: 1 } }); // blur, no caret
+      await expect(round.getByText(/^\s*1\d\.\d\s*$/)).toBeVisible(); // the differential
+    }
+    await expect(page.getByText('Both rounds complete')).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot('qualifying-scores.png', { fullPage: true });
+  });
+
+  test('qualifying scores: official index', async ({ page }) => {
+    await openQualifying(page);
+    await page.getByText('Official index', { exact: true }).click();
+    await page.getByRole('spinbutton', { name: 'Handicap index' }).fill('12.4');
+    await page.getByLabel('Comment').fill('GHIN 1234567');
+    await page.locator('body').click({ position: { x: 1, y: 1 } });
+    await expect(page.getByText('a differential of 6.2')).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot('qualifying-scores-official-index.png', {
+      fullPage: true,
+    });
   });
 
   test('payment records: league dues', async ({ page }) => {

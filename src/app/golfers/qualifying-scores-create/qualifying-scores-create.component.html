@@ -1,181 +1,144 @@
-<div class="flex justify-center p-4">
-  <p-card header="Add Qualifying Scores" class="w-full max-w-4xl">
-    <div class="flex flex-col gap-4">
-      <!-- Golfer Selection -->
-      <div class="flex flex-col gap-2">
-        <label for="golfer" class="font-semibold">Select Golfer</label>
-        <p-select
-          ariaLabel="Golfer"
-          inputId="golfer"
-          [options]="golferOptions()"
-          [loading]="allGolfers.loading()"
-          [(ngModel)]="selectedGolfer"
-          optionLabel="name"
-          [filter]="true"
-          filterBy="name"
-          placeholder="Search for a golfer"
-          class="w-full"
-        >
-          <ng-template #selectedItem let-selectedOption>
-            <div class="flex items-center gap-2">
-              <div>{{ selectedOption.name }}</div>
-            </div>
-          </ng-template>
-          <ng-template let-golfer #item>
-            <div class="flex items-center gap-2">
-              <div>{{ golfer.name }}</div>
-            </div>
-          </ng-template>
-        </p-select>
-        @if (allGolfers.error() && !allGolfers.value()) {
-          <app-section-error message="Couldn't load golfers" (retry)="allGolfers.retry()" />
+<app-dashboard [tabs]="tabs">
+  <app-page-header title="Qualifying scores">
+    <p-select
+      ariaLabel="Golfer"
+      class="w-60"
+      [options]="golferOptions()"
+      [loading]="allGolfers.loading()"
+      [(ngModel)]="selectedGolfer"
+      (ngModelChange)="resetRounds()"
+      optionLabel="name"
+      [filter]="true"
+      filterBy="name"
+      ariaFilterLabel="Search golfers"
+      placeholder="Pick a golfer"
+    />
+    @if (canAddScores) {
+      <span class="sr-only" id="qualifying-type-label">Score type</span>
+      <p-selectbutton
+        ariaLabelledBy="qualifying-type-label"
+        [options]="qualifyingScoreTypeOptions"
+        [(ngModel)]="qualifyingScoreType"
+        (ngModelChange)="resetRounds()"
+        optionLabel="label"
+        optionValue="value"
+        [allowEmpty]="false"
+      />
+    }
+    <ng-container pageActions>
+      @if (canAddScores) {
+        @if (qualifyingScoreType === QualifyingScoreType.QUALIFYING_ROUND) {
+          <span class="flex items-center gap-1.5 text-sm text-muted-color" aria-live="polite">
+            @if (isQualifyingRoundValid) {
+              <i class="pi pi-check text-green-600 dark:text-green-400" aria-hidden="true"></i>
+            }
+            {{ roundsStatus }}
+          </span>
         }
-      </div>
+        <p-button
+          label="Submit"
+          icon="pi pi-check"
+          [disabled]="!canSubmit"
+          [loading]="submitting"
+          (onClick)="onSubmit()"
+        />
+      }
+    </ng-container>
+  </app-page-header>
 
-      <!-- Handicap Index Info (if already has one) -->
-      @if (selectedGolfer && hasHandicap) {
-        <div class="rounded-md border border-blue-200 bg-surface-50 p-4 dark:bg-surface-700">
+  @if (allGolfers.error() && !allGolfers.value()) {
+    <app-dashboard-column>
+      <app-panel title="Golfers">
+        <app-section-error message="Couldn't load golfers" (retry)="allGolfers.retry()" />
+      </app-panel>
+    </app-dashboard-column>
+  } @else if (!selectedGolfer) {
+    <app-dashboard-column>
+      <app-panel title="Pick a golfer" fill>
+        <p class="px-4 pb-4 text-muted-color">
+          Pick a golfer without a handicap index to add their qualifying scores: two 9-hole rounds,
+          or an official handicap index from another league or a GHIN number.
+        </p>
+      </app-panel>
+    </app-dashboard-column>
+  } @else if (hasHandicap) {
+    <app-dashboard-column>
+      <app-panel [title]="selectedGolfer.name" fill>
+        <div class="flex flex-col gap-1 px-4 pb-4">
           <p>
-            <strong>{{ selectedGolfer.name }}</strong> already has a handicap index of
-            <strong>{{ selectedGolfer.handicap_index | number: '1.1-1' }}</strong>.
+            Handicap index
+            <strong class="text-xl">{{ selectedGolfer.handicap_index | number: '1.1-1' }}</strong>
           </p>
           @if (selectedGolfer.handicap_index_updated) {
-            <p class="mt-1 text-sm">
-              Last updated: {{ selectedGolfer.handicap_index_updated | date: 'mediumDate' }}
+            <p class="text-sm text-muted-color">
+              Updated {{ selectedGolfer.handicap_index_updated | date: 'mediumDate' }}
             </p>
           }
-          <p class="mt-2 text-sm">
-            Adding more qualifying scores is disabled for golfers with an existing handicap index.
+          <p class="mt-2 text-sm text-muted-color">
+            Qualifying scores are only for golfers without an index.
           </p>
         </div>
-      }
-
-      <!-- Form for adding qualifying scores (only if no handicap) -->
-      @if (selectedGolfer && !hasHandicap) {
-        <div class="flex flex-col gap-6">
-          <div class="flex flex-col gap-2">
-            <label for="scoreType" class="font-semibold">Score Type</label>
-            <p-select
-              ariaLabel="Score type"
-              inputId="scoreType"
-              [options]="qualifyingScoreTypeOptions"
-              [(ngModel)]="qualifyingScoreType"
-              optionLabel="label"
-              optionValue="value"
-              class="w-full"
-            ></p-select>
+      </app-panel>
+    </app-dashboard-column>
+  } @else if (qualifyingScoreType === QualifyingScoreType.OFFICIAL_HANDICAP_INDEX) {
+    <app-dashboard-column>
+      <app-panel title="Official handicap index" fill>
+        <div class="grid max-w-xl grid-cols-1 gap-4 px-4 pb-4 @md:grid-cols-2">
+          <div class="flex flex-col gap-1">
+            <label for="handicapIndex" class="text-sm">Handicap index</label>
+            <p-inputnumber
+              inputId="handicapIndex"
+              [(ngModel)]="officialHandicapIndex"
+              [min]="-10"
+              [max]="54"
+              [minFractionDigits]="1"
+              [maxFractionDigits]="1"
+              placeholder="Such as 12.4"
+              fluid
+            />
           </div>
-
-          <!-- Official Handicap Index Input -->
-          @if (qualifyingScoreType === QualifyingScoreType.OFFICIAL_HANDICAP_INDEX) {
-            <div class="flex flex-col gap-4">
-              <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div class="flex flex-col gap-2">
-                  <label for="handicapIndex" class="font-semibold">Handicap Index</label>
-                  <p-inputgroup>
-                    <p-inputgroup-addon><i class="pi pi-id-card"></i></p-inputgroup-addon>
-                    <p-inputnumber
-                      inputId="handicapIndex"
-                      [(ngModel)]="officialHandicapIndex"
-                      [min]="-10"
-                      [max]="54"
-                      [minFractionDigits]="1"
-                      [maxFractionDigits]="1"
-                      placeholder="Enter Official Handicap Index"
-                      class="w-full"
-                    ></p-inputnumber>
-                  </p-inputgroup>
-                </div>
-
-                <div class="flex flex-col gap-2">
-                  <label for="datePlayed" class="font-semibold">Date Played</label>
-                  <p-datepicker
-                    inputId="datePlayed"
-                    [(ngModel)]="officialDatePlayed"
-                    [showIcon]="true"
-                    placeholder="Select date"
-                    class="w-full"
-                  />
-                </div>
-              </div>
-
-              <div class="flex flex-col gap-2">
-                <label for="officialComment" class="font-semibold">Comments</label>
-                <input
-                  id="officialComment"
-                  pInputText
-                  [(ngModel)]="officialComment"
-                  placeholder="Ex: GHIN #"
-                  class="w-full"
-                />
-              </div>
-
-              <small class="text-muted-color">
-                This will create two qualifying scores, each with a differential of
-                {{ (officialHandicapIndex || 0) / 2 | number: '1.1-1' }}.
-              </small>
-
-              <div class="mt-4 flex justify-center">
-                <p-button
-                  label="Submit"
-                  icon="pi pi-check"
-                  (click)="onSubmit()"
-                  [disabled]="officialHandicapIndex === null || officialDatePlayed === null"
-                ></p-button>
-              </div>
-            </div>
-          }
-
-          <!-- Qualifying Round Input -->
-          @if (qualifyingScoreType === QualifyingScoreType.QUALIFYING_ROUND) {
-            <div class="flex flex-col gap-4">
-              <p-tabs value="0">
-                <p-tablist>
-                  <p-tab value="0">Round 1</p-tab>
-                  <p-tab value="1">Round 2</p-tab>
-                </p-tablist>
-                <p-tabpanels>
-                  <p-tabpanel value="0">
-                    <app-qualifying-round-entry
-                      instanceId="round-1"
-                      [golferId]="selectedGolfer?.id ?? null"
-                      (statusChange)="onRound1StatusChange($event)"
-                    />
-                  </p-tabpanel>
-                  <p-tabpanel value="1">
-                    <app-qualifying-round-entry
-                      instanceId="round-2"
-                      [golferId]="selectedGolfer?.id ?? null"
-                      (statusChange)="onRound2StatusChange($event)"
-                    />
-                  </p-tabpanel>
-                </p-tabpanels>
-              </p-tabs>
-
-              <div class="mt-4 flex flex-col items-center">
-                <p-button
-                  label="Submit"
-                  icon="pi pi-check"
-                  (click)="onSubmit()"
-                  [disabled]="!isQualifyingRoundValid"
-                ></p-button>
-                @if (!isQualifyingRoundValid) {
-                  <small class="mt-2 block text-center text-orange-500">
-                    Please complete both round scorecards and all metadata to submit.
-                  </small>
-                }
-              </div>
-            </div>
-          }
+          <div class="flex flex-col gap-1">
+            <label for="datePlayed" class="text-sm">Date</label>
+            <p-datepicker inputId="datePlayed" [(ngModel)]="officialDatePlayed" fluid />
+          </div>
+          <div class="flex flex-col gap-1 @md:col-span-2">
+            <label for="officialComment" class="text-sm">Comment</label>
+            <input
+              id="officialComment"
+              pInputText
+              [(ngModel)]="officialComment"
+              placeholder="Such as a GHIN number"
+              class="w-full"
+            />
+          </div>
+          <p class="text-sm text-muted-color @md:col-span-2">
+            Adds two qualifying scores, each with a differential of
+            {{ (officialHandicapIndex || 0) / 2 | number: '1.1-1' }}.
+          </p>
         </div>
-      }
-
-      <!-- No Golfer Selected Message -->
-      @if (!selectedGolfer) {
-        <div class="py-8 text-center text-muted-color">
-          Please select a golfer to add qualifying scores.
-        </div>
-      }
-    </div>
-  </p-card>
-</div>
+      </app-panel>
+    </app-dashboard-column>
+  } @else {
+    <!-- A new golfer starts with empty rounds -->
+    @for (golfer of [selectedGolfer]; track golfer.id) {
+      <app-dashboard-column>
+        <app-panel title="Round 1" section="round-1" fill>
+          <app-qualifying-round-entry
+            instanceId="round-1"
+            [golferId]="golfer.id"
+            (statusChange)="onRound1StatusChange($event)"
+          />
+        </app-panel>
+      </app-dashboard-column>
+      <app-dashboard-column>
+        <app-panel title="Round 2" section="round-2" fill>
+          <app-qualifying-round-entry
+            instanceId="round-2"
+            [golferId]="golfer.id"
+            (statusChange)="onRound2StatusChange($event)"
+          />
+        </app-panel>
+      </app-dashboard-column>
+    }
+  }
+</app-dashboard>

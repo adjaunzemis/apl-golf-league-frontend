@@ -1,4 +1,6 @@
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { QualifyingScoresCreateComponent } from './qualifying-scores-create.component';
@@ -12,6 +14,7 @@ import {
   apiError,
   fakeRequestState,
   mockNotificationService,
+  stubResizeObserver,
 } from 'src/app/testing/component-testing';
 
 describe('QualifyingScoresCreateComponent', () => {
@@ -52,11 +55,13 @@ describe('QualifyingScoresCreateComponent', () => {
       postOfficialHandicapIndex: vi.fn(() => of([{}, {}])),
     };
     notifications = mockNotificationService();
+    stubResizeObserver();
     TestBed.configureTestingModule({
       imports: [QualifyingScoresCreateComponent],
       providers: [
         { provide: GolfersService, useValue: golfersService },
         { provide: NotificationService, useValue: notifications },
+        provideRouter([]),
       ],
     });
     fixture = TestBed.createComponent(QualifyingScoresCreateComponent);
@@ -79,6 +84,74 @@ describe('QualifyingScoresCreateComponent', () => {
     expect(component.hasHandicap).toBe(true);
   });
 
+  describe('the page', () => {
+    const el = () => fixture.nativeElement as HTMLElement;
+    const headings = () =>
+      Array.from(el().querySelectorAll('h2')).map((h) => h.textContent?.trim());
+    const submit = () =>
+      Array.from(el().querySelectorAll<HTMLButtonElement>('button')).find(
+        (b) => b.textContent?.trim() === 'Submit',
+      );
+    const pick = (golfer: Golfer) => {
+      component.selectedGolfer = golfer;
+      component.resetRounds();
+      fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+      fixture.detectChanges();
+    };
+
+    it('asks for a golfer first, without a Submit button', () => {
+      expect(headings()).toEqual(['Pick a golfer']);
+      expect(submit()).toBeUndefined();
+    });
+
+    it("shows a golfer's index instead of the form when they have one", () => {
+      pick({ ...newGolfer, handicap_index: 12.3 });
+      expect(headings()).toEqual(['Dana']);
+      expect(el().textContent).toContain('12.3');
+      expect(submit()).toBeUndefined();
+      expect(component.tabs).toEqual([]);
+    });
+
+    it('shows both rounds side by side, with a tab each on phones', () => {
+      pick(newGolfer);
+      expect(headings()).toEqual(['Round 1', 'Round 2']);
+      expect(component.tabs.map((t) => t.label)).toEqual(['Round 1', 'Round 2']);
+      expect(submit()?.disabled).toBe(true);
+      expect(el().textContent).toContain('Enter both rounds');
+    });
+
+    it('says how far the rounds are, and enables Submit once both are complete', () => {
+      pick(newGolfer);
+      component.onRound2StatusChange({ isValid: true, data: roundData(5) });
+      expect(component.roundsStatus).toBe('Round 2 complete');
+      expect(component.canSubmit).toBe(false);
+      component.onRound1StatusChange({ isValid: true, data: roundData(5) });
+      expect(component.roundsStatus).toBe('Both rounds complete');
+      expect(component.canSubmit).toBe(true);
+    });
+
+    it('starts the rounds again for another golfer', () => {
+      pick(newGolfer);
+      component.onRound1StatusChange({ isValid: true, data: roundData(5) });
+      component.onRound2StatusChange({ isValid: true, data: roundData(5) });
+      pick({ ...newGolfer, id: 5, name: 'Emery' });
+      expect(component.canSubmit).toBe(false);
+    });
+
+    it('switches to the official index form', () => {
+      pick(newGolfer);
+      component.qualifyingScoreType = QualifyingScoreType.OFFICIAL_HANDICAP_INDEX;
+      fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+      fixture.detectChanges();
+      expect(component.qualifyingScoreType).toBe(QualifyingScoreType.OFFICIAL_HANDICAP_INDEX);
+      expect(headings()).toEqual(['Official handicap index']);
+      expect(el().querySelector('#handicapIndex')).not.toBeNull();
+      expect(component.canSubmit).toBe(false);
+      component.officialHandicapIndex = 12.4;
+      expect(component.canSubmit).toBe(true);
+    });
+  });
+
   it('does nothing without a selected golfer', () => {
     component.officialHandicapIndex = 10;
     component.onSubmit();
@@ -88,6 +161,7 @@ describe('QualifyingScoresCreateComponent', () => {
   describe('official handicap index', () => {
     beforeEach(() => {
       component.selectedGolfer = newGolfer;
+      component.qualifyingScoreType = QualifyingScoreType.OFFICIAL_HANDICAP_INDEX;
     });
 
     it('needs an index', () => {
