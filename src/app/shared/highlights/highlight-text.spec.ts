@@ -79,9 +79,15 @@ describe('highlightText', () => {
           golfer_name: null,
           team_name: 'Birdie Hunters',
           week: 2,
-          details: playoff({ score: 6, opponent_score: 5, seed: 1, opponent_seed: null }),
+          details: playoff({
+            score: 6,
+            opponent_score: 5,
+            seed: 1,
+            opponent_seed: null,
+            round: 'Semifinals',
+          }),
         },
-        'Birdie Hunters edged Pin Seekers 6 – 5 in week 2',
+        'Birdie Hunters edged Pin Seekers 6 – 5 in the semifinals',
       ],
     ];
     for (const [values, text] of cases) {
@@ -129,6 +135,19 @@ describe('highlightText', () => {
     });
     expect(highlightText(upset, 'league')).toBe(
       'Par Breakers (seed 5) upset Pin Seekers (seed 4), 7 – 4 in week 1 of Tuesday Flight Playoffs',
+    );
+    // Any kind in a playoff's last two weeks names the round
+    const finalEagle = highlight({
+      kind: 'Eagle',
+      flight_name: 'Tuesday Flight Playoffs',
+      week: 3,
+      details: { hole: 3, par: 5, gross_score: 3, round: 'Final' },
+    });
+    expect(highlightText(finalEagle, 'league')).toBe(
+      'Emery Brooks made an eagle on hole 3, 3 on a par 5 in the final of Tuesday Flight Playoffs',
+    );
+    expect(highlightText(finalEagle, 'flight')).toBe(
+      'Emery Brooks made an eagle on hole 3, 3 on a par 5 in the final',
     );
   });
 

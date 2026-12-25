@@ -51,6 +51,8 @@ export interface HighlightDetails {
   opponent_seed?: number | null;
   opponent_team_id?: number;
   opponent_name?: string;
+  /** In a playoff flight's last two weeks: "Final" or "Semifinals" (backend #502). */
+  round?: string;
 }
 
 export interface Highlight extends HighlightScope {

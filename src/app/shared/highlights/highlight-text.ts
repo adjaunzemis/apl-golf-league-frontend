@@ -51,9 +51,17 @@ function eventShown(context: HighlightContext): boolean {
   return context === 'flight' || context === 'tournament' || context === 'team';
 }
 
-/** Where it happened, unless the page says so already: "in week 6 of Monday Flight". */
+/**
+ * Where it happened, unless the page says so already: "in week 6 of Monday Flight", or for a
+ * playoff's last two weeks "in the final".
+ */
 function where(highlight: Highlight, context: HighlightContext): string {
-  const week = highlight.week ? `week ${highlight.week}` : '';
+  const round = highlight.details?.round;
+  const week = round
+    ? `the ${round.toLowerCase()}`
+    : highlight.week
+      ? `week ${highlight.week}`
+      : '';
   const event = eventShown(context)
     ? ''
     : (highlight.flight_name ?? highlight.tournament_name ?? '');

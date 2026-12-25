@@ -43,6 +43,8 @@ export const highlights: Highlight[] = [
       opponent_seed: 5,
       opponent_team_id: 245,
       opponent_name: 'Par Breakers',
+      // Week 2 of the 3-week playoffs
+      round: 'Semifinals',
     },
   },
   {
