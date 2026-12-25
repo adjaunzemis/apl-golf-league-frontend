@@ -1,8 +1,9 @@
 import {
+  PayPalApproveData,
   PayPalButtonsConfig,
-  PayPalCapturedOrder,
   PayPalNamespace,
 } from 'src/app/payments/paypal.model';
+import { PaymentOrder, PaymentOrderStatus } from 'src/app/shared/payment.model';
 import { PayPalSdkService } from 'src/app/payments/paypal-sdk.service';
 
 /**
@@ -46,21 +47,32 @@ export function clickActions() {
   return { resolve: vi.fn(() => Promise.resolve()), reject: vi.fn(() => Promise.resolve()) };
 }
 
-/** createOrder actions that capture the order the component asks PayPal to create. */
-export function createOrderActions() {
-  const create = vi.fn<(order: unknown) => Promise<string>>(() => Promise.resolve('ORDER-1'));
-  return { order: { create } };
+/** What PayPal passes `onApprove`: the order the payer approved. */
+export function approveData(orderID = 'ORDER-1'): PayPalApproveData {
+  return { orderID };
 }
 
-/** onApprove actions whose capture() resolves to `order`. */
-export function approveActions(order: Partial<PayPalCapturedOrder>) {
-  const full: PayPalCapturedOrder = {
-    id: 'PAYPAL-1',
-    status: 'COMPLETED',
-    update_time: '2027-01-01T00:00:00Z',
-    payer: { name: { given_name: 'Pat', surname: 'Payer' }, email_address: 'pat@example.com' },
-    purchase_units: [{ description: 'desc', amount: { currency_code: 'USD', value: '0' } }],
-    ...order,
+/** onApprove actions whose restart() is a spy. */
+export function approveActions() {
+  return { restart: vi.fn(() => Promise.resolve()) };
+}
+
+/** The backend's receipt for an order, e.g. after capture. */
+export function paymentOrder(
+  status: PaymentOrderStatus = 'Recorded',
+  fields: Partial<PaymentOrder> = {},
+): PaymentOrder {
+  return {
+    order_id: 'ORDER-1',
+    kind: 'League Dues',
+    year: 2027,
+    tournament_id: null,
+    amount: 50,
+    currency: 'USD',
+    status,
+    items: [],
+    captured_amount: status === 'Created' ? null : 50,
+    captured_at: status === 'Created' ? null : '2027-01-01T00:00:00Z',
+    ...fields,
   };
-  return { order: { capture: vi.fn(() => Promise.resolve(full)) } };
 }

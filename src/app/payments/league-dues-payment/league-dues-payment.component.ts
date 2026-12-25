@@ -29,19 +29,15 @@ import {
 } from '@angular/forms';
 import { AutoCompleteCompleteEvent } from 'primeng/autocomplete';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
-import { finalize } from 'rxjs';
 
 import { NotificationService } from 'src/app/notifications/notification.service';
 import { PaymentsService } from '../payments.service';
-import {
-  LeagueDuesPaymentInfo,
-  LeagueDuesPaypalTransaction,
-  LeagueDuesPaypalTransactionItem,
-} from '../../shared/payment.model';
+import { LeagueDuesOrderCreate, LeagueDuesPaymentInfo } from '../../shared/payment.model';
 import { GolfersService } from '../../golfers/golfers.service';
 import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { retryFailed } from 'src/app/shared/request-state';
 import { PayPalSdkService } from '../paypal-sdk.service';
+import { PayPalCheckout } from '../paypal-checkout';
 import { isDuplicateGolferRow, uniqueGolfersValidator } from '../payment-validation';
 import { SectionErrorComponent } from 'src/app/shared/section-error/section-error.component';
 import { formDialogActions, formDialogBody } from 'src/app/shared/form-dialog/form-dialog';
@@ -140,6 +136,16 @@ export class LeagueDuesPaymentComponent implements OnInit {
   readonly paypalUnavailable = signal(false);
   private paypalSdk = inject(PayPalSdkService);
   private destroyed = false;
+  private readonly checkout = new PayPalCheckout(
+    {
+      payments: this.paymentsService,
+      notifications: this.notificationService,
+      log: this.log,
+      ref: this.ref,
+      recording: this.recordingPayment,
+    },
+    () => this.paymentOrder(),
+  );
 
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
@@ -206,124 +212,12 @@ export class LeagueDuesPaymentComponent implements OnInit {
               }
               return actions.resolve();
             },
-            createOrder: (_data, actions) => {
-              return actions.order.create({
-                purchase_units: [
-                  {
-                    description: this.getPaymentDescription(),
-                    amount: {
-                      currency_code: 'USD',
-                      value: this.getPaymentTotalAmount(),
-                    },
-                  },
-                ],
-              });
-            },
-            onApprove: async (_data, actions) => {
-              const order = await actions.order.capture();
-
-              // Check for completed status
-              if (order.status !== 'COMPLETED') {
-                this.notificationService.showError(
-                  'Payment Error',
-                  "ERROR: Payment was not 'COMPLETED' - please contact treasurer or webmaster!",
-                  10000,
-                );
-                return; // leave dialog box open
-              }
-
-              // Capture payment details in backend
-              try {
-                const transactionItems: LeagueDuesPaypalTransactionItem[] = [];
-                for (const golferPaymentForm of this.getGolferPaymentsArray().controls) {
-                  const { golfer: golferName, type: typeName } = golferPaymentForm.getRawValue();
-
-                  let golferPaymentInfoMatched = false;
-                  for (const paymentInfo of this.leagueDuesPaymentInfoList) {
-                    if (
-                      paymentInfo.golfer_name.toLowerCase() === golferName.toLowerCase() &&
-                      paymentInfo.type.toLowerCase() === typeName.toLowerCase()
-                    ) {
-                      golferPaymentInfoMatched = true;
-
-                      transactionItems.push({
-                        id: paymentInfo.id,
-                        golfer_id: paymentInfo.golfer_id,
-                        type: paymentInfo.type,
-                      });
-
-                      break;
-                    }
-                  }
-
-                  if (!golferPaymentInfoMatched) {
-                    // Create new payment item (omit payment id)
-                    let paymentGolferId = -1;
-                    for (const golfer of this.golferOptions()) {
-                      if (golfer.name.toLowerCase() === golferName.toLowerCase()) {
-                        paymentGolferId = golfer.id;
-                      }
-                    }
-                    if (paymentGolferId === -1) {
-                      this.log.error(
-                        `Unable to match golfer option for '${golferName}' - omitting from transaction!`,
-                      );
-                    } else {
-                      transactionItems.push({
-                        golfer_id: paymentGolferId,
-                        type: typeName,
-                      });
-                    }
-                  }
-                }
-
-                const payerGivenName = order.payer?.name?.given_name
-                  ? order.payer.name.given_name
-                  : '';
-                const payerSurname = order.payer?.name?.surname ? order.payer.name.surname : '';
-                const payerEmail = order.payer?.email_address ? order.payer.email_address : '';
-
-                const transaction: LeagueDuesPaypalTransaction = {
-                  year: this.year,
-                  amount: Number(order.purchase_units[0].amount.value),
-                  description: order.purchase_units[0].description ?? this.getPaymentDescription(),
-                  items: transactionItems,
-                  resource_id: order.id,
-                  update_time: order.update_time,
-                  payer_name: `${payerGivenName} ${payerSurname}`,
-                  payer_email: payerEmail,
-                };
-
-                this.recordingPayment.set(true);
-                this.paymentsService
-                  .postLeagueDuesPaypalTransaction(transaction)
-                  .pipe(finalize(() => this.recordingPayment.set(false)))
-                  .subscribe({
-                    next: () => {
-                      this.notificationService.showSuccess(
-                        'Payment Success',
-                        'Payment was successful!',
-                        5000,
-                      );
-                      this.ref.close(true); // true to indicate payment was successful
-                    },
-                    error: (err: unknown) => this.reportUnrecordedPayment(order.id, err),
-                  });
-              } catch (err) {
-                this.reportUnrecordedPayment(order.id, err);
-              }
-            },
+            createOrder: this.checkout.createOrder,
+            onApprove: this.checkout.onApprove,
             onCancel: () => {
               this.notificationService.showWarning('Payment Cancelled', 'Payment cancelled!', 5000);
             },
-            onError: (err) => {
-              this.notificationService.showError(
-                'Payment Error',
-                'Error processing PayPal payment - please contact treasurer or webmaster!',
-                10000,
-              );
-              this.log.error('PayPal payment failed', err);
-            },
+            onError: this.checkout.onError,
           })
           .render(this.paypalElement().nativeElement);
       })
@@ -333,42 +227,47 @@ export class LeagueDuesPaymentComponent implements OnInit {
       });
   }
 
-  /**
-   * PayPal has charged the payer, but we couldn't record it. Tell them, with the PayPal order id so
-   * the treasurer can match it up, and close the dialog (false = not recorded) so the PayPal
-   * buttons can't be used to pay a second time.
-   */
-  private reportUnrecordedPayment(orderId: string, err: unknown): void {
-    this.notificationService.showError(
-      'Payment Not Recorded',
-      `Your payment went through PayPal, but we couldn't record it. Please contact the treasurer or webmaster with PayPal order ID ${orderId}.`,
-      30000,
-    );
-    this.log.error(`Payment not recorded (PayPal order ${orderId})`, err);
-    this.ref.close(false);
+  /** The order the backend creates: each row's golfer and dues type, never an amount. */
+  private paymentOrder(): LeagueDuesOrderCreate {
+    return {
+      kind: 'LEAGUE_DUES',
+      year: this.year,
+      items: this.getGolferPaymentsArray().controls.map((row) => {
+        const { golfer, type } = row.getRawValue();
+        return { golfer_id: this.golferId(golfer), type };
+      }),
+    };
   }
 
-  private getPaymentDescription(): string {
-    const description = `APL Golf League Dues (${this.year}), ${this.getGolferPaymentsArray().controls.length} ${this.getGolferPaymentsArray().controls.length > 1 ? 'golfers' : 'golfer'}`;
-    return description;
+  /** The id of a golfer the form accepted (`checkGolferName` only accepts listed names). */
+  private golferId(name: string): number {
+    const golfer = this.golferOptions().find((g) => g.name === name);
+    if (!golfer) throw new Error(`No golfer named '${name}'`);
+    return golfer.id;
   }
 
+  /** The total of the rows' amounts. PayPal shows what the backend charges, the same amounts. */
   getPaymentTotalAmount(): number {
-    let total = 0;
-    for (const golferPaymentForm of this.getGolferPaymentsArray().controls) {
-      if (golferPaymentForm.get('type')?.value === 'Flight Dues') {
-        total += this.leagueDuesFlight();
-      } else if (golferPaymentForm.get('type')?.value === 'Tournament-Only Dues') {
-        total += this.leagueDuesTournamentOnly();
-      }
-    }
-    return total;
+    return this.getGolferPaymentsArray().controls.reduce(
+      (total, _, idx) => total + this.rowAmount(idx),
+      0,
+    );
   }
 
-  /** What row `idx` costs, by its dues type, shown beside it; 0 until a type is chosen. */
+  /**
+   * What row `idx` costs, shown beside it; 0 until a type is chosen. What's left on the golfer's
+   * dues record for that type if they have one (flight dues come from signing up), otherwise the
+   * season's amount. The backend works out the same when it creates the order.
+   */
   rowAmount(idx: number): number {
-    const type = this.getGolferPaymentsArray().at(idx)?.get('type')?.value;
-    return type === 'Flight Dues' || type === 'Tournament-Only Dues' ? this.duesAmount(type) : 0;
+    const { golfer, type } = this.getGolferPaymentsArray().at(idx)?.getRawValue() ?? {};
+    if (type !== 'Flight Dues' && type !== 'Tournament-Only Dues') return 0;
+    const golferId = this.golferOptions().find((g) => g.name === golfer)?.id;
+    const record = this.leagueDuesPaymentInfoList.find(
+      (info) => info.golfer_id === golferId && info.type === type,
+    );
+    if (record) return record.is_paid ? 0 : Math.max(record.amount_due - record.amount_paid, 0);
+    return this.duesAmount(type);
   }
 
   getGolferPaymentsArray(): FormArray<GolferPaymentForm> {

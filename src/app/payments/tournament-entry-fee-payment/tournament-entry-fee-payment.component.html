@@ -68,10 +68,11 @@
               class="flex items-start gap-2 border-t border-surface p-3 first:border-t-0"
               [formGroupName]="idx"
             >
-              <div class="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
-                <div class="flex min-w-0 flex-col gap-1">
+              <div class="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start">
+                <div class="flex min-w-0 flex-1 flex-col gap-1">
                   <label [for]="'golfer-' + idx" class="sr-only">Golfer {{ idx + 1 }}</label>
                   <p-autocomplete
+                    class="w-full"
                     [inputId]="'golfer-' + idx"
                     formControlName="golfer"
                     [suggestions]="filteredGolferNameOptionsArray[idx]"
@@ -103,23 +104,15 @@
                     >
                   }
                 </div>
-                <div class="flex min-w-0 flex-col gap-1">
-                  <p-select
-                    [ariaLabel]="'Fee type for golfer ' + (idx + 1)"
-                    [inputId]="'type-' + idx"
-                    formControlName="type"
-                    [options]="typeOptions"
-                    placeholder="Fee type"
-                    [fluid]="true"
-                    appendTo="body"
-                  />
-                  @if (
-                    golferPayment.get('type')?.touched &&
-                    golferPayment.get('type')?.hasError('required')
-                  ) {
-                    <small class="text-sm text-red-600 dark:text-red-400">Select a type</small>
-                  }
-                </div>
+                <!-- The fee comes from the golfer's sign-up, not a choice here (backend #394) -->
+                @if (rowFee(idx)) {
+                  <span
+                    class="text-sm sm:w-32 sm:shrink-0 sm:pt-2"
+                    [class.text-muted-color]="!rowAmount(idx)"
+                  >
+                    <span class="sr-only">Fee for golfer {{ idx + 1 }}: </span>{{ rowFee(idx) }}
+                  </span>
+                }
               </div>
               <span class="w-16 shrink-0 pt-2 text-right font-semibold tabular-nums">
                 {{ rowAmount(idx) | currency: 'USD' : 'symbol' : '1.0-2' }}

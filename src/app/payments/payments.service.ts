@@ -7,10 +7,10 @@ import {
   LeagueDues,
   LeagueDuesPaymentData,
   LeagueDuesPaymentInfo,
-  LeagueDuesPaypalTransaction,
+  PaymentOrder,
+  PaymentOrderCreate,
   TournamentEntryFeePaymentData,
   TournamentEntryFeePaymentInfo,
-  TournamentEntryFeePaypalTransaction,
 } from '../shared/payment.model';
 import { RequestState } from '../shared/request-state';
 
@@ -86,10 +86,6 @@ export class PaymentsService {
     );
   }
 
-  postLeagueDuesPaypalTransaction(transaction: LeagueDuesPaypalTransaction): Observable<unknown> {
-    return this.http.post(environment.apiUrl + `payments/dues/`, transaction);
-  }
-
   /** TOURNAMENT ENTRY FEES */
   getTournamentEntryFeePaymentInfoList(tournament_id: number): void {
     this._tournamentEntryFeePaymentInfo.load(() =>
@@ -116,9 +112,18 @@ export class PaymentsService {
     );
   }
 
-  postTournamentEntryFeePaypalTransaction(
-    transaction: TournamentEntryFeePaypalTransaction,
-  ): Observable<unknown> {
-    return this.http.post(environment.apiUrl + `payments/fees/`, transaction);
+  /** PAYPAL ORDERS (backend #505) */
+
+  /** Creates a PayPal order for the golfers; the backend works out the amounts. */
+  createPaypalOrder(order: PaymentOrderCreate): Observable<PaymentOrder> {
+    return this.http.post<PaymentOrder>(environment.apiUrl + 'payments/paypal/orders', order);
+  }
+
+  /** Captures an approved PayPal order and records its payments; returns the receipt. */
+  capturePaypalOrder(orderId: string): Observable<PaymentOrder> {
+    return this.http.post<PaymentOrder>(
+      environment.apiUrl + `payments/paypal/orders/${encodeURIComponent(orderId)}/capture`,
+      {},
+    );
   }
 }
