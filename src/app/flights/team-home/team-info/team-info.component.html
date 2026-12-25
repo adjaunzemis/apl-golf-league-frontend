@@ -39,19 +39,19 @@
 
       <div class="flex w-full flex-col items-center justify-stretch pt-4">
         <div class="text-sm font-medium">
-          @if (getCaptainEmail() !== null) {
+          @if (getCaptainName(); as captain) {
             <div>
               <span>Captain: </span>
+              <!-- A link only when there's an address to send to (#400) -->
               @if (getCaptainEmail()) {
                 <a class="p-button contactButton" href="mailto:{{ getCaptainEmail() | lowercase }}">
                   <span class="pi pi-send text-sm"></span>
-                  <span>{{ getCaptainName() }}</span>
+                  <span>{{ captain }}</span>
                 </a>
+              } @else {
+                <span>{{ captain }}</span>
               }
             </div>
-          }
-          @if (getCaptainEmail() === null) {
-            <span>Captain: {{ getCaptainName() }}</span>
           }
         </div>
       </div>
