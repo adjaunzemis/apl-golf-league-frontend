@@ -10,7 +10,8 @@ import { findHighlights } from './highlights';
 import { largeLeagueRoutes } from './large-league';
 import * as league from './league';
 import type { MatchPreviewInput, TournamentInput } from '../../src/app/shared/match.model';
-import { matchPreview } from './match-preview';
+import type { ScorecardPreviewInput } from '../../src/app/shared/handicap.model';
+import { matchPreview, scorecardPreview } from './match-preview';
 import type { QualifyingRoundInput } from '../../src/app/shared/qualifying-score.model';
 import { qualifyingPreview } from './qualifying';
 import { teamScorecard, teamTrackRounds, tournamentPreview } from './tournament-scoring';
@@ -102,6 +103,9 @@ export const apiRoutes: ApiRoute[] = [
     +m[1] === 2 ? league.scrambleTournamentData : league.tournamentData,
   ),
 
+  post(/^handicaps\/scorecard-preview$/, (_, __, body) =>
+    scorecardPreview(body as ScorecardPreviewInput),
+  ),
   post(/^handicaps\/qualifying-score\/preview$/, (_, __, body) =>
     qualifyingPreview(body as QualifyingRoundInput),
   ),

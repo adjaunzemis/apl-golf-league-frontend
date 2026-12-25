@@ -67,6 +67,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'scorecard',
+        loadComponent: () =>
+          import('./scorecards/any-golfer-scorecard/any-golfer-scorecard.component').then(
+            (m) => m.AnyGolferScorecardComponent,
+          ),
+      },
+      {
         path: 'flight-scorecard/edit',
         loadComponent: () =>
           import('./flights/flight-match-create/flight-match-create.component').then(

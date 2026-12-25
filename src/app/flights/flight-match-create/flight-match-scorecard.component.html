@@ -1,6 +1,7 @@
 <!-- On screen: the choices and a live card. Printed: the card alone, as below -->
 <app-dashboard class="print:hidden" [tabs]="tabs">
   <app-page-header title="Print a scorecard">
+    <app-scorecard-mode mode="match" />
     <ng-container pageActions>
       <p-button label="How strokes work" (onClick)="strokesHelp.toggle($event)" />
       <p-button
