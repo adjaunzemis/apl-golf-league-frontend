@@ -557,17 +557,6 @@ describe('FlightMatchCreateComponent score entry (#410)', () => {
     expect(component.team2Golfer1Round!.holes[0].gross_score).toBe(0); // a new golfer
   });
 
-  it('starts a hole at par with plus or minus, then steps by one, never below 1', () => {
-    const hole = { par: 4, gross_score: 0 } as never as RoundData['holes'][number];
-    component.stepScore(hole, 1);
-    expect(hole.gross_score).toBe(4);
-    component.stepScore(hole, 1);
-    expect(hole.gross_score).toBe(5);
-    hole.gross_score = 1;
-    component.stepScore(hole, -1);
-    expect(hole.gross_score).toBe(1);
-  });
-
   it("shows the server's running score, and the final points once every hole is in", async () => {
     choose();
     await update();

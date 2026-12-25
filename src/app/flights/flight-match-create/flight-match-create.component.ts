@@ -38,6 +38,9 @@ import { SeasonsService } from 'src/app/seasons/seasons.service';
 import { SelectChangeEvent, Select } from 'primeng/select';
 import { Button, ButtonDirective, ButtonLabel } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
+import { HoleStepperComponent } from 'src/app/shared/score-entry/hole-stepper.component';
+import { HoleStripComponent, StripHole } from 'src/app/shared/score-entry/hole-strip.component';
+import { isOutOfRange, OUT_OF_RANGE, typedScore } from 'src/app/shared/score-entry/score-entry';
 import { Tag } from 'primeng/tag';
 import { DashboardComponent, DashboardTab } from 'src/app/shared/dashboard/dashboard.component';
 import { DashboardColumnComponent } from 'src/app/shared/dashboard/dashboard-column.component';
@@ -106,6 +109,8 @@ export const GOLFER_SLOTS: Record<1 | 2, GolferSlot[]> = {
     SectionErrorComponent,
     DashboardComponent,
     DashboardColumnComponent,
+    HoleStepperComponent,
+    HoleStripComponent,
     PageHeaderComponent,
     PanelComponent,
   ],
@@ -456,8 +461,7 @@ export class FlightMatchCreateComponent implements OnInit, DoCheck {
     { value: 'scores', label: 'Scores' },
     { value: 'review', label: 'Review' },
   ];
-  /** An entered score outside 1 to the hole's maximum. */
-  protected readonly OUT_OF_RANGE = 'ring-2 ring-red-500 dark:ring-red-400';
+  protected readonly OUT_OF_RANGE = OUT_OF_RANGE;
 
   /** The hole shown on a phone, from 0. */
   currentHole = 0;
@@ -595,19 +599,22 @@ export class FlightMatchCreateComponent implements OnInit, DoCheck {
   }
 
   isOutOfRange(hole: HoleResultData): boolean {
-    return holeScoreState(hole) === 'out-of-range';
+    return isOutOfRange(hole);
   }
 
   /** A score typed in; a cleared box is no score yet. */
   setScore(hole: HoleResultData, value: number | string | null): void {
-    hole.gross_score = Number(value) || 0;
+    hole.gross_score = typedScore(value);
     this.onScoresChanged();
   }
 
-  /** Plus or minus on a phone: an empty hole starts at par. */
-  stepScore(hole: HoleResultData, delta: 1 | -1): void {
-    hole.gross_score = hole.gross_score ? Math.max(1, hole.gross_score + delta) : hole.par;
-    this.onScoresChanged();
+  /** The phone's hole strip: each hole with its winner. */
+  get stripHoles(): StripHole[] {
+    return this.cardHoles.map((hole, i) => ({
+      number: hole.number,
+      mark: this.holeWinner(i),
+      label: this.holeWinnerText(i),
+    }));
   }
 
   ngOnInit(): void {

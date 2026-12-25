@@ -1,230 +1,418 @@
-<!-- The form always stays rendered: each part waits only for its own data (#278) -->
-<div class="grid grid-cols-12 place-items-stretch gap-4 p-4">
-  <div class="hidden bg-transparent md:col-span-1 md:block"></div>
-  <p-card class="col-span-12 md:col-span-10">
-    <div class="flex flex-col px-4 py-4 sm:flex-row sm:items-center">
-      <span class="text-2xl font-semibold">Post Tournament Scores</span>
-    </div>
+<!-- The page always stays rendered: each part waits only for its own data (#278) -->
+<app-dashboard [tabs]="tabs">
+  <app-page-header title="Post tournament scores">
+    <p-select
+      class="w-28"
+      ariaLabel="Season"
+      [options]="seasons.value() ?? []"
+      [loading]="seasons.loading()"
+      [ngModel]="selectedSeason()"
+      optionLabel="year"
+      placeholder="Season"
+      (onChange)="onSeasonChange($event)"
+    />
+    <p-select
+      class="w-56"
+      ariaLabel="Tournament"
+      [options]="tournaments()"
+      [(ngModel)]="selectedTournamentInfo"
+      optionLabel="name"
+      placeholder="Pick a tournament"
+      (onChange)="onTournamentChange($event)"
+      [loading]="loadingTournaments()"
+      [disabled]="!selectedSeason() || loadingTournaments()"
+    />
+    @if (selectedTournamentInfo; as info) {
+      <span class="text-muted-color">{{ info.date | date: 'EEE, MMMM d' }}</span>
+      <span class="text-muted-color">{{ info.course }}</span>
+      <span class="text-muted-color">{{ tournamentFormat(info) }}</span>
+    }
+  </app-page-header>
 
-    <div class="flex flex-col gap-4 px-4 pb-4 sm:items-center md:flex-row">
-      <div class="flex w-full flex-col md:w-1/3">
-        <label for="season" class="mb-2 font-semibold">Season</label>
-        <p-select
-          ariaLabel="Season"
-          id="season"
-          [options]="seasons.value() ?? []"
-          [loading]="seasons.loading()"
-          [ngModel]="selectedSeason()"
-          optionLabel="year"
-          placeholder="Select Season"
-          (onChange)="onSeasonChange($event)"
-          class="w-full md:max-w-75"
-        >
-          <ng-template #selectedItem let-selectedOption>
-            @if (selectedOption) {
-              <div class="flex items-center gap-2">
-                <span>{{ selectedOption.year }}</span>
-                @if (selectedOption.is_active) {
-                  <p-tag value="Active" severity="info" />
-                }
-              </div>
-            }
-          </ng-template>
-          <ng-template let-option #item>
-            <div class="flex items-center gap-2">
-              <span>{{ option.year }}</span>
-              @if (option.is_active) {
-                <p-tag value="Active" severity="info" />
-              }
-            </div>
-          </ng-template>
-        </p-select>
-      </div>
-
-      <div class="flex w-full flex-col md:w-1/3">
-        <label for="tournament" class="mb-2 font-semibold">Tournament</label>
-        <p-select
-          ariaLabel="Tournament"
-          id="tournament"
-          [options]="tournaments()"
-          [(ngModel)]="selectedTournamentInfo"
-          optionLabel="name"
-          placeholder="Select Tournament"
-          (onChange)="onTournamentChange($event)"
-          class="w-full md:max-w-75"
-          [loading]="loadingTournaments()"
-          [disabled]="!selectedSeason() || loadingTournaments()"
-        ></p-select>
-      </div>
-
+  <app-dashboard-column [weight]="3">
+    <app-panel
+      [title]="
+        selectedTournamentData
+          ? 'Teams (' + postedCount + ' of ' + teams.length + ' posted)'
+          : 'Teams'
+      "
+      section="teams"
+      fill
+    >
       @if (seasons.error()) {
         <app-section-error message="Couldn't load seasons" (retry)="seasons.retry()" />
-      }
-      @if (tournamentInfoList.error()) {
+      } @else if (tournamentInfoList.error()) {
         <app-section-error
           message="Couldn't load tournaments"
           (retry)="tournamentInfoList.retry()"
         />
-      }
-      @if (tournamentData.error()) {
+      } @else if (tournamentData.error()) {
         <app-section-error
           message="Couldn't load this tournament's teams"
           (retry)="tournamentData.retry()"
         />
       } @else if (loadingTournament()) {
-        <div class="flex w-full flex-col md:w-1/3" aria-busy="true" aria-label="Loading teams">
-          <p-skeleton class="mb-2" width="3rem" height="1.25rem" />
-          <p-skeleton width="100%" height="2.5rem" />
+        <div class="flex flex-col gap-2 px-4 pb-4" aria-busy="true" aria-label="Loading teams">
+          @for (row of [1, 2, 3, 4, 5]; track row) {
+            <p-skeleton height="2.75rem" />
+          }
         </div>
-      } @else if (selectedTournamentData) {
-        <div class="flex w-full flex-col md:w-1/3">
-          <label for="team" class="mb-2 font-semibold">Team</label>
-          <p-select
-            ariaLabel="Team"
-            id="team"
-            [options]="teams"
-            [(ngModel)]="selectedTeam"
-            optionLabel="name"
-            placeholder="Select Team"
-            (onChange)="onTeamChange($event)"
-            class="w-full md:max-w-75"
-            [loading]="loadingCourse()"
-            [disabled]="loadingCourse() || courseDetails.error()"
-          >
-            <ng-template #selectedItem let-selectedOption>
-              @if (selectedOption) {
-                <div class="flex items-center gap-2">
-                  <span>{{ selectedOption.name }}</span>
-                  @if (selectedOption.rounds?.length) {
-                    <span class="text-xs font-normal text-blue-500">
-                      ({{ selectedOption.rounds.length }} rounds)
+      } @else if (!selectedTournamentData) {
+        <p class="px-4 pb-4 text-muted-color">Pick a tournament to see its teams.</p>
+      } @else if (teams.length === 0) {
+        <p class="px-4 pb-4 text-muted-color">No teams have signed up.</p>
+      } @else {
+        <ul class="border-t border-surface">
+          @for (team of teams; track team.team_id) {
+            <li class="border-b border-surface">
+              <button
+                type="button"
+                class="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-emphasis"
+                [class.bg-highlight]="selectedTeam?.team_id === team.team_id"
+                [attr.aria-current]="selectedTeam?.team_id === team.team_id ? 'true' : null"
+                (click)="pickTeam(team)"
+              >
+                <span>{{ team.name }}</span>
+                @if (isPosted(team)) {
+                  <p-tag severity="success" value="Posted" />
+                } @else if (selectedTeam?.team_id === team.team_id) {
+                  <p-tag value="Entering" />
+                } @else {
+                  <p-tag severity="secondary" value="Not posted" />
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </app-panel>
+  </app-dashboard-column>
+
+  <app-dashboard-column [weight]="9">
+    <app-panel [title]="selectedTeam?.name ?? 'Scores'" section="scores" fill>
+      @if (selectedTeam && !isReadOnly && rounds.length > 0) {
+        <p-button
+          panelActions
+          class="lg:hidden"
+          label="Handicaps"
+          (onClick)="showHandicaps = true"
+        />
+      }
+      @if (courseDetails.error()) {
+        <app-section-error
+          class="px-4 pb-4"
+          message="Couldn't load this tournament's course"
+          (retry)="courseDetails.retry()"
+        />
+      } @else if (!selectedTeam) {
+        <p class="px-4 pb-4 text-muted-color">Pick a team to enter or see its scores.</p>
+      } @else if (!isReadOnly && teamScorecard.error()) {
+        <app-section-error
+          class="px-4 pb-4"
+          message="Couldn't load this team's scorecard"
+          (retry)="teamScorecard.retry()"
+        />
+      } @else if (rounds.length === 0) {
+        @if (loadingCourse() || teamScorecard.loading()) {
+          <app-table-skeleton
+            class="block px-4 pb-3"
+            [rows]="5"
+            [cols]="11"
+            label="Loading the scorecard"
+          />
+        } @else {
+          <p class="px-4 pb-4 text-muted-color">This team has no scorecard to enter.</p>
+        }
+      } @else {
+        <div class="flex min-h-full flex-col">
+          <!-- Laptop, and posted teams everywhere: the whole card in one grid -->
+          <div class="overflow-x-auto" [class.max-lg:hidden]="!isReadOnly">
+            <table class="w-full text-sm tabular-nums">
+              <thead>
+                <tr class="text-[0.8125rem] bg-emphasis text-muted-color">
+                  <th class="px-4 py-1.5 text-left font-medium" scope="col">
+                    {{ selectedTournamentData?.scramble ? 'Team' : 'Golfer' }}
+                  </th>
+                  @for (nine of nines; track nine.trackId; let n = $index) {
+                    @for (hole of nine.holes; track hole.number) {
+                      <th class="w-11 py-1.5 text-center font-medium" scope="col">
+                        {{ hole.number }}
+                      </th>
+                    }
+                    @if (nines.length > 1) {
+                      <th class="px-2 py-1.5 text-right font-medium" scope="col">
+                        {{ nineTotalLabel(n) }}
+                      </th>
+                    }
+                  }
+                  <th class="px-4 py-1.5 text-right font-medium" scope="col">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th class="px-4 py-1.5 text-left font-normal" scope="row">Par</th>
+                  @for (nine of nines; track nine.trackId) {
+                    @for (hole of nine.holes; track hole.number) {
+                      <td class="text-center">{{ hole.par }}</td>
+                    }
+                    @if (nines.length > 1) {
+                      <td class="px-2 text-right">{{ ninePar(nine) }}</td>
+                    }
+                  }
+                  <td class="px-4 text-right">{{ totalPar }}</td>
+                </tr>
+                @for (row of rows; track row.golferId) {
+                  <tr class="border-t border-surface">
+                    <th class="px-4 py-1.5 text-left font-normal" scope="row">
+                      <span class="block whitespace-nowrap">{{ row.name }}</span>
+                      <span class="flex items-center gap-1 text-xs text-muted-color">
+                        Hcp
+                        @for (round of row.rounds; track $index) {
+                          @if (round) {
+                            @if (isReadOnly) {
+                              <span>{{ round.golfer_playing_handicap ?? '–' }}</span>
+                            } @else {
+                              <input
+                                pInputText
+                                type="number"
+                                inputmode="numeric"
+                                class="h-7 w-10 text-xs"
+                                [class]="SCORE_BOX"
+                                [attr.aria-label]="
+                                  row.name +
+                                  ' handicap' +
+                                  (nines.length > 1 ? ', ' + round.track_name : '')
+                                "
+                                [ngModel]="round.golfer_playing_handicap"
+                                (ngModelChange)="setHandicap(round, $event)"
+                              />
+                            }
+                          }
+                        }
+                      </span>
+                    </th>
+                    @for (round of row.rounds; track $index) {
+                      @for (hole of round?.holes ?? []; track hole.number) {
+                        <td class="py-1 text-center">
+                          @if (isReadOnly) {
+                            {{ hole.gross_score || '' }}
+                          } @else {
+                            <input
+                              pInputText
+                              type="number"
+                              inputmode="numeric"
+                              min="1"
+                              class="h-9 w-9"
+                              [class]="SCORE_BOX + (isOutOfRange(hole) ? ' ' + OUT_OF_RANGE : '')"
+                              [attr.aria-label]="row.name + ', hole ' + hole.number"
+                              [attr.aria-invalid]="isOutOfRange(hole)"
+                              [ngModel]="hole.gross_score || null"
+                              (ngModelChange)="setScore(hole, $event)"
+                            />
+                          }
+                        </td>
+                      }
+                      @if (nines.length > 1) {
+                        <td class="px-2 text-right font-semibold">
+                          {{ roundTotal(round) || '' }}
+                        </td>
+                      }
+                    }
+                    <td class="px-4 text-right text-base font-semibold">
+                      {{ rowTotal(row) || '' }}
+                    </td>
+                  </tr>
+                }
+                @if (teamLabel) {
+                  <tr class="font-semibold bg-highlight text-color">
+                    <th class="px-4 py-2 text-left" scope="row">{{ teamLabel }}</th>
+                    @for (nine of nines; track nine.trackId) {
+                      @for (hole of nine.holes; track hole.number) {
+                        <td class="text-center">{{ teamHole(nine.trackId, hole.number) ?? '' }}</td>
+                      }
+                      @if (nines.length > 1) {
+                        <td class="px-2 text-right">{{ teamNineTotal(nine.trackId) ?? '' }}</td>
+                      }
+                    }
+                    <td class="px-4 text-right text-base">
+                      @if (isReadOnly || soFar?.holes?.length) {
+                        {{ isReadOnly ? teamTotal : soFar!.gross }}
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          @if (!isReadOnly) {
+            <!-- Phone: one hole at a time -->
+            <div class="flex flex-col gap-3 px-4 pb-4 lg:hidden">
+              <ng-container [ngTemplateOutlet]="runningScore" />
+              @if (nines.length > 1) {
+                <span class="sr-only" id="entry-nine-label">Nine</span>
+                <p-selectbutton
+                  [options]="nineOptions"
+                  [ngModel]="currentNine"
+                  (ngModelChange)="selectNine($event)"
+                  [allowEmpty]="false"
+                  ariaLabelledBy="entry-nine-label"
+                />
+              }
+              <app-hole-strip [holes]="stripHoles" [(current)]="currentHole" />
+              @if (hole; as hole) {
+                <div class="rounded-lg border border-surface">
+                  <h3 class="flex items-baseline gap-2 px-3 py-2">
+                    <span class="text-lg font-semibold">Hole {{ hole.number }}</span>
+                    <span class="text-sm text-muted-color">
+                      Par {{ hole.par }}, {{ hole.yardage }} yards
                     </span>
+                  </h3>
+                  @for (row of rows; track row.golferId) {
+                    @if (rowHole(row); as golferHole) {
+                      <app-hole-stepper
+                        class="block border-t border-surface"
+                        [hole]="golferHole"
+                        [name]="row.name"
+                        [detail]="rowDetail(row)"
+                        (changed)="onRoundChange()"
+                      />
+                    }
+                  }
+                </div>
+                <p class="text-sm text-muted-color">
+                  Plus or minus starts at par, or tap the box to type.
+                  @if (selectedTournamentData?.scramble) {
+                    In a scramble this is one row for the whole team.
+                  }
+                </p>
+                <div class="flex gap-2">
+                  @if (!isFirstHole) {
+                    <p-button label="Previous hole" (onClick)="previousHole()" />
+                  }
+                  @if (!isLastHole) {
+                    <p-button class="ml-auto" label="Next hole" (onClick)="nextHole()" />
                   }
                 </div>
               }
-            </ng-template>
-            <ng-template let-option #item>
-              <div class="flex items-center gap-2">
-                <span>{{ option.name }}</span>
-                @if (option.rounds?.length) {
-                  <span class="text-xs font-normal text-blue-500">
-                    ({{ option.rounds.length }} rounds)
+            </div>
+          }
+
+          @if (!isReadOnly && preview.error()) {
+            <app-section-error
+              class="px-4 pb-3"
+              message="Couldn't check these scores"
+              (retry)="preview.retry()"
+            />
+          }
+          @if (isReadOnly && teamTrackRounds.error()) {
+            <app-section-error
+              class="px-4 pb-3"
+              message="Couldn't load the team's scores"
+              (retry)="teamTrackRounds.retry()"
+            />
+          }
+
+          @if (isReadOnly) {
+            <p class="mt-auto border-t border-surface px-4 py-3 text-sm text-muted-color">
+              This team's scores are posted.
+            </p>
+          } @else {
+            <div
+              class="mt-auto flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-surface px-4 py-3"
+            >
+              <span class="max-lg:hidden">
+                <ng-container [ngTemplateOutlet]="runningScore" />
+              </span>
+              <span class="text-sm text-muted-color max-lg:hidden">
+                Playing handicaps can be changed here.
+                @if (selectedTournamentData?.scramble) {
+                  In a scramble this is one row for the whole team.
+                }
+              </span>
+              <div class="ml-auto flex flex-wrap items-center gap-3">
+                @if (hasOutOfRange) {
+                  <span class="text-sm text-red-600 dark:text-red-400" role="alert">
+                    Check the outlined hole scores: each must be at least 1 and at most the hole's
+                    maximum
+                  </span>
+                } @else if (scoresLeft > 0) {
+                  <span class="text-sm text-muted-color">{{ scoresLeftText }}</span>
+                } @else {
+                  <span class="text-sm text-green-700 dark:text-green-400">
+                    <i class="pi pi-check text-xs" aria-hidden="true"></i>
+                    All {{ scoresTotal }} scores in
                   </span>
                 }
+                <p-button
+                  label="Post scores"
+                  (onClick)="onSubmit()"
+                  [loading]="isSubmitting"
+                  [disabled]="!isValid() || loadingAny()"
+                />
               </div>
-            </ng-template>
-          </p-select>
-          @if (courseDetails.error()) {
-            <app-section-error
-              message="Couldn't load this tournament's course"
-              (retry)="courseDetails.retry()"
-            />
+            </div>
           }
         </div>
       }
+    </app-panel>
+  </app-dashboard-column>
+</app-dashboard>
+
+<ng-template #runningScore>
+  <div class="flex items-center gap-3" aria-live="polite">
+    <div class="flex flex-col text-sm leading-tight text-muted-color">
+      <span>{{ soFarLabel }}</span>
+      <span>{{ thru }}</span>
     </div>
-  </p-card>
-  <div class="hidden bg-transparent md:col-span-1 md:block"></div>
-</div>
+    <span class="text-2xl font-semibold tabular-nums">
+      {{ soFar?.holes?.length ? soFar!.gross : '–' }}
+    </span>
+    @if (toPar) {
+      <span class="rounded-sm px-1.5 text-sm bg-emphasis tabular-nums">{{ toPar }}</span>
+    }
+    @if (soFar?.holes?.length) {
+      <span class="text-sm text-muted-color">Net {{ soFar!.net }}</span>
+    }
+  </div>
+</ng-template>
 
-@if (selectedTeam && rounds.length > 0) {
-  <div class="px-4 pb-8">
-    <p-card>
-      <div class="flex flex-col overflow-x-auto p-4 text-sm">
-        <h2 class="mb-4 text-xl font-bold">{{ selectedTeam.name }} Scorecard</h2>
-
-        @for (trackId of uniqueTrackIds; track trackId) {
-          <div class="mb-8 min-w-[800px]">
-            <app-scorecard-title-line
-              [rounds]="getRoundsForTrack(trackId)"
-              [title]="getTrackName(trackId)"
-              [subtitle]="(selectedTournamentData?.date | date: 'fullDate') || ''"
-            ></app-scorecard-title-line>
-
-            <app-scorecard-hole-line
-              [holeResultData]="getRoundsForTrack(trackId)[0].holes"
-              [showScoreModeButtons]="false"
-            ></app-scorecard-hole-line>
-
-            <app-scorecard-tee-info
-              [holeResultData]="getRoundsForTrack(trackId)[0].holes"
-              [showDetails]="true"
-            ></app-scorecard-tee-info>
-
-            @for (
-              round of getRoundsForTrack(trackId);
-              track round.golfer_id + '-' + round.track_id
-            ) {
-              <app-scorecard-score-line
-                [round]="round"
-                (roundChange)="onRoundChange()"
-                [enterScores]="!isReadOnly"
-                [editHandicap]="!isReadOnly"
-                [showScores]="isReadOnly"
-                [editHandicap]="!isReadOnly"
-                [title]="round.golfer_name"
-                [subtitle]="
-                  selectedTournamentData?.scramble
-                    ? 'Scramble | Hcp: '
-                    : round.tee_name + ' | Hcp: ' + (round.golfer_playing_handicap ?? '--')
-                "
-              ></app-scorecard-score-line>
-            }
-
-            @if (!selectedTournamentData?.scramble) {
-              @if (getTrackTeamRound(trackId); as teamRound) {
-                <app-scorecard-score-line
-                  class="team-score-line"
-                  [round]="teamRound"
-                  [teamScore]="true"
-                  [showScores]="true"
-                  [title]="selectedTeam.name"
-                  subtitle="Team Score"
-                ></app-scorecard-score-line>
-              }
-            }
+<p-dialog
+  header="Playing handicaps"
+  [modal]="true"
+  [(visible)]="showHandicaps"
+  [style]="{ width: '28rem' }"
+  [breakpoints]="{ '640px': '95vw' }"
+>
+  <div class="flex flex-col gap-3 pt-1">
+    @for (row of rows; track row.golferId) {
+      @for (round of row.rounds; track $index) {
+        @if (round) {
+          <div class="flex items-center justify-between gap-3">
+            <label class="flex flex-col" [for]="'handicap-' + row.golferId + '-' + $index">
+              <span>{{ row.name }}</span>
+              <span class="text-xs text-muted-color">{{ handicapNote(round) }}</span>
+            </label>
+            <input
+              pInputText
+              type="number"
+              inputmode="numeric"
+              class="h-11 w-16 text-lg"
+              [class]="SCORE_BOX"
+              [id]="'handicap-' + row.golferId + '-' + $index"
+              [ngModel]="round.golfer_playing_handicap"
+              (ngModelChange)="setHandicap(round, $event)"
+            />
           </div>
         }
-
-        @if (!isReadOnly && preview.error()) {
-          <app-section-error message="Couldn't check these scores" (retry)="preview.retry()" />
-        }
-        @if (isReadOnly && teamTrackRounds.error()) {
-          <app-section-error
-            message="Couldn't load the team's scores"
-            (retry)="teamTrackRounds.retry()"
-          />
-        }
-
-        @if (!isReadOnly) {
-          <div class="mt-6 flex justify-end">
-            <p-button
-              label="Post Scores"
-              icon="pi pi-check"
-              (onClick)="onSubmit()"
-              [loading]="isSubmitting"
-              [disabled]="!isValid() || loadingAny()"
-            ></p-button>
-          </div>
-        }
-      </div>
-    </p-card>
+      }
+    }
+    <p class="text-sm text-muted-color">
+      Each comes from the golfer's index and tees. Change one only if the committee says so: the
+      changed handicap is sent with the scores.
+    </p>
   </div>
-}
-
-@if (selectedTeam && !isReadOnly && teamScorecard.error()) {
-  <div class="px-4">
-    <app-section-error
-      message="Couldn't load this team's scorecard"
-      (retry)="teamScorecard.retry()"
-    />
-  </div>
-} @else if (selectedTeam && rounds.length === 0 && !loadingCourse() && !teamScorecard.loading()) {
-  <div class="px-4">
-    <p-card>
-      <div class="p-8 text-center font-semibold text-red-500">
-        No scorecard data found for the selected team/division.
-      </div>
-    </p-card>
-  </div>
-}
+  <ng-template #footer>
+    <p-button label="Done" (onClick)="showHandicaps = false" />
+  </ng-template>
+</p-dialog>

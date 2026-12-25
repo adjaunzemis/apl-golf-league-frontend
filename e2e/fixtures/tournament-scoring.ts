@@ -122,6 +122,9 @@ function teamRound(
   const complete = holes.every((h) => h.gross_score !== null);
   const total = (k: 'gross_score' | 'net_score') =>
     complete ? holes.reduce((sum, h) => sum + h[k]!, 0) : null;
+  const scored = holes.filter((h) => h.gross_score !== null);
+  const soFar = (k: 'par' | 'gross_score' | 'net_score') =>
+    scored.reduce((sum, h) => sum + h[k]!, 0);
   return {
     team_id: teamId,
     track_id: trackId,
@@ -129,6 +132,10 @@ function teamRound(
     holes,
     gross_score: total('gross_score'),
     net_score: total('net_score'),
+    holes_complete: scored.map((h) => h.number),
+    par_so_far: soFar('par'),
+    gross_score_so_far: soFar('gross_score'),
+    net_score_so_far: soFar('net_score'),
   };
 }
 

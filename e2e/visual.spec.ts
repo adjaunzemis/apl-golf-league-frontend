@@ -9,7 +9,7 @@ import {
   LARGE_TOURNAMENT_ID,
   UPCOMING_TOURNAMENT_ID,
 } from './fixtures/large-league';
-import { golfers } from './fixtures/league';
+import { golfers, tournamentData } from './fixtures/league';
 import { Golfer, GolferAffiliation } from '../src/app/shared/golfer.model';
 
 /**
@@ -422,20 +422,61 @@ async function enterFlightScores(page: Page, isMobile: boolean, holes: number): 
   await page.locator('body').click({ position: { x: 1, y: 1 } }); // blur, no caret
 }
 
-/** Opens tournament score entry and picks the tournament and team. */
+/** Opens tournament score entry, picks the tournament, and picks the team from the list. */
 async function openTournamentScorecard(page: Page, tournament: string, team: string) {
   await page.goto('/tournament/scores');
   await settle(page);
-  for (const [name, option] of [
-    ['Tournament', tournament],
-    ['Team', team],
-  ]) {
-    await page.getByRole('combobox', { name }).click();
-    await page.getByRole('option').filter({ hasText: option }).click();
-    await expect(page.getByRole('listbox')).toHaveCount(0);
-    await settle(page);
-  }
+  await page.getByRole('combobox', { name: 'Tournament' }).click();
+  await page.getByRole('option').filter({ hasText: tournament }).click();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await settle(page);
+  await page.getByRole('button', { name: new RegExp(`^${team}`) }).click();
+  await settle(page);
   await page.mouse.move(0, 0);
+}
+
+/** The Spring Classic with Short Game Society not posted yet, for best-ball entry. */
+async function unpostShortGameSociety(page: Page): Promise<void> {
+  await page.route('https://api.e2e.test/tournaments/1', (route) =>
+    route.fulfill({
+      json: {
+        ...tournamentData,
+        teams: tournamentData.teams.map((t) =>
+          t.name === 'Short Game Society' ? { ...t, rounds: [] } : t,
+        ),
+      },
+    }),
+  );
+}
+
+/**
+ * Enters the first `holes` holes for everyone on the tournament card: typed into the grid on a
+ * laptop, and with the plus button hole by hole on a phone.
+ */
+async function enterTournamentScores(
+  page: Page,
+  isMobile: boolean,
+  names: string[],
+  holes: number,
+): Promise<void> {
+  const pars = [4, 4, 3, 5, 4, 4, 3, 4, 5];
+  for (let hole = 1; hole <= holes; hole++) {
+    for (const [i, name] of names.entries()) {
+      const extra = (hole + i) % 3 === 0 ? 1 : 0;
+      if (isMobile) {
+        const plus = page.getByRole('button', { name: `One more for ${name}` });
+        for (let n = 0; n <= extra; n++) await plus.click();
+      } else {
+        await page
+          .getByRole('spinbutton', { name: `${name}, hole ${hole}` })
+          .fill(String(pars[hole - 1] + extra));
+      }
+    }
+    if (isMobile && hole < 9) {
+      await page.getByRole('button', { name: 'Next hole' }).click();
+    }
+  }
+  await page.locator('body').click({ position: { x: 1, y: 1 } }); // blur, no caret
 }
 
 /** The qualifying scores page, with a new golfer (no index yet) picked. */
@@ -507,15 +548,36 @@ test.describe('logged-in pages', () => {
     await expect(page).toHaveScreenshot('tournament-scorecard-posted.png', { fullPage: true });
   });
 
-  test('tournament scorecard entry', async ({ page }) => {
+  test('tournament scorecard entry', async ({ page, isMobile }) => {
     await openTournamentScorecard(page, 'Summer Scramble', 'Fairway Friends');
-    const holes = page.getByRole('spinbutton', { name: /, hole \d+$/ });
-    for (const [i, score] of [4, 5, 3].entries()) {
-      await holes.nth(i).fill(String(score));
-    }
-    await page.locator('body').click({ position: { x: 1, y: 1 } }); // blur, no caret
+    await enterTournamentScores(page, isMobile, ['Fairway Friends'], 3);
+    await expect(page.getByText('Thru 3').locator('visible=true')).toBeVisible();
     await settle(page);
     await expect(page).toHaveScreenshot('tournament-scorecard-entry.png', { fullPage: true });
+  });
+
+  test('tournament scorecard entry, best ball', async ({ page, isMobile }) => {
+    await unpostShortGameSociety(page);
+    await openTournamentScorecard(page, 'Spring Classic', 'Short Game Society');
+    const names = tournamentData.teams
+      .find((t) => t.name === 'Short Game Society')!
+      .golfers.map((g) => g.golfer_name);
+    await enterTournamentScores(page, isMobile, names, 5);
+    await expect(page.getByText('Thru 5').locator('visible=true')).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot('tournament-scorecard-best-ball.png', { fullPage: true });
+  });
+
+  test('tournament scorecard entry, playing handicaps', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'On a laptop the handicaps are in the grid');
+    await unpostShortGameSociety(page);
+    await openTournamentScorecard(page, 'Spring Classic', 'Short Game Society');
+    await page.getByRole('button', { name: 'Handicaps' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Playing handicaps' });
+    await dialog.getByRole('spinbutton').first().fill('30');
+    await expect(dialog.getByText(/changed from/)).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot('tournament-scorecard-handicaps.png');
   });
 
   test('qualifying scores', async ({ page, isMobile }) => {

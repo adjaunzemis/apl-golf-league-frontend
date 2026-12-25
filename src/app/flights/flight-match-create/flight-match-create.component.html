@@ -276,23 +276,7 @@
           <!-- Phone: one hole at a time -->
           <div class="flex flex-col gap-3 px-4 pb-4 lg:hidden">
             <ng-container [ngTemplateOutlet]="runningScore" />
-            <div class="grid grid-cols-9 gap-1" role="group" aria-label="Holes">
-              @for (hole of cardHoles; track hole.number; let i = $index) {
-                <button
-                  type="button"
-                  class="flex h-12 flex-col items-center justify-center rounded-md text-sm"
-                  [class]="i === currentHole ? 'bg-primary text-primary-contrast' : 'bg-emphasis'"
-                  [attr.aria-label]="
-                    'Hole ' + hole.number + (holeWinnerText(i) ? ', ' + holeWinnerText(i) : '')
-                  "
-                  [attr.aria-current]="i === currentHole ? 'step' : null"
-                  (click)="currentHole = i"
-                >
-                  <span>{{ hole.number }}</span>
-                  <span class="text-xs" aria-hidden="true">{{ holeWinner(i) }}</span>
-                </button>
-              }
-            </div>
+            <app-hole-strip [holes]="stripHoles" [(current)]="currentHole" />
             @if (cardHoles[currentHole]; as hole) {
               <div class="rounded-lg border border-surface">
                 <h3 class="flex items-baseline gap-2 px-3 py-2">
@@ -313,38 +297,12 @@
                   @for (slot of slots[teamNum]; track slot.golfer) {
                     @if (round(slot); as round) {
                       @if (round.holes[currentHole]; as golferHole) {
-                        <div class="flex items-center gap-2 px-3 py-2">
-                          <span class="flex min-w-0 flex-1 flex-col">
-                            <span class="truncate font-semibold">{{ round.golfer_name }}</span>
-                            <span class="text-xs text-muted-color">
-                              {{ roundTotal(round) }} so far
-                            </span>
-                          </span>
-                          <p-button
-                            icon="pi pi-minus"
-                            [ariaLabel]="'One less for ' + round.golfer_name"
-                            (onClick)="stepScore(golferHole, -1)"
-                            styleClass="h-12 w-12"
-                          />
-                          <input
-                            pInputText
-                            type="number"
-                            inputmode="numeric"
-                            min="1"
-                            class="h-12 w-14 [appearance:textfield] px-0 text-center text-xl font-semibold [&::-webkit-inner-spin-button]:appearance-none"
-                            [class]="isOutOfRange(golferHole) ? OUT_OF_RANGE : ''"
-                            [attr.aria-label]="round.golfer_name + ', hole ' + golferHole.number"
-                            [attr.aria-invalid]="isOutOfRange(golferHole)"
-                            [ngModel]="golferHole.gross_score || null"
-                            (ngModelChange)="setScore(golferHole, $event)"
-                          />
-                          <p-button
-                            icon="pi pi-plus"
-                            [ariaLabel]="'One more for ' + round.golfer_name"
-                            (onClick)="stepScore(golferHole, 1)"
-                            styleClass="h-12 w-12"
-                          />
-                        </div>
+                        <app-hole-stepper
+                          [hole]="golferHole"
+                          [name]="round.golfer_name"
+                          [detail]="roundTotal(round) + ' so far'"
+                          (changed)="onScoresChanged()"
+                        />
                       }
                     }
                   }
