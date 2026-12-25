@@ -244,6 +244,10 @@ function flight(
           ...summary,
           home_score: homeScore,
           away_score: 11 - homeScore,
+          // Standings only: no hole results; the winner has more points (backend #435)
+          hole_results: [],
+          winner: homeScore > 5.5 ? 'Home' : homeScore < 5.5 ? 'Away' : 'Tie',
+          winner_team_id: homeScore > 5.5 ? home.id : homeScore < 5.5 ? away.id : null,
           rounds: [home, away].flatMap((team, side) =>
             // Two of the team's golfers, taking turns
             [0, 1].map((i) =>

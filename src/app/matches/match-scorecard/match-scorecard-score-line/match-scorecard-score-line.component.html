@@ -2,30 +2,30 @@
   <tbody>
     <tr class="score">
       <td class="label"></td>
-      @for (score of holeWinningTeamIds; track $index; let holeIdx = $index) {
+      @for (winner of holeWinningTeamIds(); track $index) {
         <td class="hole">
           <div
             [ngClass]="{
-              'arrow-up': holeWinningTeamIds[holeIdx] === topTeamId(),
-              'arrow-down': holeWinningTeamIds[holeIdx] === bottomTeamId(),
-              dash: holeWinningTeamIds[holeIdx] === -1,
+              'arrow-up': winner === topTeamId(),
+              'arrow-down': winner === bottomTeamId(),
+              dash: winner === -1,
             }"
           ></div>
         </td>
       }
       <td class="total">
-        @if (winningTeamId !== -1) {
+        @if (winningTeamId() !== -1) {
           <div class="total-score">
             <div
               [ngClass]="{
-                'arrow-up': winningTeamId === topTeamId(),
-                'arrow-down': winningTeamId === bottomTeamId(),
+                'arrow-up': winningTeamId() === topTeamId(),
+                'arrow-down': winningTeamId() === bottomTeamId(),
               }"
             ></div>
             <div
               [ngClass]="{
-                'arrow-up': winningTeamId === topTeamId(),
-                'arrow-down': winningTeamId === bottomTeamId(),
+                'arrow-up': winningTeamId() === topTeamId(),
+                'arrow-down': winningTeamId() === bottomTeamId(),
               }"
             ></div>
           </div>

@@ -23,6 +23,12 @@ export interface MatchData {
   home_score: number;
   away_score: number;
   rounds: RoundData[];
+  /** Team gross, strokes, net and winner on each hole; empty until the match is scored */
+  hole_results: MatchHoleResult[];
+  /** The team with more points, or a tie; null until scored (backend #435) */
+  winner: MatchWinner | null;
+  /** The winning team; null for a tie or until scored */
+  winner_team_id: number | null;
 }
 
 /** The server computes playing handicaps and match points (backend #433, #434). */
